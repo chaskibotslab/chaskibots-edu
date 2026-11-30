@@ -10,6 +10,8 @@
 //     analogWrite y ESP32Servo: en el ESP32 real los genera el hardware en
 //     cualquier pin; aquí se avisan al simulador por los registros GPIOR
 //     (ver engine/avrRunner.ts), así se miden exactos en cualquier pin.
+//   - Bluepad32 (controles de PlayStation, Xbox…): el control de la compu o el de
+//     pantalla llega en tramas por el canal de Serial (ver ui/taller/ControlRemoto.tsx).
 //   - BluetoothSerial usa el mismo canal que Serial (el monitor y el control
 //     remoto en pantalla); WiFi está simulado (siempre «conectado») y
 //     WebServer recibe las letras del control como visitas a "/<letra>".
@@ -172,11 +174,100 @@ class WebServer {
 
 static inline uint16_t touchRead(uint8_t) { return 60; }
 static inline uint32_t esp_random() { return ((uint32_t)random(0x7FFF) << 16) | random(0xFFFF); }
+// Bluepad32 simulado: el control (de videojuego enlazado a la compu, el teclado o el
+// de pantalla) llega por el mismo canal que Serial, en tramas «~» + 16 dígitos hex + «;»:
+// palancas X Y RX RY (128 = centro), freno, acelerador y dos bytes de botones.
+#define BP32_MAX_GAMEPADS 4
+#define BP32_MAX_CONTROLLERS 4
+enum { DPAD_UP = 1, DPAD_DOWN = 2, DPAD_RIGHT = 4, DPAD_LEFT = 8 };
+enum { BUTTON_A = 0x01, BUTTON_B = 0x02, BUTTON_X = 0x04, BUTTON_Y = 0x08, BUTTON_SHOULDER_L = 0x10, BUTTON_SHOULDER_R = 0x20,
+       BUTTON_TRIGGER_L = 0x40, BUTTON_TRIGGER_R = 0x80, BUTTON_THUMB_L = 0x100, BUTTON_THUMB_R = 0x200 };
+enum { MISC_BUTTON_SYSTEM = 1, MISC_BUTTON_SELECT = 2, MISC_BUTTON_START = 4 };
+class CbControl {
+ public:
+  bool isConnected() { return _con; }
+  bool hasData() { return _con; }
+  bool isGamepad() { return true; }
+  bool isMouse() { return false; }
+  bool isKeyboard() { return false; }
+  bool isBalanceBoard() { return false; }
+  int index() { return 0; }
+  String getModelName() { return String("Control del simulador"); }
+  uint8_t battery() { return 255; }
+  int32_t axisX() { return eje(_d[0]); }
+  int32_t axisY() { return eje(_d[1]); }
+  int32_t axisRX() { return eje(_d[2]); }
+  int32_t axisRY() { return eje(_d[3]); }
+  int32_t brake() { return ((int32_t)_d[4] * 1023L) / 255; }
+  int32_t throttle() { return ((int32_t)_d[5] * 1023L) / 255; }
+  uint8_t dpad() { return _d[7] & 0x0F; }
+  uint16_t buttons() { return _d[6] | ((_d[7] & 0x10) ? 0x100 : 0) | ((_d[7] & 0x20) ? 0x200 : 0); }
+  uint16_t miscButtons() { return ((_d[7] & 0x80) ? MISC_BUTTON_SELECT : 0) | ((_d[7] & 0x40) ? MISC_BUTTON_START : 0); }
+  bool a() { return _d[6] & 0x01; }
+  bool b() { return _d[6] & 0x02; }
+  bool x() { return _d[6] & 0x04; }
+  bool y() { return _d[6] & 0x08; }
+  bool l1() { return _d[6] & 0x10; }
+  bool r1() { return _d[6] & 0x20; }
+  bool l2() { return _d[6] & 0x40; }
+  bool r2() { return _d[6] & 0x80; }
+  bool thumbL() { return _d[7] & 0x10; }
+  bool thumbR() { return _d[7] & 0x20; }
+  bool miscStart() { return _d[7] & 0x40; }
+  bool miscSelect() { return _d[7] & 0x80; }
+  bool miscSystem() { return false; }
+  bool miscCapture() { return false; }
+  void setColorLED(uint8_t, uint8_t, uint8_t) {}
+  void setPlayerLEDs(uint8_t) {}
+  void playDualRumble(uint16_t, uint16_t, uint8_t, uint8_t) {}
+  void setRumble(uint8_t, uint8_t) {}
+  void disconnect() { _con = false; }
+  bool _con = false;
+  uint8_t _d[8] = {128, 128, 128, 128, 0, 0, 0, 0};
+ private:
+  static int32_t eje(uint8_t v) { int32_t r = ((int32_t)v - 128) * 4; return r < -511 ? -511 : r; }
+};
+typedef CbControl* ControllerPtr;
+typedef ControllerPtr GamepadPtr;
+typedef void (*CbAvisoControl)(ControllerPtr);
+class CbBluepad32 {
+ public:
+  void setup(CbAvisoControl alConectar, CbAvisoControl alDesconectar) { _c = alConectar; _x = alDesconectar; if (!(UCSR0B & _BV(RXEN0))) Serial.begin(115200); }
+  bool update() {
+    bool nuevo = false;
+    while (Serial.available()) {
+      int ch = Serial.read();
+      if (ch == '~') { _n = 0; _ok = true; }
+      else if (!_ok) {}
+      else if (ch == ';') { if (_n == 16) { for (uint8_t i = 0; i < 8; i++) _ctl._d[i] = _buf[i]; nuevo = true; } _ok = false; }
+      else {
+        int h = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : -1;
+        if (h < 0 || _n >= 16) _ok = false;
+        else { _buf[_n >> 1] = (_n & 1) ? (uint8_t)((_buf[_n >> 1] << 4) | h) : (uint8_t)h; _n++; }
+      }
+    }
+    if (nuevo) { _ult = millis(); if (!_ctl._con) { _ctl._con = true; if (_c) _c(&_ctl); } }
+    else if (_ctl._con && millis() - _ult > 1500) { _ctl._con = false; if (_x) _x(&_ctl); }
+    return nuevo;
+  }
+  void forgetBluetoothKeys() {}
+  void enableVirtualDevice(bool) {}
+  void enableNewConnections(bool) {}
+  void enableBLEService(bool) {}
+  const char* firmwareVersion() { return "Bluepad32 (simulador ChaskiBots Lab)"; }
+ private:
+  CbControl _ctl;
+  CbAvisoControl _c = nullptr, _x = nullptr;
+  uint8_t _buf[8], _n = 0;
+  bool _ok = false;
+  unsigned long _ult = 0;
+};
+static CbBluepad32 BP32;
 // ===== Fin de la capa ESP32 =====
 `
 
 /** Librerías del ESP32 que la capa ya reemplaza (se quitan del sketch). */
-const REEMPLAZADAS = ['ESP32Servo.h', 'ESP32_Servo.h', 'Servo.h', 'WiFi.h', 'BluetoothSerial.h', 'WebServer.h', 'analogWrite.h']
+const REEMPLAZADAS = ['ESP32Servo.h', 'ESP32_Servo.h', 'Servo.h', 'WiFi.h', 'BluetoothSerial.h', 'WebServer.h', 'analogWrite.h', 'Bluepad32.h']
 
 /** Librerías del ESP32 que el simulador no tiene: error claro en español. */
 const NO_DISPONIBLES = ['ESPAsyncWebServer.h', 'HTTPClient.h', 'PubSubClient.h', 'Preferences.h', 'SPIFFS.h', 'esp_now.h', 'BLEDevice.h', 'ArduinoJson.h']

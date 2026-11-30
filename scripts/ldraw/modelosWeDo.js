@@ -12,6 +12,9 @@
 // Regla de las uniones: todo va sobre tetones, o en ejes que pasan por agujeros. Dos engranajes de 24 dientes
 // engranan a 60 de distancia; el tornillo sin fin y el engranaje de 24, a 40.
 // Arriba = -y. El piso está en y = 0.
+//
+// Cada paso coloca UN tipo de pieza (pueden ser varias iguales): `tipo` es la pieza del catálogo
+// (public/ldraw/piezas/<tipo>.mpd, ver packpiezas.js) que el alumno debe elegir en «Construir».
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process')
 const lib = process.argv[2]
 if (!lib) { console.error('Uso: node modelosWeDo.js <carpeta ldraw>'); process.exit(1) }
@@ -34,9 +37,10 @@ const BLANCO = 15, GRIS = 71, NEGRO = 0, ROJO = 4, AMARILLO = 14, LIMA = 27, AZU
 
 const p = (color, x, y, z, m, pieza) => `1 ${color} ${x} ${y} ${z} ${m.map(num).join(' ')} ${pieza}`
 const lados = f => [f(-1), f(1)]
-/** `gira`: nombre de la parte móvil a la que pertenecen las piezas de este paso. */
-const paso = (titulo, info, lineas, gira) => ({ titulo, info, lineas, gira })
+/** `gira`: parte móvil a la que pertenecen las piezas del paso. `cuenta`: cuántas piezas son (si no, una por línea). */
+const paso = (tipo, titulo, info, lineas, gira, cuenta) => ({ tipo, titulo, info, lineas, gira, cuenta })
 const LUZ_HUB = [0, -2, -52]
+const rueda = (x, m) => [p(GRIS, x, -38, -80, m, '55982.dat'), p(NEGRO, x, -38, -80, m, '58090.dat')]
 
 // ───────────────────────────────────────────────────────────── Milo
 // Frente = +z. Eje de las ruedas en z = -80, a 38 del piso (radio de la llanta).
@@ -51,28 +55,37 @@ const MILO = {
   },
   medidas: { frente: 100, radio: 38 },
   pasos: [
-    paso('Vigas con agujeros de 1×12 (2)', 'Dos ladrillos Technic largos, uno a cada lado: son los rieles del chasis. Por sus agujeros pasará el eje de las ruedas.',
+    paso('technic_1x12', 'Vigas con agujeros de 1×12 (2)', 'Dos ladrillos Technic largos, uno a cada lado: son los rieles del chasis. Por sus agujeros pasará el eje de las ruedas.',
       lados(s => p(LIMA, s * 50, -48, 0, GIRO_90, '3895.dat'))),
-    paso('Ladrillos de 2×6 (3)', 'Tres ladrillos atravesados unen los dos rieles por arriba. Ahora el chasis es una sola pieza firme.',
+    paso('ladrillo_2x6', 'Ladrillos de 2×6 (3)', 'Tres ladrillos atravesados unen los dos rieles por arriba. Ahora el chasis es una sola pieza firme.',
       [-80, -20, 100].map(z => p(BLANCO, 0, -72, z, I, '2456.dat'))),
-    paso('Patín delantero (3 piezas)', 'Milo no tiene ruedas adelante: resbala sobre un patín redondo. Va debajo, en la punta, sobre dos placas.',
-      [p(AZUL, 0, -24, 100, I, '3795.dat'), p(GRIS, 0, -16, 100, I, '3022.dat'), p(GRIS, 0, -8, 100, I, '2654a.dat')]),
-    paso('Motor mediano', 'El motor va atrás, atravesado, sobre el primer ladrillo. Su eje naranja queda mirando hacia un lado.',
+    paso('placa_2x6', 'Placa de 2×6', 'Por debajo, en la punta de adelante: une los dos rieles también por abajo y sostendrá el patín.',
+      [p(AZUL, 0, -24, 100, I, '3795.dat')]),
+    paso('placa_2x2', 'Placa de 2×2', 'Debajo de la placa anterior, al centro. Baja el patín hasta la altura del piso.',
+      [p(GRIS, 0, -16, 100, I, '3022.dat')]),
+    paso('patin', 'Patín redondo', 'Milo no tiene ruedas adelante: resbala sobre este platillo redondo, que casi no roza.',
+      [p(GRIS, 0, -8, 100, I, '2654a.dat')]),
+    paso('motor_wedo', 'Motor mediano', 'El motor va atrás, atravesado, sobre el primer ladrillo. Su eje naranja queda mirando hacia un lado.',
       [p(BLANCO, 40, -124, -80, GIRO_90, '21980.dat')]),
-    paso('Eje, engranaje y seguro del motor', 'Un eje de 3 entra en el motor y lleva un engranaje de 24 dientes. En la punta va un medio buje: es el seguro que impide que el engranaje se salga.',
-      [p(NEGRO, 72, -98, -80, I, '4519.dat'), p(GRIS, 70, -98, -80, mul(rotX(7.5), GIRO_270), '3648b.dat'), p(AMARILLO, 85, -98, -80, GIRO_270, '32123a.dat')], 'motor'),
-    paso('Eje largo de las ruedas', 'Un eje de 12 atraviesa los dos rieles por sus agujeros, justo debajo del motor. Gira libre dentro de los agujeros.',
+    paso('eje_3', 'Eje de 3 del motor', 'El eje entra en el agujero en cruz del motor. Cuando el motor gire, el eje girará con él.',
+      [p(NEGRO, 72, -98, -80, I, '4519.dat')], 'motor'),
+    paso('engranaje_24', 'Engranaje del motor', 'Un engranaje de 24 dientes en el eje, pegado al motor.',
+      [p(GRIS, 70, -98, -80, mul(rotX(7.5), GIRO_270), '3648b.dat')], 'motor'),
+    paso('buje_medio', 'Medio buje de seguro', 'En la punta del eje: es el seguro que impide que el engranaje se salga.',
+      [p(AMARILLO, 85, -98, -80, GIRO_270, '32123a.dat')], 'motor'),
+    paso('eje_12', 'Eje largo de las ruedas', 'Un eje de 12 atraviesa los dos rieles por sus agujeros, justo debajo del motor. Gira libre dentro de los agujeros.',
       [p(NEGRO, 0, -38, -80, I, '3708.dat')], 'ruedas'),
-    paso('Bujes de seguro por dentro (2)', 'Un buje pegado a cada riel, por dentro. Son los seguros: sin ellos el eje se correría de lado y los engranajes se soltarían.',
+    paso('buje', 'Bujes de seguro por dentro (2)', 'Un buje pegado a cada riel, por dentro. Son los seguros: sin ellos el eje se correría de lado y los engranajes se soltarían.',
       lados(s => p(GRIS, s * 30, -38, -80, GIRO_270, '3713.dat')), 'ruedas'),
-    paso('Engranaje de las ruedas y buje de afuera', 'En el eje largo va otro engranaje de 24 dientes, justo debajo del primero: sus dientes se agarran. Al otro lado, un buje ocupa el mismo espacio para que las dos ruedas queden parejas.',
-      [p(GRIS, 70, -38, -80, GIRO_270, '3648b.dat'), p(GRIS, -70, -38, -80, GIRO_270, '3713.dat')], 'ruedas'),
-    paso('Ruedas (2)', 'Una rueda en cada punta del eje largo. El motor mueve un engranaje, ese mueve al otro, y el eje hace girar las dos ruedas a la vez.',
-      [p(GRIS, 97, -38, -80, GIRO_270, '55982.dat'), p(NEGRO, 97, -38, -80, GIRO_270, '58090.dat'),
-        p(GRIS, -97, -38, -80, GIRO_90, '55982.dat'), p(NEGRO, -97, -38, -80, GIRO_90, '58090.dat')], 'ruedas'),
-    paso('Smart Hub', 'El cerebro de Milo: va sobre los dos ladrillos de adelante. Guarda el programa, lleva las pilas, la luz de colores y el Bluetooth.',
+    paso('engranaje_24', 'Engranaje de las ruedas', 'En el eje largo va otro engranaje de 24 dientes, justo debajo del primero: sus dientes se agarran.',
+      [p(GRIS, 70, -38, -80, GIRO_270, '3648b.dat')], 'ruedas'),
+    paso('buje', 'Buje de afuera', 'Al otro lado, un buje ocupa el mismo espacio que el engranaje, para que las dos ruedas queden parejas.',
+      [p(GRIS, -70, -38, -80, GIRO_270, '3713.dat')], 'ruedas'),
+    paso('rueda_wedo', 'Ruedas (2)', 'Una rueda en cada punta del eje largo. El motor mueve un engranaje, ese mueve al otro, y el eje hace girar las dos ruedas a la vez.',
+      [...rueda(97, GIRO_270), ...rueda(-97, GIRO_90)], 'ruedas', 2),
+    paso('hub_wedo', 'Smart Hub', 'El cerebro de Milo: va sobre los dos ladrillos de adelante. Guarda el programa, lleva las pilas, la luz de colores y el Bluetooth.',
       [p(BLANCO, 0, -144, 40, I, '19071.dat')]),
-    paso('Sensor de movimiento', 'Encima del hub, mirando al frente: es la «cabeza» de Milo. Mide si hay algo adelante. Su cable va al puerto 2 del hub y el del motor al puerto 1.',
+    paso('sensor_mov', 'Sensor de movimiento', 'Encima del hub, mirando al frente: es la «cabeza» de Milo. Mide si hay algo adelante. Su cable va al puerto 2 del hub y el del motor al puerto 1.',
       [p(BLANCO, 0, -168, 60, GIRO_90, '20844.dat')]),
   ],
 }
@@ -87,21 +100,23 @@ const VENTILADOR = {
   partes: { aspas: { pivote: [170, -130, 0], eje: [1, 0, 0], fuente: 'giro', factor: Math.PI / 180 } },
   medidas: { frente: 160 },
   pasos: [
-    paso('Placa base de 6×16', 'Todo el ventilador se arma sobre esta placa grande, para que no se caiga cuando giren las aspas.',
+    paso('base_6x16', 'Placa base de 6×16', 'Todo el ventilador se arma sobre esta placa grande, para que no se caiga cuando giren las aspas.',
       [p(VERDE, 0, -8, 0, I, '3027.dat')]),
-    paso('Smart Hub', 'El hub va acostado en un extremo de la base. Su peso también ayuda a que el ventilador no se vuelque.',
+    paso('hub_wedo', 'Smart Hub', 'El hub va acostado en un extremo de la base. Su peso también ayuda a que el ventilador no se vuelque.',
       [p(BLANCO, -80, -80, 0, GIRO_90, '19071.dat')]),
-    paso('Torre de ladrillos de 2×6 (4)', 'Cuatro ladrillos, uno encima de otro, hacen la torre. Presiona bien cada uno: los tetones los mantienen unidos.',
+    paso('ladrillo_2x6', 'Torre de ladrillos de 2×6 (4)', 'Cuatro ladrillos, uno encima de otro, hacen la torre. Presiona bien cada uno: los tetones los mantienen unidos.',
       [0, 1, 2, 3].map(i => p(i % 2 ? AMARILLO : AZUL, 80, -32 - i * 24, 0, I, '2456.dat'))),
-    paso('Motor mediano', 'El motor se sienta en lo alto de la torre, con el eje naranja mirando hacia afuera de la base.',
+    paso('motor_wedo', 'Motor mediano', 'El motor se sienta en lo alto de la torre, con el eje naranja mirando hacia afuera de la base.',
       [p(BLANCO, 140, -156, 0, GIRO_90, '21980.dat')]),
-    paso('Eje corto y medio buje', 'El eje entra en el motor. El medio buje separa las aspas del motor para que no rocen.',
-      [p(NEGRO, 160, -130, 0, I, '3704.dat'), p(GRIS, 166, -130, 0, GIRO_270, '32123a.dat')], 'aspas'),
-    paso('Placa redonda con agujero en cruz', 'Esta placa redonda tiene un agujero en forma de cruz: el eje la atrapa y la obliga a girar con él.',
+    paso('eje_2', 'Eje de 2', 'El eje corto entra en el agujero en cruz del motor.',
+      [p(NEGRO, 160, -130, 0, I, '3704.dat')], 'aspas'),
+    paso('buje_medio', 'Medio buje', 'Separa las aspas del motor para que no rocen al girar.',
+      [p(GRIS, 166, -130, 0, GIRO_270, '32123a.dat')], 'aspas'),
+    paso('placa_redonda', 'Placa redonda con agujero en cruz', 'Esta placa redonda tiene un agujero en forma de cruz: el eje la atrapa y la obliga a girar con él.',
       [p(NARANJA, 180, -130, 0, TETONES_A_X, '4032a.dat')], 'aspas'),
-    paso('Aspas: dos placas de 2×8 en cruz', 'La primera placa se pega a los tetones de la placa redonda; la segunda, cruzada, encima de la primera. ¡Cuatro aspas!',
+    paso('placa_2x8', 'Aspas: placas de 2×8 en cruz (2)', 'La primera placa se pega a los tetones de la placa redonda; la segunda, cruzada, encima de la primera. ¡Cuatro aspas!',
       [p(BLANCO, 188, -130, 0, TETONES_A_X, '3034.dat'), p(ROJO, 196, -130, 0, TETONES_A_X_CRUZADA, '3034.dat')], 'aspas'),
-    paso('Sensor de movimiento', 'Al pie de la torre, mirando hacia donde sale el aire: verá cuando alguien se acerque. Motor al puerto 1 del hub, sensor al puerto 2.',
+    paso('sensor_mov', 'Sensor de movimiento', 'Al pie de la torre, mirando hacia donde sale el aire: verá cuando alguien se acerque. Motor al puerto 1 del hub, sensor al puerto 2.',
       [p(BLANCO, 120, -32, 40, I, '20844.dat')]),
   ],
 }
@@ -120,25 +135,33 @@ const COMPUERTA = {
   },
   medidas: { frente: 160 },
   pasos: [
-    paso('Placa base de 8×16', 'La base de la compuerta. El canal por donde pasan los barcos queda junto a su borde.',
+    paso('base_8x16', 'Placa base de 8×16', 'La base de la compuerta. El canal por donde pasan los barcos queda junto a su borde.',
       [p(GRIS, 0, -8, 0, I, '92438.dat')]),
-    paso('Smart Hub', 'El hub va atravesado en el extremo de la base que queda lejos del canal.',
+    paso('hub_wedo', 'Smart Hub', 'El hub va atravesado en el extremo de la base que queda lejos del canal.',
       [p(BLANCO, -100, -80, 0, I, '19071.dat')]),
-    paso('Ladrillo de 2×6', 'Este ladrillo levanta el motor a la altura justa para que el tornillo sin fin toque el engranaje.',
+    paso('ladrillo_2x6', 'Ladrillo de 2×6', 'Este ladrillo levanta el motor a la altura justa para que el tornillo sin fin toque el engranaje.',
       [p(AZUL, 40, -32, 20, I, '2456.dat')]),
-    paso('Motor mediano', 'El motor va sobre el ladrillo, con el eje naranja apuntando al canal.',
+    paso('motor_wedo', 'Motor mediano', 'El motor va sobre el ladrillo, con el eje naranja apuntando al canal.',
       [p(BLANCO, 80, -84, 20, GIRO_90, '21980.dat')]),
-    paso('Eje, buje, tornillo sin fin y seguro', 'El eje entra en el motor; primero va un buje, luego el tornillo sin fin y, en la punta, un medio buje de seguro para que el tornillo no se corra. Cada vuelta del tornillo empuja un solo diente del engranaje.',
-      [p(NEGRO, 132, -58, 20, I, '32073.dat'), p(GRIS, 110, -58, 20, GIRO_270, '3713.dat'), p(GRIS, 140, -58, 20, GIRO_270, '4716.dat'), p(AMARILLO, 165, -58, 20, GIRO_270, '32123a.dat')], 'tornillo'),
-    paso('Torre de placas con agujeros (5)', 'Cinco placas Technic apiladas junto al tornillo. Sus agujeros redondos quedan en fila: son el soporte donde girará el eje de la barrera.',
+    paso('eje_5', 'Eje de 5 del motor', 'Un eje largo entra en el motor y sale hacia el canal. En él irán el buje, el tornillo y el seguro.',
+      [p(NEGRO, 132, -58, 20, I, '32073.dat')], 'tornillo'),
+    paso('buje', 'Buje', 'Primero un buje, pegado al motor: deja el tornillo sin fin a la distancia exacta.',
+      [p(GRIS, 110, -58, 20, GIRO_270, '3713.dat')], 'tornillo'),
+    paso('tornillo', 'Tornillo sin fin', 'Cada vuelta de este tornillo empuja un solo diente del engranaje: por eso la barrera se mueve despacio y con mucha fuerza.',
+      [p(GRIS, 140, -58, 20, GIRO_270, '4716.dat')], 'tornillo'),
+    paso('buje_medio', 'Medio buje de seguro', 'En la punta del eje, para que el tornillo sin fin no se corra.',
+      [p(AMARILLO, 165, -58, 20, GIRO_270, '32123a.dat')], 'tornillo'),
+    paso('placa_agujeros', 'Torre de placas con agujeros (5)', 'Cinco placas Technic apiladas junto al tornillo. Sus agujeros redondos quedan en fila: son el soporte donde girará el eje de la barrera.',
       [0, 1, 2, 3, 4].map(i => p(i % 2 ? AMARILLO : GRIS, 140, -16 - i * 8, -40, GIRO_90, '3709b.dat'))),
-    paso('Eje vertical y engranaje de 24', 'El eje baja por los agujeros de la torre. El engranaje queda acostado encima, con sus dientes metidos en el tornillo sin fin.',
-      [p(NEGRO, 140, -46, -20, EJE_VERTICAL, '4519.dat'), p(GRIS, 140, -58, -20, ENGRANAJE_ACOSTADO, '3648b.dat')], 'barrera'),
-    paso('Placa redonda con agujero en cruz', 'Va en la punta del eje, sobre el engranaje. Como su agujero es una cruz, gira junto con el eje.',
+    paso('eje_3', 'Eje vertical', 'El eje baja por los agujeros de la torre y gira libre dentro de ellos.',
+      [p(NEGRO, 140, -46, -20, EJE_VERTICAL, '4519.dat')], 'barrera'),
+    paso('engranaje_24', 'Engranaje de 24 acostado', 'Queda acostado sobre la torre, con sus dientes metidos en el tornillo sin fin.',
+      [p(GRIS, 140, -58, -20, ENGRANAJE_ACOSTADO, '3648b.dat')], 'barrera'),
+    paso('placa_redonda', 'Placa redonda con agujero en cruz', 'Va en la punta del eje, sobre el engranaje. Como su agujero es una cruz, gira junto con el eje.',
       [p(NARANJA, 140, -76, -20, I, '4032a.dat')], 'barrera'),
-    paso('Barrera: placa de 2×10', 'La barrera se pega por una punta a la placa redonda y cruza el canal. Hacen falta 24 vueltas del motor para una vuelta de la barrera: por eso se mueve despacio y con fuerza.',
+    paso('placa_2x10', 'Barrera: placa de 2×10', 'La barrera se pega por una punta a la placa redonda y cruza el canal. Hacen falta 24 vueltas del motor para una vuelta de la barrera.',
       [p(ROJO, 220, -84, -20, I, '3832.dat')], 'barrera'),
-    paso('Sensor de movimiento', 'En la base, mirando al canal: ve llegar el barco antes de que alcance la barrera. Motor al puerto 1 del hub, sensor al puerto 2.',
+    paso('sensor_mov', 'Sensor de movimiento', 'En la base, mirando al canal: ve llegar el barco antes de que alcance la barrera. Motor al puerto 1 del hub, sensor al puerto 2.',
       [p(BLANCO, 40, -32, 60, I, '20844.dat')]),
   ],
 }
@@ -152,12 +175,12 @@ const ALARMA = {
   partes: {},
   medidas: { frente: 120 },
   pasos: [
-    paso('Placa base de 6×12', 'La base de la alarma.', [p(NEGRO, 0, -8, 0, I, '3028.dat')]),
-    paso('Smart Hub', 'El hub va acostado sobre la base. Su luz cambiará de color y su zumbador dará la alarma.',
+    paso('base_6x12', 'Placa base de 6×12', 'La base de la alarma.', [p(NEGRO, 0, -8, 0, I, '3028.dat')]),
+    paso('hub_wedo', 'Smart Hub', 'El hub va acostado sobre la base. Su luz cambiará de color y su zumbador dará la alarma.',
       [p(BLANCO, -40, -80, 0, GIRO_270, '19071.dat')]),
-    paso('Ladrillo de 2×4', 'Un ladrillo para levantar el sensor, así «mira» a la altura de quien se acerca.',
+    paso('ladrillo_2x4', 'Ladrillo de 2×4', 'Un ladrillo para levantar el sensor, así «mira» a la altura de quien se acerca.',
       [p(ROJO, 80, -32, 0, I, '3001.dat')]),
-    paso('Sensor de movimiento', 'Sobre el ladrillo, mirando hacia afuera. Conecta su cable a cualquiera de los dos puertos del hub.',
+    paso('sensor_mov', 'Sensor de movimiento', 'Sobre el ladrillo, mirando hacia afuera. Conecta su cable a cualquiera de los dos puertos del hub.',
       [p(BLANCO, 80, -56, 0, I, '20844.dat')]),
   ],
 }
@@ -177,7 +200,7 @@ for (const m of [MILO, VENTILADOR, COMPUERTA, ALARMA]) {
   console.log(m.id, pasos.length, 'pasos ·', execFileSync('node', [path.join(__dirname, 'packldraw.js'), fLdr, lib, fMpd]).toString().trim())
   salida.push({
     id: m.id, nombre: m.nombre, emoji: m.emoji, descripcion: m.descripcion, equipo: m.equipo, archivo: `/ldraw/wedo/${m.id}.mpd`,
-    pasos: pasos.map(q => ({ titulo: q.titulo, info: q.info, piezas: q.lineas.length })),
+    pasos: pasos.map(q => ({ tipo: q.tipo, titulo: q.titulo, info: q.info, piezas: q.cuenta || q.lineas.length })),
     partes: Object.entries(m.partes).map(([nombre, d]) => ({ nombre, ...d, pasos: pasos.map((q, i) => (q.gira === nombre ? i : -1)).filter(i => i >= 0) })),
     luz: m.luz, medidas: m.medidas,
   })

@@ -8,7 +8,14 @@
 import datos from './guiasWeDo.generado'
 import type { ModeloId } from './engineWeDo'
 
-export interface PasoWeDo { titulo: string; info: string; /** Cuántas piezas se colocan en este paso. */ piezas: number }
+export interface PasoWeDo {
+  /** Pieza del catálogo que el alumno debe elegir en «Construir» (public/ldraw/piezas/<tipo>.mpd). */
+  tipo: string
+  titulo: string
+  info: string
+  /** Cuántas piezas iguales se colocan en este paso. */
+  piezas: number
+}
 
 /** Grupo de piezas que gira junto (ruedas, aspas, barrera…). Medidas en LDU, en el sistema del modelo. */
 export interface ParteMovil {

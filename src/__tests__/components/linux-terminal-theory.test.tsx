@@ -29,9 +29,17 @@ describe('LinuxTerminal renderTheory', () => {
     expect((html.match(/<li/g) || [])).toHaveLength(2)
   })
 
-  it('skips markdown table rows and fenced code delimiters', () => {
-    const theory = ['```bash', '```', '| Comando | Función |', '| --- | --- |'].join('\n')
-    const html = renderToStaticMarkup(<>{renderTheory(theory)}</>)
-    expect(html.replace(/<[^>]+>/g, '').trim()).toBe('')
+  it('skips fenced code delimiters and table separator rows, and shows table cells without the raw pipes', () => {
+    const soloRuido = ['```bash', '```', '| --- | --- |', '|:---|---:|'].join('\n')
+    expect(renderToStaticMarkup(<>{renderTheory(soloRuido)}</>).replace(/<[^>]+>/g, '').trim()).toBe('')
+
+    const tabla = ['| Comando | Función |', '| --- | --- |', '| `ls` | Lista **archivos** |'].join('\n')
+    const html = renderToStaticMarkup(<>{renderTheory(tabla)}</>)
+    const texto = html.replace(/<[^>]+>/g, ' ')
+    expect(texto).not.toContain('|')
+    expect(texto).not.toContain('---')
+    for (const celda of ['Comando', 'Función', 'ls', 'Lista', 'archivos']) expect(texto).toContain(celda)
+    expect(html).toContain('<code')
+    expect(html).toContain('<strong')
   })
 })

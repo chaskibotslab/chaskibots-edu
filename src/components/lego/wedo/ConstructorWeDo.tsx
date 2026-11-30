@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
-import { ChevronLeft, ChevronRight, RotateCcw, Maximize2, Minimize2, Check, Trophy, Hammer, Loader2, Play, LayoutGrid } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCcw, Maximize2, Minimize2, Check, Trophy, Hammer, Loader2, Play, LayoutGrid, Hand } from 'lucide-react'
 import { useExpand } from '@/hooks/useExpand'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { cargarLDraw, piezasPorPaso } from '../ldraw'
@@ -64,7 +64,7 @@ function Modelo({ guia, paso, onReady }: { guia: GuiaWeDo; paso: number; onReady
   return <primitive object={root} />
 }
 
-function TarjetaModelo({ guia, onVer, onProgramar }: { guia: GuiaWeDo; onVer: () => void; onProgramar?: () => void }) {
+function TarjetaModelo({ guia, onVer, onConstruir, onProgramar }: { guia: GuiaWeDo; onVer: () => void; onConstruir?: () => void; onProgramar?: () => void }) {
   const [foto, setFoto] = useState('')
   useEffect(() => {
     let vivo = true
@@ -85,7 +85,8 @@ function TarjetaModelo({ guia, onVer, onProgramar }: { guia: GuiaWeDo; onVer: ()
         <p className="text-xs text-slate-600">{guia.descripcion}</p>
         <p className="text-[11px] font-semibold text-slate-500">Lleva: {guia.equipo}.</p>
         <div className="mt-auto flex flex-wrap gap-1.5 pt-1.5">
-          <button onClick={onVer} className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white hover:brightness-95" style={{ background: AZUL }}><Hammer className="h-3.5 w-3.5" /> Armar paso a paso</button>
+          <button onClick={onVer} className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white hover:brightness-95" style={{ background: AZUL }}><Hammer className="h-3.5 w-3.5" /> Ver paso a paso</button>
+          {onConstruir && <button onClick={onConstruir} className="flex items-center gap-1 rounded-lg bg-[#2f6fd6] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#275fb8]"><Hand className="h-3.5 w-3.5" /> Armarlo yo</button>}
           {onProgramar && <button onClick={onProgramar} className="flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-green-700"><Play className="h-3.5 w-3.5" /> Programar</button>}
         </div>
       </div>
@@ -93,7 +94,7 @@ function TarjetaModelo({ guia, onVer, onProgramar }: { guia: GuiaWeDo; onVer: ()
   )
 }
 
-export default function ConstructorWeDo({ inicial, onProgramar }: { inicial?: string; onProgramar?: (modeloId: string) => void }) {
+export default function ConstructorWeDo({ inicial, onProgramar, onConstruir }: { inicial?: string; onProgramar?: (modeloId: string) => void; onConstruir?: (modeloId: string) => void }) {
   const { expanded, toggle } = useExpand()
   // '' = galería con todos los modelos
   const [guiaId, setGuiaId] = useState(inicial && GUIAS_WEDO.some(g => g.id === inicial) ? inicial : '')
@@ -121,11 +122,11 @@ export default function ConstructorWeDo({ inicial, onProgramar }: { inicial?: st
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <p className="mb-3 max-w-3xl text-sm text-slate-700">
-            Elige un modelo. <b>Armar paso a paso</b> te muestra dónde va cada pieza real del kit, una por una. <b>Programar</b> lo pone a funcionar con sus clases.
+            Elige un modelo. <b>Ver paso a paso</b> te muestra dónde va cada pieza real del kit, una por una. <b>Armarlo yo</b> te da las piezas para que tú elijas cada una y la lleves a su lugar. <b>Programar</b> lo pone a funcionar con sus clases.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {GUIAS_WEDO.map(g => (
-              <TarjetaModelo key={g.id} guia={g} onVer={() => elegir(g.id)} onProgramar={onProgramar ? () => onProgramar(g.id) : undefined} />
+              <TarjetaModelo key={g.id} guia={g} onVer={() => elegir(g.id)} onConstruir={onConstruir ? () => onConstruir(g.id) : undefined} onProgramar={onProgramar ? () => onProgramar(g.id) : undefined} />
             ))}
           </div>
         </div>
@@ -193,6 +194,9 @@ export default function ConstructorWeDo({ inicial, onProgramar }: { inicial?: st
               <Trophy className="h-10 w-10 text-amber-500" />
               <h3 className="text-lg font-extrabold text-slate-900">¡Lo armaste!</h3>
               <p className="text-sm text-slate-700">Construiste «{guia.nombre}» con piezas reales. Gíralo para verlo por todos lados y luego prográmalo.</p>
+              {onConstruir && (
+                <button onClick={() => onConstruir(guia.id)} className="mt-1 flex items-center gap-2 rounded-xl bg-[#2f6fd6] px-4 py-2.5 text-sm font-extrabold text-white shadow hover:bg-[#275fb8]"><Hand className="h-4 w-4" /> Ahora ármalo tú</button>
+              )}
               {onProgramar && (
                 <button onClick={() => onProgramar(guia.id)} className="mt-1 flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-extrabold text-white shadow hover:bg-green-700"><Play className="h-4 w-4" /> Programar este modelo</button>
               )}

@@ -26,8 +26,11 @@ export async function POST(req: Request) {
   // ESP32, Pico y Mega: se compilan sobre el ATmega2560 del simulador con la capa de su placa delante.
   // «real»: el programa va a una placa de verdad por USB, así que se compila tal cual, sin la capa del simulador.
   const real = body.real === true
-  if (real && !['uno', 'nano', 'mega'].includes(board)) return NextResponse.json({ error: 'Solo se puede cargar a Arduino UNO, Nano y Mega' }, { status: 400 })
-  const listo = real ? { board, codigo: code, error: undefined } : prepararSketch(board, code)
+  if (real && !['uno', 'nano', 'mega', 'esp32'].includes(board)) return NextResponse.json({ error: 'Solo se puede cargar a Arduino UNO, Nano, Mega y ESP32' }, { status: 400 })
+  // ESP32 de verdad: core del ESP32; si el programa usa controles de PlayStation (Bluepad32), el core «ESP32 + Bluepad32».
+  const esp32Real = real && board === 'esp32'
+  const placaReal = esp32Real && /^\s*#\s*include\s*<\s*Bluepad32\.h\s*>/m.test(code) ? 'esp32bp' : board
+  const listo = real ? { board: placaReal, codigo: code, error: undefined } : prepararSketch(board, code)
   if (listo.error) return NextResponse.json({ ok: false, errors: [{ line: 1, col: 1, severity: 'error', message: listo.error }] })
   code = listo.codigo
   board = listo.board
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-lab-key': key, 'x-user-id': sesion.id },
       body: JSON.stringify({ board, code }),
-      signal: AbortSignal.timeout(45_000), // incluye el arranque en frío del servicio dormido
+      signal: AbortSignal.timeout(esp32Real ? 200_000 : 45_000), // incluye el arranque en frío del servicio dormido; el ESP32 compila más lento
       cache: 'no-store',
     })
     const data = await res.json().catch(() => ({ error: `Respuesta inválida del compilador (HTTP ${res.status})` }))

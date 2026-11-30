@@ -1,5 +1,5 @@
 // Uso: node packpiezas.js <carpeta ldraw>
-// Empaqueta cada pieza EV3 por separado en public/ldraw/piezas/<id>.mpd
+// Empaqueta cada pieza (EV3 y WeDo 2.0) por separado en public/ldraw/piezas/<id>.mpd
 const fs = require('fs'), path = require('path')
 const libRoot = process.argv[2] // carpeta ldraw de la biblioteca descomprimida
 const outDir = path.join(__dirname, '../../public/ldraw/piezas')
@@ -74,6 +74,28 @@ const piezas = {
   engranaje_12: [`1 0 0 0 0 ${I} 32270.dat`],
   engranaje_24: [`1 71 0 0 0 ${I} 3648b.dat`],
   engranaje_40: [`1 71 0 0 0 ${I} 3649.dat`],
+  // ── WeDo 2.0 ──
+  hub_wedo: [`1 15 0 0 0 ${I} 19071.dat`],
+  motor_wedo: [`1 15 0 0 0 ${I} 21980.dat`],
+  sensor_mov: [`1 15 0 0 0 ${I} 20844.dat`],
+  sensor_inc: [`1 15 0 0 0 ${I} 20841.dat`],
+  rueda_wedo: [`1 71 0 0 0 ${I} 55982.dat`, `1 0 0 0 0 ${I} 58090.dat`],
+  technic_1x12: [`1 27 0 0 0 ${I} 3895.dat`],
+  ladrillo_2x6: [`1 15 0 0 0 ${I} 2456.dat`],
+  ladrillo_2x4: [`1 4 0 0 0 ${I} 3001.dat`],
+  placa_2x2: [`1 71 0 0 0 ${I} 3022.dat`],
+  placa_2x6: [`1 322 0 0 0 ${I} 3795.dat`],
+  placa_2x8: [`1 15 0 0 0 ${I} 3034.dat`],
+  placa_2x10: [`1 4 0 0 0 ${I} 3832.dat`],
+  placa_redonda: [`1 191 0 0 0 ${I} 4032a.dat`],
+  placa_agujeros: [`1 71 0 0 0 ${I} 3709b.dat`],
+  patin: [`1 71 0 0 0 ${I} 2654a.dat`],
+  base_6x12: [`1 0 0 0 0 ${I} 3028.dat`],
+  base_6x16: [`1 2 0 0 0 ${I} 3027.dat`],
+  base_8x16: [`1 71 0 0 0 ${I} 92438.dat`],
+  eje_2: [`1 0 0 0 0 ${I} 3704.dat`],
+  eje_12: [`1 0 0 0 0 ${I} 3708.dat`],
+  tornillo: [`1 71 0 0 0 ${I} 4716.dat`],
 }
 
 fs.mkdirSync(outDir, { recursive: true })

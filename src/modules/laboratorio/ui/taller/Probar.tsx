@@ -56,7 +56,8 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
   const serialRef = useRef<HTMLPreElement>(null)
   const archivoPista = useRef<HTMLInputElement>(null)
   // El control remoto se abre solo si el programa obedece letras (Bluetooth o la plantilla RC).
-  const leeLetras = /SerialBT|Serial\.read\(\)|handleClient\(\)/.test(codigo)
+  const conMando = /#include\s*<\s*Bluepad32\.h\s*>/.test(codigo) // lo maneja un control de PlayStation (Bluepad32)
+  const leeLetras = conMando || /SerialBT|Serial\.read\(\)|handleClient\(\)/.test(codigo)
   const radio = useMemo(() => estadoRadio(doc), [doc])
   const [control, setControl] = useState(leeLetras)
   useEffect(() => { if (leeLetras) setControl(true) }, [leeLetras])
@@ -200,11 +201,11 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
               ))}
             </div>
           )}
-          {sim && control && !banco && <ControlRemoto sim={sim} conPrograma={corriendo} leeLetras={leeLetras} radio={radio} conArma={/case 'X'/.test(codigo)} fase={tele?.combate?.fase} onCerrar={() => setControl(false)} />}
+          {sim && control && !banco && <ControlRemoto sim={sim} conPrograma={corriendo} leeLetras={leeLetras} conMando={conMando} radio={radio} conArma={/case 'X'/.test(codigo)} fase={tele?.combate?.fase} onCerrar={() => setControl(false)} />}
           <div className={`pointer-events-none absolute bottom-2 left-3 rounded-md bg-lab-superficie/85 px-2 py-0.5 text-[11px] text-lab-suave ${control ? 'hidden' : ''}`}>
             {banco
               ? `${conPulsador ? 'Haz clic en el pulsador para presionarlo · ' : ''}arrastra para girar la cámara`
-              : sim?.arena.senuelo ? `Arrastra la ${sim.arena.senuelo.tipo} con el mouse: el robot reacciona · arrastra el fondo para girar la cámara`
+              : sim?.arena?.senuelo ? `Arrastra la ${sim.arena.senuelo.tipo} con el mouse: el robot reacciona · arrastra el fondo para girar la cámara`
                 : corriendo && s.estado !== 'pausado' ? 'Pausa el programa para mover el robot · arrastra el fondo para girar la cámara'
                   : 'Arrastra el robot para moverlo (o doble clic en el piso) · arrastra el fondo para girar la cámara'}
           </div>

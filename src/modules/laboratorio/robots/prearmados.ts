@@ -1090,6 +1090,84 @@ void loop() {
 `
 }
 
+/**
+ * Manejar el robot con un control de PlayStation (o Xbox) enlazado por Bluetooth
+ * directo al ESP32, con la librería Bluepad32. En el simulador, el control es el
+ * de la compu, el teclado o el de pantalla.
+ */
+export function codigoRcMando(tabla: FilaPin[], doc: RobotDoc) {
+  return `// Robot manejado con un control de PlayStation (PS4, PS5 o PS3) o de Xbox.
+// El control se enlaza por Bluetooth DIRECTO al ESP32, sin celular ni computadora.
+//
+// En el simulador: usa un control conectado a la compu, las flechas o el control en pantalla.
+// En tu ESP32 de verdad (ESP32 clásico: WROOM / DevKit):
+//   1. Carga este programa con «Cargar a mi placa».
+//   2. Pon el control en modo de enlace:
+//        PS4: mantén SHARE + PS hasta que la luz parpadee rápido.
+//        PS5: mantén CREATE + PS hasta que la luz parpadee rápido.
+//        Xbox: mantén el botón de enlace (arriba, junto al USB).
+//      El PS3 necesita un paso extra: guardar en el control la dirección Bluetooth del ESP32.
+//   3. Cuando la luz queda fija, ya manejas el robot.
+//
+//   Palanca izquierda: avanzar, retroceder y girar (empujar poco = ir despacio).
+//   R2 acelera y L2 retrocede.   Círculo (B): freno.
+#include <Bluepad32.h>
+
+${bloqueMotores(tabla, doc)}
+
+ControllerPtr mando = nullptr;   // el control enlazado (nullptr = ninguno)
+
+void alConectar(ControllerPtr ctl) {
+  if (mando == nullptr) {
+    mando = ctl;
+    ctl->setColorLED(0, 255, 0);   // luz verde en los controles que tienen
+    Serial.println("Control conectado");
+  }
+}
+
+void alDesconectar(ControllerPtr ctl) {
+  if (mando == ctl) {
+    mando = nullptr;
+    motores(0, 0);                 // sin control, el robot se detiene
+    Serial.println("Control desconectado");
+  }
+}
+
+void setup() {
+  ${SETUP_MOTORES}
+  motores(0, 0);
+  Serial.begin(115200);
+  BP32.setup(&alConectar, &alDesconectar);
+  BP32.enableVirtualDevice(false);
+  Serial.println("Listo: pon tu control en modo de enlace");
+}
+
+void loop() {
+  BP32.update();                   // lee lo último que envió el control
+  if (mando == nullptr || !mando->isConnected()) {
+    motores(0, 0);
+    delay(20);
+    return;
+  }
+
+  // Las palancas van de -511 a 512; hacia arriba es negativo, por eso el signo menos.
+  int avance = -mando->axisY();
+  int giro = mando->axisX();
+  avance += (mando->throttle() - mando->brake()) / 2;   // gatillos R2 y L2 (0 a 1023)
+
+  if (abs(avance) < 60) avance = 0;   // zona muerta: la palanca nunca queda justo en el centro
+  if (abs(giro) < 60) giro = 0;
+
+  int izquierda = constrain((avance + giro) / 2, -255, 255);
+  int derecha = constrain((avance - giro) / 2, -255, 255);
+  if (mando->b()) { izquierda = 0; derecha = 0; }      // círculo: freno
+
+  motores(izquierda, derecha);
+  delay(15);
+}
+`
+}
+
 export function construirRcEsp32(): RobotDoc {
   const a = new Armador('chasis-4wd', 'pla', 'Robot RC Bluetooth')
   a.poner('esp32-devkit', 'chasis', 'placa')
@@ -2137,6 +2215,26 @@ export const PREARMADOS: Prearmado[] = [
     arena: 'campo-libre',
     construir: construirRcEsp32,
     plantillas: (doc, tabla) => [
+      { id: 'rc', nombre: 'Radiocontrol Bluetooth', descripcion: 'Obedece letras F B L R S', codigo: codigoRc(tabla, doc) },
+      { id: 'mando', nombre: 'Control de PlayStation', descripcion: 'Palancas analógicas con Bluepad32', codigo: codigoRcMando(tabla, doc) },
+      { id: 'motores', nombre: 'Prueba de motores', descripcion: 'Adelante, giro, reversa', codigo: codigoPruebaMotores(tabla, doc) },
+    ],
+  },
+  {
+    id: 'rc-ps-esp32',
+    nombre: 'Robot con control de PlayStation (ESP32)',
+    descripcion: 'El control de PS4, PS5 o Xbox se enlaza por Bluetooth directo al ESP32: palancas analógicas, sin celular ni computadora. Aquí lo pruebas con el control de tu compu y luego cargas el mismo programa a tu ESP32.',
+    dificultad: 'intermedio',
+    logica: [
+      'La librería Bluepad32 enlaza el control con el ESP32 por Bluetooth.',
+      'En cada vuelta, el programa lee las palancas: van de -511 a 512.',
+      'Avance y giro se mezclan para dar la velocidad de cada lado.',
+      'Si el control se desconecta, el robot se detiene solo.',
+    ],
+    arena: 'campo-libre',
+    construir: construirRcEsp32,
+    plantillas: (doc, tabla) => [
+      { id: 'mando', nombre: 'Control de PlayStation', descripcion: 'Palancas analógicas con Bluepad32', codigo: codigoRcMando(tabla, doc) },
       { id: 'rc', nombre: 'Radiocontrol Bluetooth', descripcion: 'Obedece letras F B L R S', codigo: codigoRc(tabla, doc) },
       { id: 'motores', nombre: 'Prueba de motores', descripcion: 'Adelante, giro, reversa', codigo: codigoPruebaMotores(tabla, doc) },
     ],

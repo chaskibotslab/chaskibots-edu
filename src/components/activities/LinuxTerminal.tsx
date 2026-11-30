@@ -530,6 +530,16 @@ export function renderTheory(text: string) {
   }
   return text.split('\n').map((line, i) => {
     if (line.startsWith('```')) return null
+    // Tablas de markdown: sin esto se veían las barras «|» crudas. La fila separadora (| --- |) se omite.
+    if (line.trim().startsWith('|')) {
+      const celdas = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+      if (celdas.every(c => /^:?-{2,}:?$/.test(c))) return null
+      return (
+        <div key={i} className="flex gap-2 border-b border-gray-700/40 py-0.5 text-[11px] text-gray-400">
+          {celdas.map((c, j) => <span key={j} className="min-w-0 flex-1">{formatInline(c)}</span>)}
+        </div>
+      )
+    }
     if (line.startsWith('# ')) return <h1 key={i} className="text-gray-100 text-sm font-bold mt-3 mb-1.5">{line.slice(2)}</h1>
     if (line.startsWith('## ')) return <h2 key={i} className="text-gray-200 text-[13px] font-bold mt-3 mb-1">{line.slice(3)}</h2>
     if (line.startsWith('### ')) return <h3 key={i} className="text-gray-300 text-xs font-semibold mt-2 mb-1">{line.slice(4)}</h3>

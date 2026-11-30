@@ -57,11 +57,43 @@ function escribiendo(e: KeyboardEvent) {
   return t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable || !!t.closest('.monaco-editor')
 }
 
-export default function ControlRemoto({ sim, conPrograma, leeLetras, conArma = false, fase, radio, onCerrar }: {
+/** Avance y giro (−1 a 1) de cada dirección del teclado o de los botones en pantalla. */
+const EJES: Record<Dir, [number, number]> = { F: [1, 0], B: [-1, 0], L: [0, -1], R: [0, 1], S: [0, 0], G: [1, -0.7], I: [1, 0.7], H: [-1, -0.7], J: [-1, 0.7] }
+const hex2 = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')
+const eje255 = (v: number) => 128 + Math.max(-1, Math.min(1, v)) * 127
+
+/**
+ * Trama que lee el Bluepad32 del simulador (ver esp32/capaEsp32.ts): «~» + 8 bytes en hex + «;».
+ * Palancas X Y RX RY (128 = centro; arriba es menos), freno, acelerador y dos bytes de botones.
+ */
+export function tramaMando(e: { x: number; y: number; rx: number; ry: number; freno: number; acelerador: number; botones: number; extra: number }) {
+  return '~' + [eje255(e.x), eje255(e.y), eje255(e.rx), eje255(e.ry), e.freno * 255, e.acelerador * 255, e.botones, e.extra].map(hex2).join('') + ';'
+}
+
+/** Trama a partir de un control de videojuego real (disposición estándar del navegador). */
+export function tramaDeGamepad(g: { axes: readonly number[]; buttons: readonly { pressed: boolean; value: number }[] }) {
+  const b = (i: number) => (g.buttons[i]?.pressed ? 1 : 0)
+  const botones = b(0) | (b(1) << 1) | (b(2) << 2) | (b(3) << 3) | (b(4) << 4) | (b(5) << 5) | (b(6) << 6) | (b(7) << 7)
+  const extra = b(12) | (b(13) << 1) | (b(15) << 2) | (b(14) << 3) | (b(10) << 4) | (b(11) << 5) | (b(9) << 6) | (b(8) << 7)
+  return tramaMando({ x: palanca(g.axes[0] ?? 0), y: palanca(g.axes[1] ?? 0), rx: palanca(g.axes[2] ?? 0), ry: palanca(g.axes[3] ?? 0), freno: g.buttons[6]?.value ?? 0, acelerador: g.buttons[7]?.value ?? 0, botones, extra })
+}
+
+/** Trama a partir del teclado o de los botones en pantalla: la dirección mueve la palanca izquierda. */
+export function tramaDeDireccion(d: Dir, vel: number, arma: boolean) {
+  const [avance, giro] = EJES[d]
+  const f = (vel + 1) / 10
+  return tramaMando({ x: giro * f, y: -avance * f, rx: 0, ry: 0, freno: 0, acelerador: 0, botones: arma ? 1 : 0, extra: 0 })
+}
+
+const REPOSO = tramaMando({ x: 0, y: 0, rx: 0, ry: 0, freno: 0, acelerador: 0, botones: 0, extra: 0 })
+
+export default function ControlRemoto({ sim, conPrograma, leeLetras, conMando = false, conArma = false, fase, radio, onCerrar }: {
   sim: Simulacion
   conPrograma: boolean
   /** El programa obedece las letras del control (si no, es autónomo y las ignora). */
   leeLetras: boolean
+  /** El programa usa Bluepad32: en vez de letras recibe el estado completo del control (palancas analógicas). */
+  conMando?: boolean
   /** El programa enciende un arma con X y la apaga con Y (battlebot). */
   conArma?: boolean
   /** Módulo inalámbrico del robot (HC-05, HC-12…): si está mal conectado, las órdenes no llegan. */
@@ -80,31 +112,51 @@ export default function ControlRemoto({ sim, conPrograma, leeLetras, conArma = f
   const botonArma = useRef(false)
   // Lo último que leyó el control de videojuego (para no repetir órdenes en cada cuadro)
   const pad = useRef({ activo: false, l1: false, r1: false, nivel: -1 })
-  const ahora = useRef({ conPrograma, quieto: false, vel })
+  const ahora = useRef({ conPrograma, quieto: false, vel, dir: 'S' as Dir, arma: false })
 
   // Durante la cuenta y entre rondas el robot no obedece: moverse sería salida en falso.
   const sinEnlace = conPrograma && !!radio && !radio.listo
   const quieto = (conPrograma && !!fase && fase !== 'combate') || sinEnlace
   const efectiva: Dir = quieto ? 'S' : dir
-  ahora.current = { conPrograma, quieto, vel }
+  ahora.current = { conPrograma, quieto, vel, dir: efectiva, arma }
+
+  // Programa con Bluepad32: 20 veces por segundo se le envía el estado del control, como hace
+  // el control de verdad. Si hay un control de videojuego manda él; si no, el teclado o los botones.
+  useEffect(() => {
+    if (!conMando || !conPrograma) return
+    let ultima = ''
+    let cuando = 0
+    const t = setInterval(() => {
+      const a = ahora.current
+      const g = presionadas.current.size > 0 ? null : Array.from(navigator.getGamepads?.() ?? []).find(Boolean)
+      // Un control enchufado pero sin tocar no debe tapar los botones de pantalla.
+      const delMando = g ? tramaDeGamepad(g) : REPOSO
+      const trama = a.quieto ? REPOSO : delMando !== REPOSO ? delMando : tramaDeDireccion(a.dir, a.vel, a.arma)
+      const ya = Date.now()
+      if (trama === ultima && ya - cuando < 400) return // sin cambios: solo un «sigo aquí» cada tanto
+      ultima = trama; cuando = ya
+      sim.enviarSerial(trama)
+    }, 50)
+    return () => clearInterval(t)
+  }, [conMando, conPrograma, sim])
 
   // Aplicar la dirección: letra al programa o voltaje directo a los motores.
   useEffect(() => {
     if (conPrograma) {
       sim.manejar(0, 0)
-      if (ultimo.current !== efectiva) sim.enviarSerial(efectiva)
+      if (ultimo.current !== efectiva && !conMando) sim.enviarSerial(efectiva)
     } else {
       const [i, d] = LADOS[efectiva]
       const f = (vel + 1) / 10
       sim.manejar(i * f, d * f)
     }
     ultimo.current = efectiva
-  }, [efectiva, vel, conPrograma, sim])
+  }, [efectiva, vel, conPrograma, conMando, sim])
 
   // Cada ronda reinicia el programa: al empezar a pelear se le repite la velocidad.
-  useEffect(() => { if (conPrograma && !quieto) sim.enviarSerial(String(vel)) }, [vel, conPrograma, quieto, sim])
+  useEffect(() => { if (conPrograma && !quieto && !conMando) sim.enviarSerial(String(vel)) }, [vel, conPrograma, quieto, conMando, sim])
   // El arma, igual: X la enciende e Y la apaga (también al empezar cada ronda).
-  useEffect(() => { if (conArma && conPrograma && !quieto) sim.enviarSerial(arma ? 'X' : 'Y') }, [arma, conArma, conPrograma, quieto, sim])
+  useEffect(() => { if (conArma && conPrograma && !quieto && !conMando) sim.enviarSerial(arma ? 'X' : 'Y') }, [arma, conArma, conPrograma, quieto, conMando, sim])
   useEffect(() => () => sim.manejar(0, 0), [sim])
 
   // Teclado de la compu.

@@ -17,8 +17,14 @@ import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { cargarLDraw, mostrarHasta, piezasPorPaso } from './ldraw'
 import { GUIAS } from './guiasEV3'
 
-interface ItemCat { tipo: string; nombre: string; emoji: string }
-const GRUPOS: { grupo: string; items: ItemCat[] }[] = [
+export interface ItemCat { tipo: string; nombre: string; emoji: string }
+export interface GrupoCat { grupo: string; items: ItemCat[] }
+/** Guía de armado tal como la necesita el catálogo. */
+export interface GuiaCat { id: string; nombre: string; emoji: string; archivo: string; simulable: boolean; pasos: { tipo: string; titulo: string; info: string }[] }
+/** Otro kit (WeDo 2.0) con sus propias piezas y guías; sin esto el catálogo es el del EV3. */
+export interface KitCat { nombre: string; titulo: string; sigla: string; grupos: GrupoCat[]; guias: GuiaCat[] }
+
+const GRUPOS: GrupoCat[] = [
   { grupo: 'Electrónica', items: [
     { tipo: 'brick', nombre: 'Ladrillo EV3', emoji: '🧠' },
     { tipo: 'motor_grande', nombre: 'Motor grande', emoji: '⚙️' },
@@ -70,7 +76,6 @@ const GRUPOS: { grupo: string; items: ItemCat[] }[] = [
     { tipo: 'engranaje_40', nombre: 'Engranaje 40', emoji: '⚙️' },
   ] },
 ]
-const NOMBRE: Record<string, string> = Object.fromEntries(GRUPOS.flatMap(g => g.items).map(c => [c.tipo, c.nombre]))
 
 interface Puesta { uid: number; tipo: string; x: number; y: number; z: number; rotY: number; rotX: number }
 
@@ -283,8 +288,12 @@ function Escena({ piezas, sel, seleccionar, moverPieza, children }: EscenaProps)
   )
 }
 
-export default function CatalogoEV3({ inicial, onProgramar }: { inicial?: string; onProgramar?: (robotId: string) => void } = {}) {
+export default function CatalogoEV3({ inicial, onProgramar, kit }: { inicial?: string; onProgramar?: (robotId: string) => void; kit?: KitCat } = {}) {
   const { expanded, toggle } = useExpand()
+  const grupos = kit?.grupos || GRUPOS
+  const guias: GuiaCat[] = kit?.guias || GUIAS
+  const nombreKit = kit?.nombre || 'LEGO EV3'
+  const NOMBRE = useMemo<Record<string, string>>(() => Object.fromEntries(grupos.flatMap(g => g.items).map(c => [c.tipo, c.nombre])), [grupos])
   const [piezas, setPiezas] = useState<Puesta[]>([])
   const [sel, setSel] = useState<number | null>(null)
   const [cargando, setCargando] = useState<string | null>(null)
@@ -293,8 +302,8 @@ export default function CatalogoEV3({ inicial, onProgramar }: { inicial?: string
   piezasRef.current = piezas
 
   // ── Modo con guía ──
-  const [guiaId, setGuiaId] = useState<string>(inicial && GUIAS.some(g => g.id === inicial) ? inicial : '') // '' = construcción libre
-  const guia = useMemo(() => GUIAS.find(g => g.id === guiaId) || null, [guiaId])
+  const [guiaId, setGuiaId] = useState<string>(inicial && guias.some(g => g.id === inicial) ? inicial : '') // '' = construcción libre
+  const guia = useMemo(() => guias.find(g => g.id === guiaId) || null, [guias, guiaId])
   const [modelo, setModelo] = useState<THREE.Group | null>(null)
   const [pasoGuia, setPasoGuia] = useState(0)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -318,7 +327,8 @@ export default function CatalogoEV3({ inicial, onProgramar }: { inicial?: string
   // Llevar a la vista el botón de la pieza que toca
   useEffect(() => { botonPieza.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }) }, [pasoGuia, guiaId, modelo])
 
-  const avanzarGuia = () => { limpiar(); setPasoGuia(p => p + 1) }
+  // piezasRef se vacía ya mismo: si llegan dos movimientos antes de redibujar, el segundo no vuelve a avanzar
+  const avanzarGuia = () => { piezasRef.current = []; limpiar(); setPasoGuia(p => p + 1) }
 
   const agregar = async (tipo: string) => {
     if (guia) {
@@ -369,27 +379,27 @@ export default function CatalogoEV3({ inicial, onProgramar }: { inicial?: string
     <div className={`flex flex-col overflow-hidden bg-slate-100 text-slate-900 ${expanded ? 'fixed inset-0 z-[200]' : 'relative h-full min-h-[520px]'}`}>
       <div className="flex flex-wrap items-center gap-2 bg-[#2b6fd6] px-3 py-1.5 text-white">
         <Hand className="h-4 w-4" />
-        <span className="text-sm font-extrabold tracking-tight">Catálogo EV3</span>
+        <span className="text-sm font-extrabold tracking-tight">{kit?.titulo || 'Catálogo EV3'}</span>
         <select value={guiaId} onChange={e => setGuiaId(e.target.value)} title="Elige cómo construir"
           className="max-w-[60vw] rounded-md border border-white/40 bg-white/15 px-2 py-1 text-xs font-bold text-white outline-none [&>option]:text-slate-900">
           <option value="">🧩 Construir libre</option>
-          {GUIAS.map(g => <option key={g.id} value={g.id}>{g.emoji} Guía: {g.nombre}</option>)}
+          {guias.map(g => <option key={g.id} value={g.id}>{g.emoji} Guía: {g.nombre}</option>)}
         </select>
         <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold">
           {guia ? `${hechos}/${guia.pasos.length} pasos` : `${piezas.length} ${piezas.length === 1 ? 'pieza' : 'piezas'}`}
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           <EnviarTarea
-            simulador={guia ? `LEGO EV3 (guía: ${guia.nombre})` : 'LEGO EV3 (construcción libre)'}
-            sigla="EV3C"
+            simulador={guia ? `${nombreKit} (guía: ${guia.nombre})` : `${nombreKit} (construcción libre)`}
+            sigla={kit?.sigla || 'EV3C'}
             botonClassName="flex items-center gap-1.5 rounded-md bg-white/90 px-2.5 py-1 text-xs font-bold text-green-700 hover:bg-white disabled:opacity-80"
             obtenerEntrega={() => guia
               ? {
-                  output: `LEGO EV3 — guía «${guia.nombre}»: ${hechos}/${guia.pasos.length} pasos. ${guiaLista ? '✅ ¡Terminada!' : '⏳ En progreso'}`,
+                  output: `${nombreKit} — guía «${guia.nombre}»: ${hechos}/${guia.pasos.length} pasos. ${guiaLista ? '✅ ¡Terminada!' : '⏳ En progreso'}`,
                   files: { ev3Guia: { guia: guia.id, pasos: hechos, total: guia.pasos.length, terminado: guiaLista } },
                 }
               : {
-                  output: `LEGO EV3 — construcción libre con ${piezas.length} piezas${piezas.length ? ': ' + resumen() : ''}.`,
+                  output: `${nombreKit} — construcción libre con ${piezas.length} piezas${piezas.length ? ': ' + resumen() : ''}.`,
                   files: { ev3Libre: { piezas } },
                 }}
           />
@@ -404,7 +414,7 @@ export default function CatalogoEV3({ inicial, onProgramar }: { inicial?: string
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Catálogo */}
         <div className="flex shrink-0 flex-row gap-1.5 overflow-x-auto border-slate-300 bg-white p-2 lg:w-[200px] lg:flex-col lg:overflow-y-auto lg:border-r">
-          {GRUPOS.map(g => (
+          {grupos.map(g => (
             <div key={g.grupo} className="contents">
               <p className="hidden pt-1 text-[11px] font-bold uppercase tracking-wide text-slate-400 lg:block">{g.grupo}</p>
               {g.items.map(it => {
