@@ -1,0 +1,29 @@
+CRÉDITOS Y LICENCIAS DE LOS MODELOS 3D
+======================================
+
+Las piezas en 3D de esta carpeta (archivos .mpd) provienen de la Biblioteca de Piezas de LDraw.org
+(https://www.ldraw.org), creada por sus colaboradores y publicada bajo las licencias
+Creative Commons Atribución 2.0 (CC BY 2.0) y Creative Commons Atribución 4.0 Internacional (CC BY 4.0).
+
+  - Texto de las licencias: CAlicense.txt (CC BY 2.0) y CAlicense4.txt (CC BY 4.0), en esta misma carpeta.
+  - Resumen del acuerdo de colaboradores de LDraw: CAreadme.txt.
+  - Cada pieza conserva dentro del archivo .mpd su encabezado original, con el nombre de su autor
+    («0 Author: …») y su licencia («0 !LICENSE …»).
+
+Cambios hechos por ChaskiBots: las piezas no se modificaron; solo se reunieron varias en un mismo
+archivo (.mpd) y se colocaron para formar los robots y modelos del simulador. El diseño de esos
+robots y modelos es de ChaskiBots.
+
+MARCAS
+------
+LEGO®, MINDSTORMS®, EV3 y WeDo son marcas de LEGO Group. Este simulador es un proyecto educativo
+independiente de ChaskiBots: LEGO Group no lo patrocina, no lo autoriza ni lo avala. Los nombres se
+usan únicamente para indicar con qué kits es compatible.
+
+LDraw™ es una marca de Estate of James Jessiman, administrada por LDraw.org.
+
+PROGRAMAS DE CÓDIGO ABIERTO QUE USA EL SIMULADOR
+------------------------------------------------
+  - Blockly (Google) — licencia Apache 2.0.
+  - three.js y su cargador LDrawLoader — licencia MIT.
+  - react-three-fiber y drei (Poimandres) — licencia MIT.

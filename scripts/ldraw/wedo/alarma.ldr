@@ -1,0 +1,11 @@
+0 Alarma WeDo 2.0 ChaskiBots
+0 Name: alarma.ldr
+0 Author: ChaskiBots (generado por modelosWeDo.js)
+1 0 0 -8 0 1 0 0 0 1 0 0 0 1 3028.dat
+0 STEP
+1 15 -40 -80 0 0 0 1 0 1 0 -1 0 0 19071.dat
+0 STEP
+1 4 80 -32 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 15 80 -56 0 1 0 0 0 1 0 0 0 1 20844.dat
+0 STEP

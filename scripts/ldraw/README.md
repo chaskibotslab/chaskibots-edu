@@ -19,3 +19,18 @@ Cada actividad trae su solución, escrita con las funciones de `programasEV3.ts`
 que todas funcionan: crear una página temporal que llame a `probarSoluciones(n)` de
 `src/components/lego/probarSoluciones.ts` (ejecuta cada solución a toda velocidad, sin dibujar)
 y probar con n = 1, 2 y 4 (imita la simulación acelerada). Borrar la página al terminar.
+
+## Modelos WeDo 2.0 (public/ldraw/wedo)
+
+`node modelosWeDo.js <carpeta ldraw>` genera los 4 modelos (Milo, ventilador, compuerta, alarma): los `.ldr` en `scripts/ldraw/wedo/`,
+los `.mpd` en `public/ldraw/wedo/` y `src/components/lego/wedo/guiasWeDo.generado.ts` (pasos de armado, partes que giran y dónde está la luz del hub).
+
+- Puntos de unión de una pieza (tetones, tubos, agujeros de eje y de pin): `node conexiones.js <carpeta ldraw> 21980.dat`
+- Comprobar que nada se atraviesa ni flota (caja de cada pieza ya colocada): `node cajas.js <carpeta ldraw> wedo/milo.ldr`
+
+Las clases de WeDo se comprueban sin navegador con `src/components/lego/wedo/probarWeDo.ts` (instrucciones en su cabecera).
+
+## Licencias
+
+`public/ldraw/CREDITOS.txt` y los textos `CAreadme.txt`, `CAlicense.txt` y `CAlicense4.txt` (copiados de la biblioteca) deben publicarse junto con los modelos:
+la licencia CC BY exige nombrar la fuente. El aviso visible está en `src/components/lego/CreditosLego.tsx`.

@@ -33,8 +33,9 @@ const AITerminal = dynamic(() => import('./activities/AITerminal'), { ssr: false
 const AILab = dynamic(() => import('./AILab'), { ssr: false })
 const CADLab = dynamic(() => import('./CADLab'), { ssr: false })
 const LegoEV3 = dynamic(() => import('./lego/LegoEV3'), { ssr: false })
+const LegoWeDo = dynamic(() => import('./lego/wedo/LegoWeDo'), { ssr: false })
 
-const INTERNAL_TOOL_IDS = ['python-ide', 'hacking-terminal', 'linux-terminal', 'roblox-editor', 'ai-terminal', 'ai-lab', 'cad-lab', 'lego-ev3']
+const INTERNAL_TOOL_IDS = ['python-ide', 'hacking-terminal', 'linux-terminal', 'roblox-editor', 'ai-terminal', 'ai-lab', 'cad-lab', 'lego-ev3', 'lego-wedo']
 
 interface Simulator {
   id: string
@@ -138,7 +139,11 @@ const legoEV3: Simulator = {
   url: '', icon: 'bot', category: 'robotica', levels: [], programs: [], enabled: true
 }
 // Orden de nuestras herramientas propias al inicio del hub.
-const NUESTROS: Simulator[] = [chaskiBlocksIA, chaskiBlocks, aiLab, aiTerminal, cadLab, legoEV3]
+const legoWeDo: Simulator = {
+  id: 'lego-wedo', name: 'LEGO WeDo 2.0', description: 'Arma con piezas reales y programa por bloques a Milo, el ventilador, la compuerta y la alarma. Conecta un hub real por Bluetooth',
+  url: '', icon: 'bot', category: 'robotica', levels: [], programs: [], enabled: true
+}
+const NUESTROS: Simulator[] = [chaskiBlocksIA, chaskiBlocks, aiLab, aiTerminal, cadLab, legoEV3, legoWeDo]
 
 interface SimulatorTabsDynamicProps {
   levelId?: string
@@ -291,6 +296,7 @@ export default function SimulatorTabsDynamic({ levelId, programId }: SimulatorTa
           {activeSimulator.id === 'ai-lab' && <AILab />}
           {activeSimulator.id === 'cad-lab' && <CADLab />}
           {activeSimulator.id === 'lego-ev3' && <div style={{ height: 'clamp(560px, calc(100vh - 160px), 820px)' }}><LegoEV3 /></div>}
+          {activeSimulator.id === 'lego-wedo' && <div style={{ height: 'clamp(560px, calc(100vh - 160px), 820px)' }}><LegoWeDo /></div>}
         </div>
       ) : activeSimulator ? (
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xl shadow-chaski-primary/5">

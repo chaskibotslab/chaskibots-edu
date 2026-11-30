@@ -11,6 +11,7 @@ import { Hammer, Play, Hand } from 'lucide-react'
 import ConstructorEV3Real from './ConstructorEV3Real'
 import CatalogoEV3 from './CatalogoEV3'
 import EV3Lab from './EV3Lab'
+import CreditosLego from './CreditosLego'
 
 type Tab = 'armar' | 'catalogo' | 'programar'
 
@@ -37,6 +38,7 @@ export default function LegoEV3() {
           : tab === 'catalogo' ? <CatalogoEV3 inicial={robot} onProgramar={programar} />
             : <EV3Lab robotInicial={robot} onArmar={armar} />}
       </div>
+      <CreditosLego />
     </div>
   )
 }
