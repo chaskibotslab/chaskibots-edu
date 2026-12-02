@@ -51,6 +51,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Bucket no permitido' }, { status: 400 })
     }
 
+    // Un estudiante solo sube sus entregas. Las imágenes de lecciones y de
+    // experiencias quedan publicadas en el sitio: eso es de docentes y admin.
+    const esPersonal = auth.session.role === 'admin' || auth.session.role === 'teacher'
+    if (bucket !== DEFAULT_BUCKET && !esPersonal) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+    }
+
     if (!file) {
       return NextResponse.json({ error: 'No se proporcionó archivo' }, { status: 400 })
     }
@@ -66,6 +73,10 @@ export async function POST(request: NextRequest) {
     ]
     const isImage = file.type.startsWith('image/')
     const isVideo = file.type.startsWith('video/')
+    // Un SVG puede llevar código dentro: solo lo sube el personal.
+    if (file.type === 'image/svg+xml' && !esPersonal) {
+      return NextResponse.json({ error: 'Tipo de archivo no permitido. Usa JPG, PNG o WebP.' }, { status: 400 })
+    }
     if (!allowedTypes.includes(file.type) && !isImage) {
       return NextResponse.json({ error: 'Tipo de archivo no permitido. Usa imágenes, video, PDF, Word o Excel.' }, { status: 400 })
     }

@@ -16,12 +16,26 @@ export const dynamic = 'force-dynamic'
 // requireAdmin deja pasar a admin y a teacher. Sin este control extra un
 // profesor podía crear cuentas admin, subirse el rol a sí mismo, o regenerar
 // el código del administrador y entrar con él.
-const isAdminRole = (role: unknown) => String(role ?? '').toLowerCase().includes('admin')
 
+const isStaffRole = (role: unknown) => {
+  const r = String(role ?? '').toLowerCase()
+  return r.includes('admin') || r.includes('teacher') || r.includes('prof') || r.includes('docente')
+}
+
+// Un docente administra estudiantes. Las cuentas de otros docentes y la del
+// administrador solo las toca un administrador: antes un docente podía darle
+// un código nuevo a otro docente y entrar con su cuenta.
 async function targetIsAdmin(userId: string): Promise<boolean> {
   const { supabaseAdmin } = await import('@/lib/supabase')
   const { data } = await supabaseAdmin.from('users').select('role').eq('id', userId).limit(1)
-  return isAdminRole(data?.[0]?.role)
+  return isStaffRole(data?.[0]?.role)
+}
+
+// La lista de usuarios trae el código de acceso de cada persona. A un docente
+// no se le entregan los códigos del personal: con el del administrador podía
+// iniciar sesión como administrador.
+function sinCodigosDelPersonal<T extends { role?: string; accessCode?: string }>(users: T[], verTodo: boolean): T[] {
+  return verTodo ? users : users.map(u => (isStaffRole(u.role) ? { ...u, accessCode: '' } : u))
 }
 
 // El grupo (courses_catalog) manda: nivel y colegio se toman de él. Antes se
@@ -55,6 +69,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response
   const { searchParams } = new URL(request.url)
   const courseId = searchParams.get('courseId')
+  const esAdmin = auth.session.role === 'admin'
   
   // Caché de usuarios - 5 minutos (los usuarios pueden cambiar más frecuentemente)
   const CACHE_KEY = `users:${courseId || 'all'}`
@@ -64,7 +79,7 @@ export async function GET(request: NextRequest) {
     const cached = cache.get<any[]>(CACHE_KEY)
     if (cached) {
       console.log('[API Users] Usando caché para:', courseId || 'todos')
-      return NextResponse.json({ success: true, users: cached })
+      return NextResponse.json({ success: true, users: sinCodigosDelPersonal(cached, esAdmin) })
     }
 
     console.log('[API Users] Consultando Airtable, courseId:', courseId)
@@ -74,14 +89,14 @@ export async function GET(request: NextRequest) {
       const users = await getCourseUsers(courseId)
       console.log('[API Users] Got', users.length, 'users for course')
       cache.set(CACHE_KEY, users, 5 * 60 * 1000) // 5 minutos
-      return NextResponse.json({ success: true, users })
+      return NextResponse.json({ success: true, users: sinCodigosDelPersonal(users, esAdmin) })
     }
 
     // Si no hay courseId, obtener todos los usuarios
     const users = await getAllUsers()
     console.log('[API Users] Got', users.length, 'total users from Airtable')
     cache.set(CACHE_KEY, users, 5 * 60 * 1000) // 5 minutos
-    return NextResponse.json({ success: true, users })
+    return NextResponse.json({ success: true, users: sinCodigosDelPersonal(users, esAdmin) })
 
   } catch (error: any) {
     console.error('[API Users] Error getting users:', error)
@@ -214,7 +229,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Crear usuario individual
-    if (isAdminRole(role) && auth.session.role !== 'admin') return soloAdmin()
+    if (isStaffRole(role) && auth.session.role !== 'admin') return soloAdmin()
     if (!name || !role || !levelId) {
       return NextResponse.json(
         { success: false, error: 'Faltan campos requeridos: nombre, rol y nivel' },
@@ -302,7 +317,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (auth.session.role !== 'admin') {
-      if (isAdminRole(body.role) || await targetIsAdmin(userId)) return soloAdmin()
+      if (isStaffRole(body.role) || await targetIsAdmin(userId)) return soloAdmin()
     }
 
     if (action === 'regenerate') {

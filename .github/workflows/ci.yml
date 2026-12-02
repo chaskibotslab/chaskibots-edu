@@ -1,0 +1,46 @@
+# Revisión automática en cada subida: tipos, pruebas y dependencias.
+# Si algo falla, GitHub lo marca en rojo y avisa por correo.
+name: Revisión
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # botón «Run workflow» para lanzarla a mano
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revision-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codigo:
+    name: Tipos y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos (TypeScript)
+        run: npx tsc --noEmit -p .
+      - name: Pruebas
+        run: npx vitest run
+
+  dependencias:
+    name: Dependencias con fallos graves
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Informa sin bloquear: quedan avisos que solo se quitan con un cambio mayor de Next.js.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high

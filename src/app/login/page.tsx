@@ -6,6 +6,13 @@ import Image from 'next/image'
 import { useAuth } from '@/components/AuthProvider'
 import { Mail, Lock, Eye, EyeOff, Loader2, GraduationCap, Building2, ArrowRight } from 'lucide-react'
 
+// Tras entrar solo se va a direcciones del propio sitio ("/algo"). Antes un
+// enlace como /login?redirect=https://otro-sitio mandaba a la persona, ya con
+// la sesión iniciada, a una página ajena que podía imitar a la plataforma.
+function destinoSeguro(r: string | null): string {
+  return r && r.startsWith('/') && !r.startsWith('//') && !r.startsWith('/\\') ? r : '/niveles'
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -41,7 +48,8 @@ export default function LoginPage() {
           // Debe coincidir con la duración de la cookie httpOnly que puso el servidor (7 días)
           localStorage.setItem('chaskibots_session_exp', String(Date.now() + 7 * 24 * 60 * 60 * 1000))
           const params = new URLSearchParams(window.location.search)
-          window.location.href = params.get('redirect') || '/niveles'
+          const destino = destinoSeguro(params.get('redirect'))
+          window.location.href = result.mustSetPassword ? `/cuenta/clave?redirect=${encodeURIComponent(destino)}` : destino
           return
         }
       } else {
@@ -50,8 +58,8 @@ export default function LoginPage() {
 
       if (result.success) {
         const params = new URLSearchParams(window.location.search)
-        const redirect = params.get('redirect') || '/niveles'
-        router.push(redirect)
+        const redirect = destinoSeguro(params.get('redirect'))
+        router.push(result.mustSetPassword ? `/cuenta/clave?redirect=${encodeURIComponent(redirect)}` : redirect)
       } else {
         setError(result.error || 'Credenciales incorrectas')
       }

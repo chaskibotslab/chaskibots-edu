@@ -4,7 +4,9 @@
 // Mantiene mismas firmas e interfaces
 // ============================================
 
+import { randomInt } from 'crypto'
 import { supabaseAdmin } from './supabase'
+import { verifyPassword } from './password'
 
 function normalizeRole(input: unknown): 'admin' | 'teacher' | 'student' {
   const raw = String(input ?? '').trim().toLowerCase()
@@ -31,6 +33,8 @@ export interface CourseUser {
   createdAt: string
   lastLogin?: string
   expiresAt?: string
+  /** Ya puso su contraseña propia (cifrada): entra con correo, no con código. */
+  hasPassword?: boolean
 }
 
 export interface Course {
@@ -67,6 +71,7 @@ function rowToUser(row: any): CourseUser {
     createdAt: row.created_at || new Date().toISOString(),
     lastLogin: row.last_login || undefined,
     expiresAt: row.expires_at || undefined,
+    hasPassword: !!row.password_hash,
   }
 }
 
@@ -110,6 +115,12 @@ export async function validateAccessCode(accessCode: string): Promise<{
 
     const row = data[0]
 
+    // Quien ya puso su contraseña entra solo con correo y contraseña. Así, ver
+    // o adivinar el código de un docente o del administrador ya no da acceso.
+    if (row.password_hash) {
+      return { success: false, error: 'Esta cuenta entra con correo y contraseña.' }
+    }
+
     // Verificar expiración
     if (row.expires_at && new Date(row.expires_at) < new Date()) {
       return { success: false, error: 'El código de acceso ha expirado' }
@@ -138,20 +149,32 @@ export async function validateEmailPassword(email: string, password: string): Pr
     const { data, error } = await supabaseAdmin
       .from('users')
       .select('*')
-      .eq('email', email)
+      // Sin distinguir mayúsculas; % y _ se escapan para que no actúen de comodín.
+      .ilike('email', String(email).trim().replace(/[\\%_]/g, c => `\\${c}`))
       .limit(1)
 
+    // Mismo mensaje exista o no el correo: no se revela qué correos tienen cuenta.
     if (error || !data || data.length === 0) {
-      return { success: false, error: 'Usuario no encontrado' }
+      return { success: false, error: 'Correo o contraseña incorrectos' }
     }
 
     const row = data[0]
+    if (row.password_hash) {
+      if (!(await verifyPassword(password, row.password_hash))) {
+        return { success: false, error: 'Correo o contraseña incorrectos' }
+      }
+      if (row.expires_at && new Date(row.expires_at) < new Date()) return { success: false, error: 'La cuenta ha expirado' }
+      if (row.is_active === false) return { success: false, error: 'Usuario desactivado' }
+      supabaseAdmin.from('users').update({ last_login: new Date().toISOString() }).eq('id', row.id).then(() => {})
+      return { success: true, user: rowToUser(row) }
+    }
+    // Cuenta que todavía no puso contraseña propia: vale su código, como antes.
     const stored = row.password || row.access_code || ''
     // Si la cuenta no tiene password ni access_code configurados, no hay
     // credencial válida contra la cual comparar: antes esto dejaba pasar
     // un login con contraseña vacía porque '' === '' era true.
     if (!stored || !password || stored !== password) {
-      return { success: false, error: 'Contraseña incorrecta' }
+      return { success: false, error: 'Correo o contraseña incorrectos' }
     }
 
     if (row.is_active === false) {
@@ -174,7 +197,7 @@ export async function validateEmailPassword(email: string, password: string): Pr
 function generateAccessCode(prefix: string = 'CK'): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   let code = prefix
-  for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length))
+  for (let i = 0; i < 6; i++) code += chars.charAt(randomInt(chars.length))
   return code
 }
 
@@ -317,6 +340,9 @@ export async function updateUser(
       // mantienen sincronizados — igual que hace regenerateAccessCode.
       fields.access_code = newCode
       fields.password = newCode
+      // Dar un código nuevo restablece la cuenta: vuelve a entrar con el código
+      // y pone otra contraseña (es la salida cuando alguien olvida la suya).
+      fields.password_hash = null
     }
 
     const { error } = await supabaseAdmin.from('users').update(fields).eq('id', userId)
@@ -343,7 +369,7 @@ export async function regenerateAccessCode(userId: string): Promise<{
 }> {
   try {
     const newCode = generateAccessCode()
-    const { error } = await supabaseAdmin.from('users').update({ access_code: newCode, password: newCode }).eq('id', userId)
+    const { error } = await supabaseAdmin.from('users').update({ access_code: newCode, password: newCode, password_hash: null }).eq('id', userId)
     if (error) return { success: false, error: error.message }
     return { success: true, newCode }
   } catch (error) {
