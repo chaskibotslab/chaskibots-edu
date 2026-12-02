@@ -1,0 +1,24 @@
+# Dependabot abre una propuesta cuando sale un arreglo de seguridad o una versión nueva.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      # Los saltos de versión mayor se hacen a mano y con pruebas.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: npm
+    directory: /services/lab-compiler
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

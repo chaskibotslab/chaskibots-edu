@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/requireAdmin'
 import { verifySessionCookie, SESSION_COOKIE_NAME, type SessionPayload } from '@/lib/session'
+import { cuentaVigente } from '@/lib/requireAdmin'
 import { alcanceColegio, puedeVer, colegiosDelNivel } from '@/lib/academiaAccess'
 
 export const dynamic = 'force-dynamic'
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
     const activeOnly = searchParams.get('activeOnly') !== 'false'
     // Solo para el administrador: 'general' o el id de un colegio.
     const schoolFilter = searchParams.get('schoolId')
-    const session = await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value)
+    const session = await cuentaVigente(await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value))
     const alcance = await alcanceColegio(session)
 
     let query = supabaseAdmin.from('tasks').select('*').order('created_at', { ascending: false })

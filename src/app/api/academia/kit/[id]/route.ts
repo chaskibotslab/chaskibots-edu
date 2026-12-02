@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { verifySessionCookie, SESSION_COOKIE_NAME } from '@/lib/session'
+import { cuentaVigente } from '@/lib/requireAdmin'
 import { buildKitFichas } from '@/lib/kitFicha'
 import { academiaAccessFor, ACADEMIAS_CON_ADICIONALES } from '@/lib/academiaAccess'
 
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 // Ficha completa de UN kit de Academia, para /academia/[schoolId]/[kitId].
 // Requiere sesion valida y que el curso sea de la persona (ver academiaAccess).
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
-  const session = await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value)
+  const session = await cuentaVigente(await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value))
   if (!session) {
     return NextResponse.json({ success: false, error: 'No autenticado' }, { status: 401 })
   }

@@ -59,6 +59,15 @@ export async function createSessionCookie(payload: Omit<SessionPayload, 'exp'>):
   return `${body}.${sig}`
 }
 
+// Compara sin cortar en la primera letra distinta, para que el tiempo de
+// respuesta no revele cuántos caracteres de la firma eran correctos.
+function sameString(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
 export async function verifySessionCookie(cookieValue: string | undefined | null): Promise<SessionPayload | null> {
   if (!cookieValue) return null
   const parts = cookieValue.split('.')
@@ -66,7 +75,7 @@ export async function verifySessionCookie(cookieValue: string | undefined | null
   const [body, sig] = parts
   try {
     const expectedSig = base64UrlEncode(await hmac(body))
-    if (expectedSig !== sig) return null
+    if (!sameString(expectedSig, sig)) return null
     const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(body))) as SessionPayload
     if (!payload.exp || payload.exp < Date.now()) return null
     return payload

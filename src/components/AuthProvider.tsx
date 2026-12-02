@@ -32,7 +32,7 @@ export interface AccessLog {
 interface AuthContextType {
   user: User | null
   isLoading: boolean
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; mustSetPassword?: boolean }>
   logout: () => void
   isAuthenticated: boolean
   isAdmin: boolean
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setUser(refreshedUser)
         localStorage.setItem('chaskibots_user', JSON.stringify(refreshedUser))
-        console.log('[Auth] Usuario refrescado desde Airtable:', refreshedUser.name, 'levelId:', refreshedUser.levelId, 'accessCode:', refreshedUser.accessCode)
+        console.log('[Auth] Usuario refrescado desde Airtable:', refreshedUser.name, 'levelId:', refreshedUser.levelId)
       }
     } catch (error) {
       console.error('[Auth] Error refrescando usuario:', error)
@@ -142,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('chaskibots_access_logs', JSON.stringify(updatedLogs))
   }
 
-  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string; mustSetPassword?: boolean }> => {
     setIsLoading(true)
     
     try {
@@ -194,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('chaskibots_access_logs', JSON.stringify(updatedLogs))
       
       setIsLoading(false)
-      return { success: true }
+      return { success: true, mustSetPassword: !!data.mustSetPassword }
     } catch (error) {
       console.error('Login error:', error)
       setIsLoading(false)

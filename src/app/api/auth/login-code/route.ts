@@ -60,6 +60,8 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       success: true,
       user,
+      // Personal sin contraseña propia: la página lo lleva a ponerla.
+      mustSetPassword: result.user?.role !== 'student' && !result.user?.hasPassword,
       message: 'Acceso exitoso'
     })
 
