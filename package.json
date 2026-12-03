@@ -71,6 +71,6 @@
     "pdfjs-dist": "^5.7.284",
     "tesseract.js": "^7.0.0",
     "typescript": "^5.4.5",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.11"
   }
 }
