@@ -148,6 +148,11 @@ export default function GuiaEditor({ guia, onChange, conexiones = [] }: { guia: 
             <input value={guia.reto.videoUrl || ''} placeholder="https://www.youtube.com/watch?v=..." className={INPUT}
               onChange={e => onChange({ ...guia, reto: { ...guia.reto, videoUrl: e.target.value || undefined } })} />
           </div>
+          <div>
+            <label className={LABEL}>Plantilla para imprimir (enlace a PDF o imagen, opcional)</label>
+            <input value={guia.reto.plantillaUrl || ''} placeholder="/kits/copol/plantilla-....pdf" className={INPUT}
+              onChange={e => onChange({ ...guia, reto: { ...guia.reto, plantillaUrl: e.target.value || undefined } })} />
+          </div>
         </div>
         <div>
           <label className={LABEL}>Foto del proyecto terminado</label>
