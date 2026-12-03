@@ -186,11 +186,16 @@ export function crearGeneradorPython(pyMod: any) {
   const R = (tipo: string, f: (b: any) => string, orden = Order.FUNCTION_CALL) => { g.forBlock[tipo] = (b: any) => [f(b), orden] }
   const musica = () => { g.definitions_['import_music'] = 'import music' }
 
-  O('mb_mostrar_numero', b => `display.scroll(${val(b, 'NUM', '0')})`)
-  O('mb_mostrar_texto', b => `display.scroll(str(${val(b, 'TXT', "''")}))`)
-  O('mb_mostrar_icono', b => { const id = b.getFieldValue('I'); return `display.show(${IMAGEN[id] ? 'Image.' + IMAGEN[id] : imagenPy(dibujoDeIcono(id))})` })
-  O('mb_mostrar_leds', b => `display.show(Image("${patronDe(b).replace(/1/g, '9').match(/.{5}/g)!.join(':')}"))`)
-  O('mb_mostrar_flecha', b => `display.show(Image.ARROW_${({ norte: 'N', sur: 'S', este: 'E', oeste: 'W' } as Record<string, string>)[b.getFieldValue('D')] || 'N'})`)
+  // Igual que en el simulador: una sola letra o cifra se queda quieta; un texto largo pasa.
+  const mostrar = () => { g.definitions_['mostrar'] = 'def mostrar(valor):\n  texto = str(valor)\n  if len(texto) == 1:\n    display.show(texto)\n    sleep(400)\n  else:\n    display.scroll(texto)' }
+  O('mb_mostrar_numero', b => { mostrar(); return `mostrar(${val(b, 'NUM', '0')})` })
+  O('mb_mostrar_texto', b => { mostrar(); return `mostrar(${val(b, 'TXT', "''")})` })
+  O('mb_mostrar_icono', b => { const id = b.getFieldValue('I'); return `display.show(${IMAGEN[id] ? 'Image.' + IMAGEN[id] : imagenPy(dibujoDeIcono(id))})
+sleep(400)` })
+  O('mb_mostrar_leds', b => `display.show(Image("${patronDe(b).replace(/1/g, '9').match(/.{5}/g)!.join(':')}"))
+sleep(400)`)
+  O('mb_mostrar_flecha', b => `display.show(Image.ARROW_${({ norte: 'N', sur: 'S', este: 'E', oeste: 'W' } as Record<string, string>)[b.getFieldValue('D')] || 'N'})
+sleep(400)`)
   O('mb_borrar', () => 'display.clear()')
   O('mb_pausa', b => `sleep(${val(b, 'MS', '100')})`)
   O('mb_punto', b => `display.set_pixel(${val(b, 'X', '0')}, ${val(b, 'Y', '0')}, 9)`)
@@ -224,7 +229,7 @@ export function crearGeneradorPython(pyMod: any) {
   R('mb_tiempo', () => 'running_time()')
   R('mb_leer_pin', b => `pin${b.getFieldValue('P')}.read_digital()`)
   R('mb_mapear', b => {
-    g.definitions_['convertir'] = 'def convertir(valor, de_min, de_max, a_min, a_max):\n  return round(a_min + (valor - de_min) * (a_max - a_min) / (de_max - de_min))'
+    g.definitions_['convertir'] = 'def convertir(valor, de_min, de_max, a_min, a_max):\n  valor = max(min(de_min, de_max), min(max(de_min, de_max), valor))\n  return round(a_min + (valor - de_min) * (a_max - a_min) / (de_max - de_min))'
     return `convertir(${val(b, 'V', '0')}, ${val(b, 'A', '0')}, ${val(b, 'B', '1023')}, ${val(b, 'C', '0')}, ${val(b, 'D', '4')})`
   })
   return g

@@ -223,7 +223,8 @@ export function crearApi(m: MicrobitMotor, ficha: number) {
     tiempo() { revisar(); return m.tiempo() },
     mapear(v: unknown, deMin: unknown, deMax: unknown, aMin: unknown, aMax: unknown) {
       const ancho = num(deMax) - num(deMin)
-      return ancho === 0 ? num(aMin) : Math.round(num(aMin) + (num(v) - num(deMin)) * (num(aMax) - num(aMin)) / ancho)
+      const dentro = limitar(num(v), Math.min(num(deMin), num(deMax)), Math.max(num(deMin), num(deMax)))
+      return ancho === 0 ? num(aMin) : Math.round(num(aMin) + (dentro - num(deMin)) * (num(aMax) - num(aMin)) / ancho)
     },
     // música
     async tono(frecuencia: unknown, ms: unknown) { revisar(); const f = limitar(num(frecuencia), 30, 5000); m.anotar('tono:' + Math.round(f)); m.sonar(f); try { await pausa(num(ms)) } finally { m.callar() } await pausa(15) },
