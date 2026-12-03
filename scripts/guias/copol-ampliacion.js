@@ -2,12 +2,9 @@
  * COPOL — ampliación del programa:
  *   EXTRA   prácticas básicas nuevas con las mismas piezas del kit electrónico
  *           (3.º dímmer, 4.º LDR directa, 5.º pulsador, 2.º detector de humedad).
- *   MADERA  lecciones del kit de madera de 1.º (robot pintador), 2.º (robot perro)
- *           y 3.º (robot carretilla), que no tenían ninguna.
+ *           y la primera luz de Inicial con el portapila con interruptor.
  *
- * OJO: igual que copol-madera.js, las lecciones de madera se escribieron sin tener
- * a la vista la lista de piezas de cada caja: describen el armado típico de estos
- * kits y remiten al instructivo de la caja. El docente las revisa contra el kit real.
+ * Las lecciones del kit de madera salen de los manuales: ver copol-manuales.js.
  *
  * Cada proyecto: [slug, título, tipo, orden, descripción, objetivos, guía]
  * La respuesta correcta se escribe primera; scripts/copol-materiales.js la reparte.
@@ -154,275 +151,45 @@ const EXTRA = {
         ] },
       }],
   ],
+  // Inicial 1 y 2: primera luz con las piezas reales del kit (portapila con interruptor y LED grande).
+  // fotoUrl 'local:<id>' = recorte de la foto del kit (fotos/copol-iniciales/<id>.jpg); el cargador pone la dirección.
+  'kit-copol-inicial-1': [primeraLuz('copol-luciernaga-luz-con-interruptor', 'una luciérnaga')],
+  'kit-copol-inicial-2': [primeraLuz('copol-monstruo-luz-con-interruptor', 'un monstruo de ojos brillantes')],
 }
 
-// ───────────────────────── kits de madera de 1.º, 2.º y 3.º ─────────────────────────
-const FALTA = { problema: 'Falta una pieza', revisa: 'Revisa dentro de la caja y debajo de la plancha de madera. Si no aparece, avisa al docente.' }
-
-const PINTADOR = [
-  ['copol-pintador-piezas-y-plano', 'Kit de madera · Robot pintador: conoce las piezas', 'adicional', 3,
-    'Se abre el kit de madera del robot pintador, se reconoce cada pieza y se descubre para qué sirve el peso del motor.',
-    ['Reconocer y nombrar las piezas del kit.', 'Anticipar cómo se moverá el robot.'],
+function primeraLuz(slug, proyecto) {
+  return [slug, 'Mi primera luz con interruptor', 'practica', -8,
+    'Con el portapila con interruptor y el LED grande se enciende la primera luz, sin pegar nada todavía.',
+    ['Encender y apagar una luz con un interruptor.', 'Decir con sus palabras que la pila da la energía.'],
     {
-      reto: { texto: 'Vas a conocer las piezas de tu robot pintador: un robot que dibuja solo, con marcadores en lugar de patas.', paraQue: 'El celular vibra con un motorcito igual al de tu robot: tiene un peso torcido que lo hace temblar.', duracion: '25 minutos' },
+      reto: { texto: 'Vas a encender tu primera luz: una pila guardada en su cajita, un interruptor y un LED grande.', paraQue: `Las linternas funcionan igual: una pila, un interruptor y una luz. Después harás ${proyecto} con caminos de cobre.`, duracion: '20 minutos' },
       piezas: [
-        { nombre: 'Cuerpo de madera', paraQue: 'Es la base redonda donde va todo lo demás.', cuidado: 'Las piezas se sacan de la plancha empujando con el dedo, sin forzar.' },
-        { nombre: 'Motorcito con peso', paraQue: 'Al girar con un peso de un solo lado, hace temblar a todo el robot.', cuidado: 'Los cablecitos no se jalan.' },
-        { nombre: 'Portapilas con interruptor', paraQue: 'Guarda las pilas y enciende o apaga el robot.', cuidado: PILAS },
-        { nombre: 'Tres marcadores', paraQue: 'Son las patas del robot y también sus pinceles.', cuidado: 'Se dejan tapados hasta el momento de pintar.' },
-        { nombre: 'Ligas y ojos', paraQue: 'Las ligas sujetan los marcadores. Los ojos le dan cara al robot.' },
+        { nombre: 'Portapila con interruptor y dos cables', paraQue: 'Guarda la pila de botón. Su interruptor deja pasar o corta la energía.', cuidado: 'La pila la pone y la saca el docente. Una pila de botón nunca va a la boca.', fotoUrl: 'local:portapila-cr2032-interruptor' },
+        { nombre: 'Pila de botón CR2032 (3 V)', paraQue: 'Da la energía. Es pequeña y plana como una moneda.', cuidado: 'Solo la maneja el docente.', fotoUrl: 'local:pila-cr2032' },
+        { nombre: 'LED rojo grande (10 mm)', paraQue: 'Es la luz. Tiene dos patitas: una larga (+) y una corta (–).', cuidado: 'Las dos patitas no deben tocarse entre sí.', fotoUrl: 'local:led-10mm-rojo' },
+        { nombre: 'LED de colores (5 mm)', paraQue: 'Para probar después otros colores: azul, naranja, verde y transparente.', fotoUrl: 'local:led-generico' },
       ],
       pasos: [
-        { titulo: 'Abre la caja', texto: 'Saca todas las piezas y ponlas sobre la mesa, sin amontonarlas.' },
-        { titulo: 'Busca el motor', texto: 'Encuentra el motorcito. Mira su puntita: ahí va un peso que queda torcido, de un solo lado.' },
-        { titulo: 'Busca la energía', texto: 'Encuentra el portapilas y su interruptor. Todavía sin pilas.' },
-        { titulo: 'Cuenta y ordena', texto: 'Agrupa: piezas de madera, piezas eléctricas, marcadores y ligas.', consejo: CAJA },
+        { titulo: 'Mira el portapila', texto: 'Adentro está la pila. Busca el interruptor (la palanquita negra) y los dos cablecitos que salen.', consejo: 'En Inicial el docente prepara el portapila con la pila puesta y el interruptor apagado.' },
+        { titulo: 'Abre las patitas del LED', texto: 'Separa un poquito las dos patitas del LED grande, como unas piernas abiertas.' },
+        { titulo: 'Enrolla los cables', texto: 'Enrolla la punta de un cablecito en una patita y la del otro cablecito en la otra patita. Aprieta con los dedos.', consejo: 'Si los cables se sueltan, el docente los asegura con un pedacito de cinta.' },
+        { titulo: 'Mueve el interruptor', texto: 'Empuja la palanquita. ¿Se encendió? ¡Esa es tu primera luz! Si no enciende, cambia los cables de patita y prueba otra vez.' },
+        { titulo: 'Apaga y cambia de color', texto: 'Apaga con el interruptor. Cambia el LED grande por uno de otro color y vuelve a encender.' },
       ],
       codigo: [],
-      prueba: { queDebePasar: ['Todas las piezas están sobre la mesa, ordenadas.', 'Cada estudiante señala el motor, el portapilas y los marcadores.'], siNoFunciona: [FALTA] },
-      demuestra: { reto: 'Dibuja cómo crees que se verá tu robot terminado y por dónde crees que caminará.', preguntas: [
-        pregunta('¿Qué hace temblar al robot?', ['El motor con un peso de un solo lado', 'Los marcadores', 'Los ojos'], 'El peso torcido sacude al motor, y el motor sacude al robot.'),
-        pregunta('¿Qué piezas hacen de patas?', ['Los marcadores', 'Las ligas', 'Las pilas'], 'Son patas y pinceles a la vez.'),
+      prueba: {
+        queDebePasar: ['Con el interruptor en un lado, el LED se enciende.', 'Con el interruptor en el otro lado, el LED se apaga.', 'Funciona con LED de distintos colores.'],
+        siNoFunciona: [
+          { problema: 'El LED no enciende', revisa: 'Cambia los cables de patita: el LED solo enciende en un sentido.' },
+          { problema: 'Sigue sin encender', revisa: 'Revisa que las dos patitas no se toquen y que cada cable apriete bien su patita. Prueba con otro LED.' },
+          { problema: 'Enciende muy bajito', revisa: 'La pila puede estar gastada: el docente la cambia.' },
+        ],
+      },
+      demuestra: { reto: 'Haz una linterna: enciende tu luz dentro de una caja oscura o debajo de la mesa. ¿Qué color se ve mejor?', preguntas: [
+        pregunta('¿Qué da la energía para la luz?', ['La pila', 'El cable', 'El interruptor'], 'La pila guarda la energía.'),
+        pregunta('¿Qué hace el interruptor?', ['Enciende y apaga la luz', 'Cambia el color', 'Guarda la pila'], 'Deja pasar o corta el camino de la energía.'),
       ] },
-    }],
-  ['copol-pintador-arma-el-robot', 'Kit de madera · Robot pintador: arma el robot', 'adicional', 4,
-    'Se arma el cuerpo, se fijan el motor y el portapilas y se sujetan los tres marcadores con ligas.',
-    ['Seguir un instructivo paso a paso.', 'Conectar un motor a un portapilas con interruptor.'],
-    {
-      reto: { texto: 'Vas a armar tu robot pintador: cuerpo, motor, pilas y tres patas de marcador.', paraQue: 'Armar siguiendo un plano es lo que hacen los técnicos cuando construyen una máquina.', duracion: '40 minutos' },
-      piezas: [
-        { nombre: 'Cuerpo de madera', paraQue: 'Sostiene el motor, el portapilas y las patas.' },
-        { nombre: 'Motorcito con peso', paraQue: 'Va arriba o al centro del cuerpo, con el peso libre para girar.' },
-        { nombre: 'Portapilas con interruptor', paraQue: 'Da la energía al motor.', cuidado: PILAS },
-        { nombre: 'Tres marcadores y ligas', paraQue: 'Las ligas aprietan cada marcador contra el cuerpo.' },
-      ],
-      pasos: [
-        { titulo: 'Arma el cuerpo', texto: 'Encaja las piezas de madera del cuerpo como muestra el instructivo de la caja.', consejo: 'Si una unión queda floja, el docente pone una gotita de goma blanca.' },
-        { titulo: 'Fija el motor', texto: 'Coloca el motorcito en su lugar. Comprueba con el dedo que el peso gira libre, sin rozar la madera.' },
-        { titulo: 'Fija el portapilas', texto: 'Pega o encaja el portapilas en el cuerpo, con el interruptor a la mano y en apagado.' },
-        { titulo: 'Conecta', texto: 'Une los dos cables del motor con los dos cables del portapilas, como muestra el instructivo: rojo con rojo y negro con negro.', consejo: 'Si los cables vienen pelados, se enrollan entre sí y se cubren con cinta. Lo revisa el docente.' },
-        { titulo: 'Pon las patas', texto: 'Sujeta los tres marcadores con las ligas, con la punta hacia abajo y todos a la misma altura. Deja las tapas puestas.' },
-        { titulo: 'Ponle cara', texto: 'Pega los ojos. Tu robot ya se queda de pie en sus tres patas.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['El robot se queda de pie sobre los tres marcadores, sin cojear.', 'El peso del motor gira libre al empujarlo con el dedo.'], siNoFunciona: [
-        { problema: 'El robot cojea', revisa: 'Un marcador quedó más alto. Afloja su liga y nivela las tres puntas sobre la mesa.' },
-        { problema: 'El peso roza la madera', revisa: 'Mueve un poco el motor hacia afuera y vuelve a fijarlo.' },
-      ] },
-      demuestra: { reto: 'Explica a un compañero por qué el robot necesita tres patas y no dos.', preguntas: [
-        pregunta('¿Con qué se sujetan los marcadores?', ['Con ligas', 'Con las pilas', 'Con el interruptor'], 'Las ligas los aprietan contra el cuerpo.'),
-        pregunta('¿Qué une al motor con las pilas?', ['Dos cables', 'Un marcador', 'Los ojos'], 'La corriente va por un cable y vuelve por el otro.'),
-      ] },
-    }],
-  ['copol-el-robot-pintador', 'Kit de madera · Robot pintador: ¡a pintar!', 'adicional', 5,
-    'Se ponen las pilas, se destapan los marcadores y el robot dibuja solo sobre un pliego de papel.',
-    ['Descubrir que la vibración puede mover un objeto.', 'Experimentar: cambiar algo y observar qué cambia en el dibujo.'],
-    {
-      reto: { texto: '¡Tu robot va a pintar solo! Lo enciendes sobre un papel grande y él camina dejando su dibujo.', paraQue: 'Probar, cambiar una cosa y volver a probar es la forma en que trabajan los científicos.', duracion: '35 minutos' },
-      piezas: [
-        { nombre: 'Robot pintador armado', paraQue: 'Vibra y camina sobre sus marcadores.' },
-        { nombre: 'Pilas', paraQue: 'Dan la energía al motor.', cuidado: PILAS },
-        { nombre: 'Pliego de papel', paraQue: 'Es el lienzo del robot.', cuidado: 'Se pega a la mesa o al piso con cinta, para no manchar.' },
-      ],
-      pasos: [
-        { titulo: 'Prepara el lienzo', texto: 'Pega el pliego de papel sobre la mesa o el piso.' },
-        { titulo: 'Pon las pilas', texto: 'Con el interruptor en apagado, coloca las pilas fijándote en los signos + y –.' },
-        { titulo: 'Destapa y enciende', texto: 'Quita las tapas de los marcadores, pon el robot en el centro del papel y enciéndelo.' },
-        { titulo: 'Observa', texto: 'Mira qué dibujo hace: ¿círculos, rayas, espirales? Apágalo antes de que llegue al borde.' },
-        { titulo: 'Cambia una sola cosa', texto: 'Inclina un marcador, o sube uno un poquito. Enciende de nuevo y compara el dibujo.' },
-        { titulo: 'Guarda', texto: 'Apaga, tapa los marcadores y saca las pilas.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['Al encender, el robot vibra y se desplaza solo.', 'Deja líneas de colores sobre el papel.', 'Al cambiar un marcador, el dibujo cambia.'], siNoFunciona: [
-        { problema: 'El motor no gira', revisa: 'Revisa que las pilas estén en el sentido correcto y que los cables no se hayan soltado.' },
-        { problema: 'Vibra pero no avanza', revisa: 'Las puntas no tocan parejo el papel. Nivela los tres marcadores.' },
-        { problema: 'Se cae', revisa: 'Abre un poco las patas hacia afuera para que tenga mejor apoyo.' },
-      ] },
-      demuestra: { reto: 'Presenta tu dibujo y cuenta qué cambiaste para que el robot dibujara distinto.', preguntas: [
-        pregunta('¿Por qué avanza el robot si no tiene ruedas?', ['Porque la vibración lo hace dar saltitos', 'Porque lo empuja el viento', 'Porque el papel se mueve'], 'Cada temblor lo desplaza un poquito.'),
-        pregunta('¿Qué da la energía al robot?', ['Las pilas', 'Los marcadores', 'El papel'], 'Las pilas mueven el motor.'),
-        pregunta('¿Qué pasa si inclinas un marcador?', ['Cambia el dibujo', 'Se apaga el robot', 'Nada'], 'El robot se apoya distinto y camina hacia otro lado.'),
-      ] },
-    }],
-]
-
-const PERRO = [
-  ['copol-perro-piezas-y-plano', 'Kit de madera · Robot perro: piezas y plano', 'adicional', 3,
-    'Se revisa el kit del robot perro y se identifica el motor con engranajes y las piezas que mueven las patas.',
-    ['Reconocer las piezas del kit y leer el plano.', 'Identificar el motor con caja de engranajes y las manivelas.'],
-    {
-      reto: { texto: 'Vas a conocer las piezas de tu robot perro: un perro de madera que camina solo con un motor.', paraQue: 'Los robots de cuatro patas que exploran lugares difíciles caminan coordinando sus patas, como el tuyo.', duracion: '25 minutos' },
-      piezas: [
-        { nombre: 'Piezas de madera', paraQue: 'Forman el cuerpo, la cabeza, la cola y las cuatro patas.', cuidado: 'Se sacan de la plancha empujando con el dedo. Las patas son delgadas: sin forzar.' },
-        { nombre: 'Motor con caja de engranajes', paraQue: 'El motor gira rápido; los engranajes lo vuelven lento y fuerte para mover las patas.', cuidado: 'Los cables no se jalan.' },
-        { nombre: 'Manivelas', paraQue: 'Son las piezas que van en el eje del motor y empujan las patas adelante y atrás.' },
-        { nombre: 'Portapilas con interruptor', paraQue: 'Guarda las pilas y enciende el perro.', cuidado: PILAS },
-        { nombre: 'Tornillos y tuercas', paraQue: 'Unen las patas dejando que giren.' },
-      ],
-      pasos: [
-        { titulo: 'Abre la caja', texto: 'Saca todas las piezas y ponlas ordenadas sobre la mesa.' },
-        { titulo: 'Arma el perro sin unir', texto: 'Acomoda las piezas de madera sobre la mesa formando el perro, como un rompecabezas, sin encajarlas todavía.' },
-        { titulo: 'Busca el motor', texto: 'Encuentra el motor con su caja de engranajes. Gira su eje con los dedos: cuesta, porque es lento y fuerte.' },
-        { titulo: 'Lee el plano', texto: 'Mira en el instructivo en qué orden se arma. Cuenta los tornillos.', consejo: CAJA },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['Las piezas están ordenadas y completas.', 'Cada estudiante señala el motor, las manivelas y el portapilas.'], siNoFunciona: [FALTA] },
-      demuestra: { reto: 'Explica con tus manos cómo se mueven las patas de un perro cuando camina.', preguntas: [
-        pregunta('¿Para qué sirven los engranajes del motor?', ['Para que gire más lento y con más fuerza', 'Para que brille', 'Para guardar pilas'], 'Sin engranajes el motor gira rápido pero sin fuerza.'),
-        pregunta('¿Qué piezas empujan las patas?', ['Las manivelas', 'Los tornillos sueltos', 'La cola'], 'Giran con el eje del motor y mueven las patas.'),
-      ] },
-    }],
-  ['copol-perro-arma-el-cuerpo', 'Kit de madera · Robot perro: arma el cuerpo y las patas', 'adicional', 4,
-    'Se arma el cuerpo con el motor adentro, se montan las cuatro patas y se conecta el portapilas.',
-    ['Armar un mecanismo siguiendo un plano.', 'Comprobar que las piezas móviles giran libres.'],
-    {
-      reto: { texto: 'Vas a armar tu robot perro: el cuerpo con su motor, las cuatro patas y la energía.', paraQue: 'Un mecanismo bien armado se mueve suave. Aprender a ajustar es parte de construir.', duracion: '45 minutos' },
-      piezas: [
-        { nombre: 'Cuerpo de madera', paraQue: 'Guarda el motor y sostiene las patas.' },
-        { nombre: 'Motor con engranajes y manivelas', paraQue: 'Mueve las patas.' },
-        { nombre: 'Cuatro patas', paraQue: 'Se unen al cuerpo y a las manivelas.', cuidado: 'Los tornillos de las patas no se aprietan hasta el fondo: la pata debe poder girar.' },
-        { nombre: 'Portapilas con interruptor', paraQue: 'Da la energía.', cuidado: PILAS },
-      ],
-      pasos: [
-        { titulo: 'Arma el cuerpo', texto: 'Encaja los dos lados del cuerpo con el motor en medio, como muestra el instructivo. El eje del motor sale por los dos lados.' },
-        { titulo: 'Pon las manivelas', texto: 'Coloca una manivela en cada extremo del eje. Deben quedar opuestas: una hacia arriba cuando la otra está hacia abajo.', consejo: 'Así las patas de un lado avanzan mientras las del otro lado se apoyan.' },
-        { titulo: 'Monta las patas', texto: 'Une cada pata al cuerpo y a su manivela con los tornillos, siguiendo el dibujo. Deja un poquito de juego.' },
-        { titulo: 'Cabeza y cola', texto: 'Encaja la cabeza y la cola.' },
-        { titulo: 'Conecta el portapilas', texto: 'Fija el portapilas y une sus cables con los del motor, como muestra el instructivo. Interruptor en apagado.' },
-        { titulo: 'Prueba a mano', texto: 'Gira una manivela con el dedo: las cuatro patas deben moverse sin trabarse.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['El perro se queda de pie.', 'Al girar la manivela con el dedo, las cuatro patas se mueven sin trabarse.'], siNoFunciona: [
-        { problema: 'Una pata se traba', revisa: 'Su tornillo está muy apretado. Aflójalo media vuelta.' },
-        { problema: 'Las patas chocan entre sí', revisa: 'Las manivelas no quedaron opuestas. Saca una y gírala media vuelta.' },
-      ] },
-      demuestra: { reto: 'Muestra a un compañero cuál tornillo debe quedar flojo y explica por qué.', preguntas: [
-        pregunta('¿Por qué los tornillos de las patas no se aprietan del todo?', ['Para que las patas puedan girar', 'Para ahorrar tornillos', 'Para que se caigan'], 'Una pata apretada no se mueve.'),
-        pregunta('¿Cómo deben quedar las dos manivelas?', ['Opuestas', 'Iguales', 'Sueltas'], 'Así el perro alterna sus patas al caminar.'),
-      ] },
-    }],
-  ['copol-el-robot-perro', 'Kit de madera · Robot perro: ¡a caminar!', 'adicional', 5,
-    'Se ponen las pilas, se ajusta el paso y se hace una carrera midiendo la distancia que recorre cada perro.',
-    ['Poner en marcha un mecanismo y ajustarlo.', 'Medir y comparar distancias.'],
-    {
-      reto: { texto: '¡Tu perro va a caminar solo! Lo vas a encender, a ajustar su paso y a medir cuánto avanza.', paraQue: 'Medir cuánto avanza una máquina es la forma de saber si un cambio la mejoró.', duracion: '35 minutos' },
-      piezas: [
-        { nombre: 'Robot perro armado', paraQue: 'Camina moviendo sus cuatro patas.' },
-        { nombre: 'Pilas', paraQue: 'Dan la energía al motor.', cuidado: PILAS },
-        { nombre: 'Cinta métrica o regla', paraQue: 'Para medir cuánto avanza.' },
-      ],
-      pasos: [
-        { titulo: 'Pon las pilas', texto: 'Con el interruptor en apagado, coloca las pilas fijándote en los signos + y –.' },
-        { titulo: 'Enciende en el aire', texto: 'Levanta el perro y enciéndelo: mira cómo se mueven las patas. Apágalo.' },
-        { titulo: 'Al piso', texto: 'Ponlo en un piso liso y enciéndelo. Observa si camina derecho.' },
-        { titulo: 'Mide', texto: 'Marca una línea de salida. Deja caminar al perro 10 segundos y mide cuánto avanzó.' },
-        { titulo: 'Mejora', texto: 'Prueba en otro piso (baldosa, madera, alfombra) y vuelve a medir. Anota en cuál camina mejor.' },
-        { titulo: 'Guarda', texto: 'Apaga y saca las pilas.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['Al encender, las cuatro patas se mueven y el perro avanza.', 'El perro recorre una distancia que se puede medir.'], siNoFunciona: [
-        { problema: 'El motor suena pero no camina', revisa: 'Una pata está trabada o una manivela se soltó del eje. Revisa a mano, con el interruptor apagado.' },
-        { problema: 'Camina hacia atrás', revisa: 'Los cables del motor están al revés: intercámbialos.' },
-        { problema: 'Patina y no avanza', revisa: 'El piso es muy liso. Prueba sobre una cartulina o pon un pedacito de liga en cada pata.' },
-        { problema: 'No hace nada', revisa: 'Revisa el sentido de las pilas y que ningún cable esté suelto.' },
-      ] },
-      demuestra: { reto: 'Haz una tabla con la distancia que recorrió tu perro en cada tipo de piso y explica en cuál camina mejor y por qué.', preguntas: [
-        pregunta('¿Qué pasa si se intercambian los cables del motor?', ['El motor gira al revés', 'El motor se apaga', 'Las pilas se cargan'], 'Cambiar el sentido de la corriente cambia el sentido de giro.'),
-        pregunta('¿Por qué el perro patina en un piso muy liso?', ['Porque sus patas no se agarran', 'Porque pesa mucho', 'Porque no tiene pilas'], 'Hace falta roce para empujarse hacia adelante.'),
-        pregunta('¿Qué convierte el giro del motor en pasos?', ['Las manivelas y las patas', 'El interruptor', 'La cola'], 'Es un mecanismo: cambia un movimiento en otro.'),
-      ] },
-    }],
-]
-
-const CARRETILLA = [
-  ['copol-carretilla-piezas-y-plano', 'Kit de madera · Robot carretilla: piezas y plano', 'adicional', 3,
-    'Se revisa el kit del robot carretilla: el robot, su carretilla, las ruedas, el motor y el portapilas.',
-    ['Reconocer las piezas y leer el plano de armado.', 'Identificar qué parte da la energía, cuál mueve y cuál carga.'],
-    {
-      reto: { texto: 'Vas a conocer las piezas de tu robot carretilla: un robot que avanza solo empujando una carretilla con carga.', paraQue: 'En las bodegas y fábricas hay robots que llevan cajas de un lado a otro. El tuyo hace lo mismo en pequeño.', duracion: '25 minutos' },
-      piezas: [
-        { nombre: 'Piezas de madera del robot', paraQue: 'Forman el cuerpo que guarda el motor y las pilas.', cuidado: 'Se sacan de la plancha con cuidado, empujando con el dedo.' },
-        { nombre: 'Carretilla y ruedas grandes', paraQue: 'La carretilla lleva la carga; las ruedas la hacen rodar.' },
-        { nombre: 'Motor con caja de engranajes', paraQue: 'Hace girar las ruedas, lento y con fuerza.', cuidado: 'Los cables no se jalan.' },
-        { nombre: 'Portapilas con interruptor', paraQue: 'Guarda las pilas y enciende el robot.', cuidado: PILAS },
-        { nombre: 'Ejes, tornillos y tuercas', paraQue: 'Los ejes atraviesan las ruedas; los tornillos unen las piezas.' },
-      ],
-      pasos: [
-        { titulo: 'Abre la caja', texto: 'Saca las piezas y ponlas ordenadas sobre la mesa.' },
-        { titulo: 'Separa en tres grupos', texto: 'Lo que da energía (portapilas), lo que mueve (motor, ruedas, ejes) y lo que sostiene y carga (madera).' },
-        { titulo: 'Lee el plano', texto: 'Mira en el instructivo el orden de armado. Señala dónde va el motor y dónde las ruedas.', consejo: CAJA },
-        { titulo: 'Prueba una rueda', texto: 'Pasa un eje por una rueda y hazla girar con el dedo: debe girar derecha, sin bailar.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['Las piezas están completas y separadas en tres grupos.', 'Cada estudiante explica qué grupo da la energía, cuál mueve y cuál carga.'], siNoFunciona: [FALTA] },
-      demuestra: { reto: 'Dibuja el robot terminado y marca con flechas por dónde viaja la energía: de las pilas al motor y del motor a las ruedas.', preguntas: [
-        pregunta('¿Qué parte hace girar las ruedas?', ['El motor', 'La carretilla', 'El interruptor'], 'El motor recibe energía de las pilas y gira.'),
-        pregunta('¿Para qué sirve la carretilla?', ['Para llevar la carga', 'Para guardar las pilas', 'Para encender el robot'], 'Es la parte que transporta.'),
-      ] },
-    }],
-  ['copol-carretilla-arma-el-robot', 'Kit de madera · Robot carretilla: arma el robot', 'adicional', 4,
-    'Se arma el cuerpo con el motor, se montan los ejes y las ruedas, se une la carretilla y se conecta el portapilas.',
-    ['Armar una máquina con ruedas siguiendo un plano.', 'Comprobar que rueda libre y derecha.'],
-    {
-      reto: { texto: 'Vas a armar tu robot carretilla y a dejarlo listo para rodar.', paraQue: 'Si las ruedas quedan derechas y libres, la máquina gasta menos energía y avanza más.', duracion: '45 minutos' },
-      piezas: [
-        { nombre: 'Cuerpo de madera', paraQue: 'Guarda el motor y el portapilas.' },
-        { nombre: 'Motor con engranajes', paraQue: 'Mueve el eje de las ruedas.' },
-        { nombre: 'Ruedas y ejes', paraQue: 'Hacen rodar al robot y a su carretilla.', cuidado: 'Las ruedas se empujan parejo en el eje, sin torcerlas.' },
-        { nombre: 'Carretilla', paraQue: 'Se une al frente del robot.' },
-        { nombre: 'Portapilas con interruptor', paraQue: 'Da la energía.', cuidado: PILAS },
-      ],
-      pasos: [
-        { titulo: 'Arma el cuerpo', texto: 'Encaja las paredes del cuerpo con el motor en su lugar, como muestra el instructivo.', consejo: 'Si una unión queda floja, el docente pone una gotita de goma blanca.' },
-        { titulo: 'Monta las ruedas del motor', texto: 'Pasa el eje del motor y coloca una rueda a cada lado.' },
-        { titulo: 'Arma la carretilla', texto: 'Encaja las piezas de la carretilla y colócale sus ruedas grandes.' },
-        { titulo: 'Une robot y carretilla', texto: 'Une la carretilla al frente del robot como indica el instructivo.' },
-        { titulo: 'Conecta el portapilas', texto: 'Fija el portapilas y une sus cables con los del motor, como muestra el instructivo. Interruptor en apagado.' },
-        { titulo: 'Prueba de rodado', texto: 'Empuja el robot con la mano sobre la mesa: debe rodar derecho y sin frenarse.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['El robot rueda derecho al empujarlo con la mano.', 'Ninguna rueda roza la madera.'], siNoFunciona: [
-        { problema: 'Una rueda roza', revisa: 'Sepárala un poquito del cuerpo, sin sacarla del eje.' },
-        { problema: 'Se va de lado', revisa: 'Una rueda quedó torcida en su eje. Sácala y vuelve a ponerla derecha.' },
-      ] },
-      demuestra: { reto: 'Explica a un compañero cómo comprobaste que tu robot rueda derecho.', preguntas: [
-        pregunta('¿Qué pasa si una rueda roza la madera?', ['El robot se frena', 'El robot corre más', 'Nada'], 'El roce gasta la fuerza del motor.'),
-        pregunta('¿Dónde va el motor?', ['Dentro del cuerpo, unido al eje de las ruedas', 'En la carretilla', 'En el portapilas'], 'Desde ahí hace girar las ruedas.'),
-      ] },
-    }],
-  ['copol-el-robot-carretilla', 'Kit de madera · Robot carretilla: ¡a transportar!', 'adicional', 5,
-    'Se ponen las pilas y el robot transporta carga: se mide cuánto peso puede llevar y cuánto tarda.',
-    ['Poner en marcha la máquina y resolver fallas.', 'Experimentar con la carga y registrar resultados.'],
-    {
-      reto: { texto: '¡Tu robot va a trabajar! Llevará carga en su carretilla de un lado a otro del salón.', paraQue: 'Los ingenieros prueban cuánta carga soporta una máquina antes de usarla de verdad.', duracion: '35 minutos' },
-      piezas: [
-        { nombre: 'Robot carretilla armado', paraQue: 'Avanza solo empujando su carretilla.' },
-        { nombre: 'Pilas', paraQue: 'Dan la energía al motor.', cuidado: PILAS },
-        { nombre: 'Carga', paraQue: 'Borradores, tapas o bloques pequeños, todos iguales para poder contar.' },
-        { nombre: 'Regla y reloj', paraQue: 'Para medir distancia y tiempo.' },
-      ],
-      pasos: [
-        { titulo: 'Pon las pilas', texto: 'Con el interruptor en apagado, coloca las pilas fijándote en los signos + y –.' },
-        { titulo: 'Primer viaje, sin carga', texto: 'Marca una salida y una meta a un metro. Enciende el robot y cuenta los segundos que tarda.' },
-        { titulo: 'Segundo viaje, con carga', texto: 'Pon dos borradores en la carretilla y repite. Anota el tiempo.' },
-        { titulo: 'Más carga', texto: 'Agrega carga de dos en dos y repite, hasta que el robot ya no pueda avanzar.' },
-        { titulo: 'Guarda', texto: 'Apaga y saca las pilas.' },
-      ],
-      codigo: [],
-      prueba: { queDebePasar: ['Al encender, el robot avanza solo en línea recta.', 'Con más carga, tarda más en llegar a la meta.'], siNoFunciona: [
-        { problema: 'No avanza', revisa: 'Revisa el sentido de las pilas y que los cables no estén sueltos.' },
-        { problema: 'Avanza hacia atrás', revisa: 'Los cables del motor están al revés: intercámbialos.' },
-        { problema: 'Las ruedas giran pero patina', revisa: 'Lleva demasiada carga o el piso es muy liso. Quita carga o prueba sobre cartulina.' },
-      ] },
-      demuestra: { reto: 'Haz una tabla de carga y tiempo. Presenta cuál fue la carga máxima de tu robot.', preguntas: [
-        pregunta('¿Qué pasa con el tiempo cuando el robot lleva más carga?', ['Tarda más', 'Tarda menos', 'Tarda lo mismo'], 'El motor tiene que hacer más fuerza y avanza más lento.'),
-        pregunta('¿De dónde sale la energía que mueve al robot?', ['De las pilas', 'De la carretilla', 'De las ruedas'], 'Las pilas la entregan al motor.'),
-        pregunta('¿Por qué se usa carga toda igual?', ['Para poder contar y comparar', 'Porque es más bonita', 'Porque pesa menos'], 'Así cada prueba se puede comparar con la anterior.'),
-      ] },
-    }],
-]
-
-module.exports = {
-  EXTRA,
-  MADERA: { 'kit-copol-primero-egb': PINTADOR, 'kit-copol-segundo-egb': PERRO, 'kit-copol-tercero-egb': CARRETILLA },
+    }]
 }
+
+module.exports = { EXTRA }

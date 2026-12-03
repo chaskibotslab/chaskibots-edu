@@ -153,6 +153,11 @@ export default function GuiaEditor({ guia, onChange, conexiones = [] }: { guia: 
             <input value={guia.reto.plantillaUrl || ''} placeholder="/kits/copol/plantilla-....pdf" className={INPUT}
               onChange={e => onChange({ ...guia, reto: { ...guia.reto, plantillaUrl: e.target.value || undefined } })} />
           </div>
+          <div>
+            <label className={LABEL}>Manual de armado (enlace a PDF, opcional)</label>
+            <input value={guia.reto.manualUrl || ''} placeholder="/kits/copol/manual-....pdf" className={INPUT}
+              onChange={e => onChange({ ...guia, reto: { ...guia.reto, manualUrl: e.target.value || undefined } })} />
+          </div>
         </div>
         <div>
           <label className={LABEL}>Foto del proyecto terminado</label>

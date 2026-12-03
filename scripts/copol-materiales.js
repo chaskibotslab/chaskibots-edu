@@ -19,13 +19,16 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 const sharp = require('sharp')
-const { EXTRA, MADERA } = require('./guias/copol-ampliacion.js')
+const { EXTRA } = require('./guias/copol-ampliacion.js')
+const { MANUALES, QUITAR } = require('./guias/copol-manuales.js')
 
 const ROOT = path.join(__dirname, '..')
 const SUBIR = process.argv.includes('--subir')
 const BUCKET = 'kit-fotos'
 const DIBUJOS = path.join(ROOT, 'public', 'kits', 'copol')
 const FOTOS = path.join(ROOT, 'fotos', 'copol-madera')
+const FOTOS_MANUAL = path.join(ROOT, 'fotos', 'copol-manuales') // las saca scripts/copol/extraer-manuales.py
+const FOTOS_INICIAL = path.join(ROOT, 'fotos', 'copol-iniciales') // recortes de la foto del kit de Inicial
 
 const env = Object.fromEntries(fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').split(/\r?\n/).filter(l => /^[A-Z_]+=/.test(l))
   .map(l => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^["']|["']$/g, '')] }))
@@ -54,47 +57,43 @@ async function subir(nombre, buf, ext) {
 const final = n => `/kits/circuitos/kit-${n}.webp`
 const KITS = {
   'kit-copol-inicial-1': {
-    grado: 'Inicial 1', madera: ['eolico', 'kit-madera-eolico', 'generador eólico'], electronico: 'la luciérnaga mágica (cinta de cobre)', circuito: final(1),
+    grado: 'Inicial 1', manual: 'eolico', nombre: 'Generador eólico y caminos de cobre', electronico: 'la luciérnaga mágica (cinta de cobre)', circuito: final(1),
     plantilla: 'plantilla-inicial-1-luciernaga', conPlantilla: ['copol-luciernaga-pistas-de-cobre', 'copol-luciernaga-interruptor-de-papel', 'copol-la-luciernaga-magica'],
-    fotos: { 'copol-luciernaga-led-y-pila': 'i1-1-led-y-pila', 'copol-luciernaga-pistas-de-cobre': 'i1-2-pistas-de-cobre', 'copol-luciernaga-interruptor-de-papel': 'i1-3-interruptor-de-papel', 'copol-la-luciernaga-magica': final(1) },
-    lecMadera: ['copol-eolico-conoce-las-piezas', 'copol-eolico-arma-la-torre', 'copol-el-generador-eolico'],
+    fotos: { 'copol-luciernaga-luz-con-interruptor': 'i-0-luz-con-interruptor', 'copol-luciernaga-led-y-pila': 'i1-1-led-y-pila', 'copol-luciernaga-pistas-de-cobre': 'i1-2-pistas-de-cobre', 'copol-luciernaga-interruptor-de-papel': 'i1-3-interruptor-de-papel', 'copol-la-luciernaga-magica': final(1) },
   },
   'kit-copol-inicial-2': {
-    grado: 'Inicial 2', madera: ['carro-solar', 'kit-madera-carro-solar', 'carro solar'], electronico: 'el monstruo de ojos brillantes (cinta de cobre)', circuito: final(2),
+    grado: 'Inicial 2', manual: 'solar', nombre: 'Auto solar y caminos de cobre', electronico: 'el monstruo de ojos brillantes (cinta de cobre)', circuito: final(2),
     plantilla: 'plantilla-inicial-2-monstruo', conPlantilla: ['copol-monstruo-primer-ojo', 'copol-monstruo-dos-pistas', 'copol-monstruo-segundo-ojo', 'copol-el-monstruo-de-ojos-brillantes'],
-    fotos: { 'copol-monstruo-primer-ojo': 'i2-1-primer-ojo', 'copol-monstruo-dos-pistas': 'i2-2-dos-pistas', 'copol-monstruo-segundo-ojo': 'i2-3-segundo-ojo', 'copol-el-monstruo-de-ojos-brillantes': final(2) },
-    lecMadera: ['copol-solar-conoce-las-piezas', 'copol-solar-arma-el-carro', 'copol-el-carro-solar'],
+    fotos: { 'copol-monstruo-luz-con-interruptor': 'i-0-luz-con-interruptor', 'copol-monstruo-primer-ojo': 'i2-1-primer-ojo', 'copol-monstruo-dos-pistas': 'i2-2-dos-pistas', 'copol-monstruo-segundo-ojo': 'i2-3-segundo-ojo', 'copol-el-monstruo-de-ojos-brillantes': final(2) },
   },
   'kit-copol-primero-egb': {
-    grado: '1ro EGB', madera: ['robot-pintador', 'kit-madera-robot-pintador', 'robot pintador'], electronico: 'el semáforo de papel (cinta de cobre)', circuito: final(3),
-    nombre: 'Robot pintador y semáforo de papel', materialNuevo: 'Kit de madera: robot pintador',
+    grado: '1ro EGB', manual: 'garabateador', electronico: 'el semáforo de papel (cinta de cobre)', circuito: final(3),
+    nombre: 'Robot garabateador y semáforo de papel',
     plantilla: 'plantilla-1ro-semaforo', conPlantilla: ['copol-semaforo-papel-luz-con-boton', 'copol-semaforo-papel-pila-con-pinza', 'copol-semaforo-papel-tres-luces', 'copol-el-semaforo-de-papel'],
     fotos: { 'copol-semaforo-papel-luz-con-boton': '1ro-1-luz-con-boton', 'copol-semaforo-papel-pila-con-pinza': '1ro-2-pila-con-pinza', 'copol-semaforo-papel-tres-luces': '1ro-3-tres-luces', 'copol-el-semaforo-de-papel': final(3) },
   },
   'kit-copol-segundo-egb': {
-    grado: '2do EGB', madera: ['robot-perro', 'kit-madera-robot-perro', 'robot perro'], electronico: 'el interruptor táctil mágico', circuito: final(4),
-    nombre: 'Robot perro e interruptor táctil mágico', materialNuevo: 'Kit de madera: robot perro',
+    grado: '2do EGB', manual: 'perro', electronico: 'el interruptor táctil mágico', circuito: final(4),
+    nombre: 'Perro robot e interruptor táctil mágico',
     fotos: { 'copol-tactil-enciende-led': '2do-1-enciende-led', 'copol-tactil-un-transistor': '2do-2-un-transistor', 'copol-tactil-par-darlington': '2do-3-par-darlington', 'copol-interruptor-tactil-magico': final(4), 'copol-tactil-detector-de-humedad': final(4) },
   },
   'kit-copol-tercero-egb': {
-    grado: '3ro EGB', madera: ['robot-carretilla', 'kit-madera-robot-carretilla', 'robot carretilla'], electronico: 'la casa iluminada', circuito: final(5),
-    nombre: 'Robot carretilla y casa iluminada', materialNuevo: 'Kit de madera: robot carretilla',
+    grado: '3ro EGB', manual: 'carretilla', electronico: 'la casa iluminada', circuito: final(5),
+    nombre: 'Robot carretilla y casa iluminada',
     fotos: { 'copol-casa-enciende-led': '3ro-1-enciende-led', 'copol-casa-serie-y-paralelo': '3ro-2-serie-y-paralelo', 'copol-casa-cuatro-luces': '3ro-3-cuatro-luces', 'copol-casa-dimmer': '3ro-4-dimmer', 'copol-casa-iluminada': final(5) },
     orden: { 'copol-casa-enciende-led': -4, 'copol-casa-serie-y-paralelo': -3, 'copol-casa-cuatro-luces': -2 },
   },
   'kit-copol-cuarto-egb': {
-    grado: '4to EGB', madera: ['tragamonedas', 'kit-madera-tragamonedas', 'tragamonedas'], electronico: 'la farola inteligente', circuito: final(6),
-    nombre: 'Tragamonedas y farola inteligente',
+    grado: '4to EGB', manual: 'tragamonedas', electronico: 'la farola inteligente', circuito: final(6),
+    nombre: 'Robot tragamonedas y farola inteligente',
     fotos: { 'copol-farola-enciende-led': '4to-1-enciende-led', 'copol-farola-luz-que-obedece': '4to-2-luz-que-obedece', 'copol-farola-un-transistor': '4to-3-un-transistor', 'copol-farola-divisor-con-ldr': '4to-4-divisor-con-ldr', 'copol-farola-inteligente': final(6) },
     orden: { 'copol-farola-enciende-led': -8 },
-    lecMadera: ['copol-tragamonedas-piezas-y-plano', 'copol-tragamonedas-arma-la-caja', 'copol-tragamonedas-el-mecanismo', 'copol-el-tragamonedas'],
   },
   'kit-copol-quinto-egb': {
-    grado: '5to EGB', madera: ['carro-rc', 'kit-madera-carro-rc', 'carro radiocontrolado'], electronico: 'el tanque de agua inteligente', circuito: final(7),
-    nombre: 'Carro radiocontrolado y tanque de agua inteligente',
+    grado: '5to EGB', manual: 'cangrejo', electronico: 'el tanque de agua inteligente', circuito: final(7),
+    nombre: 'Cangrejo biónico y tanque de agua inteligente', quitarMaterial: 'kit-madera-carro-rc',
     fotos: { 'copol-tanque-enciende-led': '5to-1-enciende-led', 'copol-tanque-led-con-pulsador': '5to-2-led-con-pulsador', 'copol-tanque-un-transistor': '5to-3-un-transistor', 'copol-tanque-sondas-en-agua': '5to-4-sondas-en-agua', 'copol-tanque-de-agua-inteligente': final(7) },
     orden: { 'copol-tanque-enciende-led': -8 },
-    lecMadera: ['copol-carro-rc-piezas-y-plano', 'copol-carro-rc-chasis-y-motores', 'copol-carro-rc-conecta-el-control', 'copol-el-carro-radiocontrolado'],
   },
   'kit-copol-sexto-egb': { grado: '6to EGB', mosaico: ['board-esp32-devkit', 'protoboard-400', 'servo-sg90', 'sensor-ir-fc51'] },
   'kit-copol-septimo-egb': { grado: '7mo EGB', mosaico: ['board-esp32-devkit', 'sensor-ultrasonico-hcsr04', 'servo-sg90', 'protoboard-400'] },
@@ -104,6 +103,33 @@ const MATERIALES_SUELTOS = ['pinza-papel', 'cartulina', 'boton-cartulina', 'caja
 
 const buscar = (dir, base) => ['jpg', 'jpeg', 'png', 'webp'].map(e => path.join(dir, `${base}.${e}`)).find(f => fs.existsSync(f))
 const foto = async archivo => sharp(archivo).flatten({ background: '#ffffff' }).resize({ width: 900, height: 900, fit: 'inside', withoutEnlargement: false, kernel: 'lanczos3' }).webp({ quality: 86 }).toBuffer()
+
+// Convierte un manual de armado en sus lecciones (una fila de kit_proyectos por lección).
+const FALTA = { problema: 'Falta una pieza o una tabla se rompió', revisa: 'Busca dentro de la funda y entre los restos de la plancha de madera. Si no aparece, avisa a tu docente: una tabla rota se puede pegar con goma blanca.' }
+const NO_ENCAJA = { problema: 'Una pieza no encaja', revisa: 'Mira otra vez su número y hacia dónde va el dibujo en la foto del paso. No la fuerces: la madera fina se quiebra.' }
+function leccionesDeManual(m, u) {
+  const nombrePieza = ([n, c]) => /^\d+$/.test(c) && c !== '1' ? `${c} × ${n}` : /^\d+$/.test(c) || c === '—' ? n : `${n} — ${c}`
+  return m.lecciones.map((l, i) => {
+    const ultima = i === m.lecciones.length - 1
+    const pasos = []
+    if (l.pasos) for (let n = l.pasos[0]; n <= l.pasos[1]; n++) { const [titulo, texto, consejo] = m.pasos[n - 1]; pasos.push({ titulo, texto, ...(consejo ? { consejo } : {}), fotoUrl: u.pasos[n - 1] }) }
+    for (const [titulo, texto, consejo] of l.extra || []) pasos.push({ titulo, texto, ...(consejo ? { consejo } : {}) })
+    if (ultima) pasos.push({ titulo: '¿Cómo funciona?', texto: `${m.funciona} El camino de la energía: ${m.cadena}.` })
+    const guia = {
+      reto: {
+        texto: l.reto, paraQue: ultima ? `¿Sabías que…? ${m.sabias}` : l.paraQue, duracion: l.duracion,
+        fotoUrl: l.fotoPiezas && u.piezas ? u.piezas : i === 0 || ultima || !l.pasos ? u.portada : u.pasos[l.pasos[1] - 1],
+        manualUrl: `/kits/copol/${m.pdf}`,
+      },
+      piezas: l.piezas.map(k => { const [, , paraQue, cuidado] = m.piezas[k]; return { nombre: nombrePieza(m.piezas[k]), paraQue, ...(cuidado ? { cuidado } : {}) } }),
+      pasos, codigo: [],
+      prueba: { queDebePasar: l.debePasar, siNoFunciona: ultima ? m.fallas.map(([problema, revisa]) => ({ problema, revisa })) : [NO_ENCAJA, FALTA] },
+      demuestra: { reto: ultima ? `Reto Chaski: ${m.retoChaski}` : l.demuestra, preguntas: l.preguntas.map(([pregunta, opciones, explicacion]) => ({ pregunta, opciones: [...opciones], correcta: 0, explicacion })) },
+    }
+    return [l.slug, l.titulo, l.tipo, l.orden, l.descripcion, l.objetivos, guia]
+  })
+}
+const fotoPaso = async archivo => sharp(archivo).flatten({ background: '#ffffff' }).resize({ width: 900, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer()
 
 // Portada: kit de madera a la izquierda y kit electrónico a la derecha, con su rótulo.
 async function portada(maderaBuf, circuitoBuf, grado) {
@@ -146,7 +172,7 @@ async function main() {
   if (SUBIR) {
     fs.mkdirSync(path.join(ROOT, 'backups'), { recursive: true })
     const copia = path.join(ROOT, 'backups', `copol-materiales-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
-    fs.writeFileSync(copia, JSON.stringify({ kits, proyectos, esquemas, kitMat, materiales: materiales.filter(m => /^kit-madera|pinza|cartulina|caja-carton|botella/.test(m.id)) }))
+    fs.writeFileSync(copia, JSON.stringify({ kits, proyectos, esquemas, kitMat, materiales }))
     console.log('Copia de seguridad:', copia)
   }
 
@@ -168,6 +194,23 @@ async function main() {
     if (materiales.find(m => m.id === id)) await rest('PATCH', `materiales?id=eq.${enc(id)}`, { foto_url: u })
   }
 
+  // Kit electrónico real de Inicial 1 y 2 (foto «Kit Iniciales - componentes»): recortes por pieza.
+  const local = {}
+  if (fs.existsSync(FOTOS_INICIAL)) for (const f of fs.readdirSync(FOTOS_INICIAL)) local[f.replace(/\.\w+$/, '')] = await subir(`inicial-${f.replace(/\.\w+$/, '')}`, await foto(path.join(FOTOS_INICIAL, f)), 'webp')
+  const INICIAL = [ // [material, nombre, categoría, cantidad, nota]
+    ['portapila-cr2032-interruptor', 'Portapila CR2032 con interruptor y cables', 'alimentacion', 1, 'Guarda la pila de botón y la enciende o apaga.'],
+    ['led-10mm-rojo', 'LED rojo grande (10 mm)', 'componente', 1, 'Para la primera luz: es fácil de agarrar.'],
+    ['led-generico', null, null, 4, 'De 5 mm: azul, naranja, verde y transparente.'],
+    ['led-con-cables', 'LED con cables rojo y negro', 'componente', 2, 'Son dos iguales: sirven para luces que deben brillar parejo. Rojo al +, negro al –.'],
+  ]
+  if (local['kit-completo']) for (const kitId of ['kit-copol-inicial-1', 'kit-copol-inicial-2']) {
+    for (const [id, nombre, categoria, cantidad, nota] of INICIAL) {
+      if (nombre && !materiales.find(x => x.id === id)) { await rest('POST', 'materiales', { id, nombre, categoria, foto_url: local[id] }); materiales.push({ id }) }
+      if (kitMat.find(x => x.kit_id === kitId && x.material_id === id)) await rest('PATCH', `kit_materiales?kit_id=eq.${enc(kitId)}&material_id=eq.${enc(id)}`, { cantidad, nota })
+      else await rest('POST', 'kit_materiales', { kit_id: kitId, material_id: id, cantidad, nota, incluido: true })
+    }
+  }
+
   // Reparte la respuesta correcta entre las posiciones (en el archivo va siempre primera).
   let turno = 0
   const repartir = g => { for (const pr of g.demuestra.preguntas) { const pos = turno++ % pr.opciones.length; const [b] = pr.opciones.splice(pr.correcta, 1); pr.opciones.splice(pos, 0, b); pr.correcta = pos } return g }
@@ -182,41 +225,56 @@ async function main() {
       const fotosMat = c.mosaico.map(id => materiales.find(m => m.id === id)?.foto_url).filter(Boolean)
       if (fotosMat.length >= 2) cambios.image_url = await subir(`portada-${kitId.replace('kit-copol-', '')}`, await mosaico(fotosMat, c.grado), 'webp')
     } else {
-      const [archivo, matId, nombreMadera] = c.madera
-      const a = buscar(FOTOS, archivo)
+      // Kit de madera: la foto, el nombre y las lecciones salen del manual de armado.
+      const m = MANUALES[c.manual], archivo = c.manual, matId = m.material, nombreMadera = `${m.nombre.toLowerCase()} (modelo ${m.modelo})`
+      const dirManual = path.join(FOTOS_MANUAL, archivo)
+      const a = buscar(dirManual, 'portada')
       if (a) {
         const buf = await foto(a)
         fotoMadera = await subir(`madera-${archivo}`, buf, 'webp')
+        const u = { portada: fotoMadera, pasos: [] }
+        const lamina = buscar(dirManual, 'piezas')
+        if (lamina) u.piezas = await subir(`manual-${archivo}-piezas`, await sharp(lamina).flatten({ background: '#ffffff' }).resize({ width: 1400, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer(), 'webp')
+        for (let n = 1; n <= m.pasos.length; n++) u.pasos.push(await subir(`manual-${archivo}-paso-${String(n).padStart(2, '0')}`, await fotoPaso(path.join(dirManual, `paso-${String(n).padStart(2, '0')}.png`)), 'webp'))
+        c.lecManual = leccionesDeManual(m, u)
         const circuito = fs.readFileSync(path.join(ROOT, 'public', c.circuito))
         cambios.image_url = await subir(`portada-${kitId.replace('kit-copol-', '')}`, await portada(buf, circuito, c.grado), 'webp')
-        cambios.images = [fotoMadera, c.circuito].join(',')
+        cambios.images = [fotoMadera, /inicial/.test(kitId) && local['kit-completo'], c.circuito].filter(Boolean).join(',')
       } else faltan.push(archivo)
       // material "kit de madera"
-      if (!materiales.find(m => m.id === matId)) { await rest('POST', 'materiales', { id: matId, nombre: c.materialNuevo, categoria: 'componente', foto_url: fotoMadera }); materiales.push({ id: matId }) }
-      else if (fotoMadera) await rest('PATCH', `materiales?id=eq.${enc(matId)}`, { foto_url: fotoMadera })
-      if (!kitMat.find(m => m.kit_id === kitId && m.material_id === matId)) await rest('POST', 'kit_materiales', { kit_id: kitId, material_id: matId, cantidad: 1, nota: 'Contenido según el instructivo de la caja', incluido: true })
+      const nombreMat = `Kit de madera: ${m.nombre.toLowerCase()} (${m.modelo})`, notaMat = 'Con manual de armado paso a paso. La lista completa de piezas está en la primera lección del kit de madera.'
+      if (!materiales.find(x => x.id === matId)) { await rest('POST', 'materiales', { id: matId, nombre: nombreMat, categoria: 'componente', foto_url: fotoMadera }); materiales.push({ id: matId }) }
+      else await rest('PATCH', `materiales?id=eq.${enc(matId)}`, { nombre: nombreMat, ...(fotoMadera ? { foto_url: fotoMadera } : {}) })
+      if (!kitMat.find(x => x.kit_id === kitId && x.material_id === matId)) await rest('POST', 'kit_materiales', { kit_id: kitId, material_id: matId, cantidad: 1, nota: notaMat, incluido: true })
+      else await rest('PATCH', `kit_materiales?kit_id=eq.${enc(kitId)}&material_id=eq.${enc(matId)}`, { nota: notaMat })
+      if (c.quitarMaterial) await rest('DELETE', `kit_materiales?kit_id=eq.${enc(kitId)}&material_id=eq.${enc(c.quitarMaterial)}`)
       if (c.nombre) cambios.name = c.nombre
-      if (!/Dos partes/.test(kit.description || '')) cambios.description = `Kit ${c.grado} — COPOL. Dos partes: 1) kit de madera: ${nombreMadera}; 2) kit electrónico: ${c.electronico}. ` + (kit.description || '').replace(/^Kit [^.]*COPOL\.\s*/, '')
+      const resto = (kit.description || '').replace(/^Kit [^.]*COPOL\.\s*(Dos partes:[^.]*\.\s*)?/, '').replace(/Kit de madera[^.]*\.\s*/g, '')
+      cambios.description = `Kit ${c.grado} — COPOL. Dos partes: 1) kit de madera: ${nombreMadera}; 2) kit electrónico: ${c.electronico}. ${resto}`.trim()
     }
     if (Object.keys(cambios).length) await rest('PATCH', `kits?id=eq.${enc(kitId)}`, cambios)
 
     // 2. Lecciones nuevas
-    const nuevas = [...(EXTRA[kitId] || []), ...(MADERA[kitId] || [])]
+    for (const slug of QUITAR[kitId] || []) {
+      const i = proyectos.findIndex(p => p.kit_id === kitId && p.slug === slug)
+      if (i >= 0) { await rest('DELETE', `kit_proyectos?id=eq.${proyectos[i].id}`); proyectos.splice(i, 1); console.log('  se quita la lección', slug) }
+    }
+    const nuevas = [...(EXTRA[kitId] || []), ...(c.lecManual || [])]
     for (const [slug, titulo, tipo, orden, descripcion, objetivos, guia] of nuevas) {
       repartir(guia)
+      for (const pz of guia.piezas) if (pz.fotoUrl?.startsWith('local:')) { const u = local[pz.fotoUrl.slice(6)]; if (u) pz.fotoUrl = u; else delete pz.fotoUrl }
       const fila = { kit_id: kitId, titulo, slug, tipo, orden, descripcion, objetivos, guia }
       const ya = proyectos.find(p => p.kit_id === kitId && p.slug === slug)
       if (ya) { Object.assign(ya, fila); await rest('PATCH', `kit_proyectos?id=eq.${ya.id}`, fila) }
       else { const r = await rest('POST', 'kit_proyectos', fila); proyectos.push(r ? r[0] : { ...fila, id: null, nueva: true }) }
     }
-    const maderaSlugs = [...(c.lecMadera || []), ...(MADERA[kitId] || []).map(p => p[0])]
 
     // 3. Imagen y plantilla de cada lección
     const plantillaPng = c.plantilla && url[`${c.plantilla}.png`], plantillaPdf = c.plantilla && `/kits/copol/${c.plantilla}.pdf`
     for (const p of proyectos.filter(p => p.kit_id === kitId)) {
       if (!p.guia?.reto) continue
       const g = JSON.parse(JSON.stringify(p.guia)), antes = JSON.stringify(p.guia)
-      const img = c.fotos?.[p.slug] ? dibujo(c.fotos[p.slug]) : maderaSlugs.includes(p.slug) ? fotoMadera : null
+      const img = c.fotos?.[p.slug] ? dibujo(c.fotos[p.slug]) : null
       // No se pisa una foto real subida a mano desde el editor.
       const nuestra = u => !u || u.startsWith('/kits/circuitos/') || u.includes('/kit-fotos/copol/')
       if (img && nuestra(g.reto.fotoUrl)) g.reto.fotoUrl = img

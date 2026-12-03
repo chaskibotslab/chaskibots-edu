@@ -262,6 +262,23 @@ D['i1-1-led-y-pila'] = lienzo('INICIAL 1 · PRÁCTICA 1 · EL LED ABRAZA A LA PI
   txt(560, 350, 'patita larga: arriba, toca el +', { size: 21, fill: ROJO }) + txt(560, 590, 'patita corta: abajo, toca el –', { size: 21 }) +
   caja(300, 660, 800, '', ['Aprieta las dos patitas contra la pila con tus dedos: ¡la luz se enciende!', 'Si no enciende, dale la vuelta a la pila.'], 'azul'))
 
+// Portapila con interruptor (el del kit real de Inicial): la pila va adentro y salen dos cablecitos.
+D['i-0-luz-con-interruptor'] = lienzo('INICIAL · PRIMERA LUZ CON INTERRUPTOR', 'Una pila guardada, un interruptor y una luz',
+  `<rect x="220" y="160" width="960" height="690" rx="24" fill="#f3fbff" stroke="#9fd3f5" stroke-width="5"/>` +
+  // portapila
+  `<rect x="300" y="420" width="250" height="230" rx="30" fill="#f1f3f5" stroke="#868e96" stroke-width="5"/>` + pila(425, 550, 70) +
+  `<rect x="500" y="400" width="18" height="34" rx="5" fill="#222"/>` + txt(560, 412, 'interruptor', { size: 21 }) +
+  txt(425, 690, 'portapila (la pila va adentro)', { size: 20, a: 'middle', w: 'normal', fill: '#555' }) +
+  // cables y uniones
+  cable([[550, 500], [700, 500], [800, 392], [905, 392]], '#adb5bd', 7) + cable([[550, 580], [700, 580], [800, 442], [905, 442]], '#adb5bd', 7) +
+  nudo(905, 392, '#e8590c') + nudo(905, 442, '#e8590c') +
+  cable([[905, 392], [1000, 392]], '#8a8f98', 7) + cable([[905, 442], [1000, 442]], '#8a8f98', 7) +
+  led(1040, 417, 'rojo', { on: true, mas: 'arriba', lado: 'der' }) +
+  txt(905, 350, 'enrolla el cable en la patita', { size: 20, a: 'middle', fill: '#d9480f' }) +
+  txt(1040, 500, 'LED grande', { size: 21, a: 'middle' }) +
+  caja(620, 640, 520, '', ['1. Enrolla un cable en cada patita.', '2. Mueve el interruptor: ¡luz!', '3. ¿No enciende? Cambia los cables', '   de patita y prueba otra vez.'], 'azul') +
+  caja(250, 190, 520, '', ['Las dos patitas no deben tocarse', 'entre sí: la luz se apagaría.'], 'amarillo'))
+
 const luciernagaBase = (conPila, conEsquina, on) => hoja('#fff3f8', '#e2a6c0') + (conEsquina ? esquina() : '') +
   cobre([[655, 438], [1130, 438], [1130, 765]]) + cobre([[572, 438], [572, 642], [845, 642]]) +
   ledPapel(614, 438, 'verde', on) + txt(760, 500, 'Camino + (cinta de cobre)', { size: 21, fill: '#8a4b16' }) + txt(640, 690, 'Camino –', { size: 21, fill: '#8a4b16' }) +

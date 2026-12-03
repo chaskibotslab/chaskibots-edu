@@ -157,6 +157,12 @@ export default function ProyectoGuia({ proyectoId, slug, guia, conexiones, board
           Plantilla para imprimir (A4, tamaño real)
         </a>
       )}
+      {guia.reto.manualUrl && (
+        <a href={guia.reto.manualUrl} target="_blank" rel="noopener noreferrer"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-chaski-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-chaski-secondary transition-colors">
+          Manual de armado (PDF para imprimir)
+        </a>
+      )}
       <div className="mt-4"><Media fotoUrl={guia.reto.fotoUrl} videoUrl={guia.reto.videoUrl} alt="Proyecto terminado" /></div>
     </section>
   )
