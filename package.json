@@ -37,7 +37,7 @@
     "googleapis": "^170.0.0",
     "lucide-react": "^0.378.0",
     "n8ao": "^1.9.4",
-    "next": "14.2.35",
+    "next": "16.5.0",
     "next-auth": "^4.24.7",
     "postcss": "^8.4.38",
     "postprocessing": "^6.36.4",
