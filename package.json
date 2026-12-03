@@ -51,7 +51,7 @@
     "three-mesh-bvh": "^0.7.8",
     "wasmoon": "^1.16.0",
     "xlsx": "^0.18.5",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
