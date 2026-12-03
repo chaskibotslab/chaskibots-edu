@@ -6,13 +6,14 @@
  * El mismo programa se puede ver en MicroPython, como iría en una placa real.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Play, Square, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight, Volume2, VolumeX, Copy, Check, Hand } from 'lucide-react'
+import { Play, Square, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight, Volume2, VolumeX, Copy, Check, Hand, Usb, Download, X } from 'lucide-react'
 import { useExpand } from '@/hooks/useExpand'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { MicrobitMotor, crearApi, type Gesto } from './motor'
 import { definirBloquesMicrobit, crearTemaMicrobit, crearGeneradorJS, crearGeneradorPython, compilarJS, compilarPython, cederEnBucles, TOOLBOX_MICROBIT } from './bloques'
 import { CURSOS, MISIONES } from './misiones'
 import Placa, { type EstadoPlaca } from './Placa'
+import { cargarPorUSB, descargarHex, hayUSB, usaSoloV2, type Etapa } from './carga'
 
 const AsyncFunction = Object.getPrototypeOf(async function () { /* molde */ }).constructor
 const PROGRAMA_INICIAL = { blocks: { languageVersion: 0, blocks: [{ type: 'mb_al_iniciar', x: 30, y: 30 }, { type: 'mb_por_siempre', x: 300, y: 30 }] } }
@@ -57,6 +58,7 @@ export default function MicrobitLab() {
   const [sonido, setSonido] = useState(true)
   const [agitando, setAgitando] = useState(false)
   const [e, setE] = useState(() => foto(motor))
+  const [carga, setCarga] = useState<{ abierto: boolean; etapa: Etapa | ''; pct?: number; error: string; version: string; python: string }>({ abierto: false, etapa: '', error: '', version: '', python: '' })
 
   useEffect(() => { const l = leer(CLAVE_LOGROS); if (Array.isArray(l)) setLogros(l) }, [])
   useEffect(() => { motor.alError = setAviso; return () => { motor.alError = null } }, [motor])
@@ -158,6 +160,18 @@ export default function MicrobitLab() {
     if (confirma !== 'borrar') { setConfirma('borrar'); return }
     setConfirma(''); parar(); setLogrado(false); setAviso(''); cargarPrograma(PROGRAMA_INICIAL)
   }
+  const abrirCarga = () => setCarga({ abierto: true, etapa: '', error: '', version: '', python: codigoPython() })
+  const cargarUSB = async () => {
+    setCarga(c => ({ ...c, etapa: 'preparando', pct: undefined, error: '', version: '' }))
+    try {
+      const version = await cargarPorUSB(carga.python, (etapa, pct) => setCarga(c => ({ ...c, etapa, pct })))
+      setCarga(c => ({ ...c, etapa: 'listo', version }))
+    } catch (err: any) { setCarga(c => ({ ...c, etapa: '', error: err?.message || String(err) })) }
+  }
+  const bajarHex = async () => {
+    try { await descargarHex(carga.python, 'microbit-' + mision.id); setCarga(c => ({ ...c, error: '' })) }
+    catch (err: any) { setCarga(c => ({ ...c, error: err?.message || String(err) })) }
+  }
   const agitar = () => { motor.hacerGesto('agitar'); setAgitando(true); setTimeout(() => setAgitando(false), 460) }
   const copiar = async () => { try { await navigator.clipboard.writeText(python); setCopiado(true); setTimeout(() => setCopiado(false), 1500) } catch { /* sin permiso */ } }
 
@@ -256,6 +270,7 @@ export default function MicrobitLab() {
             <button onClick={ejecutar} disabled={!listo} title="Ejecutar (vuelve a empezar el programa)" className="flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-sm font-bold text-white transition hover:bg-green-700 disabled:bg-green-300"><Play className="h-4 w-4" /> {e.corriendo ? 'Reiniciar' : 'Ejecutar'}</button>
             <button onClick={parar} title="Detener" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${e.corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300'}`}><Square className="h-4 w-4" /> Parar</button>
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${e.corriendo ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-600'}`}>{e.corriendo ? '● Encendida' : '○ Apagada'}</span>
+            <button onClick={abrirCarga} disabled={!listo} title="Pasa tu programa a una micro:bit real" className="flex items-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1.5 text-sm font-bold text-white transition hover:bg-teal-700 disabled:opacity-60"><Usb className="h-4 w-4" /> Cargar a la placa</button>
             <button onClick={() => setSonido(v => !v)} title={sonido ? 'Silenciar' : 'Activar el sonido'} className="ml-auto rounded-md p-1.5 text-slate-600 hover:bg-slate-200">
               {sonido ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
@@ -330,6 +345,57 @@ export default function MicrobitLab() {
           )}
         </div>
       </div>
+
+      {/* Cargar a una micro:bit real */}
+      {carga.abierto && (() => {
+        const ocupado = carga.etapa === 'preparando' || carga.etapa === 'conectando' || carga.etapa === 'cargando'
+        const soloV2 = usaSoloV2(carga.python)
+        return (
+          <div className="absolute inset-0 z-[120] grid place-items-center bg-slate-900/40 p-3" role="dialog" aria-modal="true" aria-label="Cargar a la placa">
+            <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl">
+              <div className="mb-2 flex items-center gap-2">
+                <Usb className="h-5 w-5 text-teal-600" />
+                <h3 className="flex-1 text-base font-extrabold text-slate-900">Cargar a tu micro:bit</h3>
+                <button onClick={() => !ocupado && setCarga(c => ({ ...c, abierto: false }))} disabled={ocupado} title="Cerrar" className="rounded-md p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-40"><X className="h-4 w-4" /></button>
+              </div>
+              {!carga.python.trim() ? (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Tu programa está vacío: agrega bloques dentro de un evento y vuelve a intentar.</p>
+              ) : carga.etapa === 'listo' ? (
+                <div className="rounded-lg bg-green-50 px-3 py-3 text-sm text-green-900">
+                  <p className="font-bold">✅ ¡Programa cargado en tu micro:bit {carga.version}!</p>
+                  <p className="mt-1">Ya está funcionando en la placa. Si quieres usarla sin la computadora, conéctale el portapilas.</p>
+                  <button onClick={() => setCarga(c => ({ ...c, etapa: '' }))} className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-green-800 ring-1 ring-green-300 hover:bg-green-100">Cargar otra vez</button>
+                </div>
+              ) : (
+                <>
+                  <ol className="mb-3 space-y-1.5 text-sm text-slate-700">
+                    <li><b>1.</b> Conecta la micro:bit a la computadora con el cable USB.</li>
+                    <li><b>2.</b> Pulsa <b>Cargar por USB</b>. El navegador abre una ventanita: elige <b>«BBC micro:bit»</b> y pulsa <b>Conectar</b>.</li>
+                    <li><b>3.</b> Espera a que termine: la luz amarilla de atrás parpadea mientras se carga.</li>
+                  </ol>
+                  {soloV2.length > 0 && <p className="mb-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">Este programa usa {soloV2.join(' y ')}: necesita una micro:bit <b>V2</b>.</p>}
+                  {ocupado && (
+                    <div className="mb-3">
+                      <p className="mb-1 text-xs font-semibold text-slate-600">{carga.etapa === 'preparando' ? 'Preparando el programa…' : carga.etapa === 'conectando' ? 'Elige tu placa en la ventana del navegador…' : `Cargando… ${carga.pct ?? 0}%`}</p>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full bg-teal-600 transition-all ${carga.etapa !== 'cargando' || carga.pct === undefined ? 'w-1/3 animate-pulse' : ''}`} style={carga.etapa === 'cargando' && carga.pct !== undefined ? { width: carga.pct + '%' } : undefined} /></div>
+                      <p className="mt-1 text-[11px] text-slate-500">No desconectes la placa.</p>
+                    </div>
+                  )}
+                  {carga.error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">{carga.error}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {hayUSB() && <button onClick={cargarUSB} disabled={ocupado} className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-60">{ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Usb className="h-4 w-4" />} Cargar por USB</button>}
+                    <button onClick={bajarHex} disabled={ocupado} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-60"><Download className="h-4 w-4" /> Descargar .hex</button>
+                  </div>
+                  <p className="mt-3 text-[11px] leading-4 text-slate-500">
+                    {hayUSB() ? 'La carga directa funciona en Chrome o Edge. ' : 'Este navegador no permite la carga directa por USB (usa Chrome o Edge en una computadora). '}
+                    Con <b>Descargar .hex</b>: al conectar la placa aparece una unidad llamada <b>MICROBIT</b>, como una memoria USB; arrastra ahí el archivo y listo.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }

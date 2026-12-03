@@ -121,4 +121,25 @@ describe('simulador de micro:bit', { timeout: 30_000 }, () => {
     expect(ledsDeLetra('A')).toHaveLength(25)
     expect(columnasDeTexto('HOLA ñ 123').every(c => c.length === 5)).toBe(true)
   })
+
+  it('el programa de cada clase se empaqueta para la placa real (V1 y V2)', async () => {
+    const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs')
+    const { MicropythonFsHex, microbitBoardId } = await import('@microbit/microbit-fs')
+    const { usaSoloV2 } = await import('./carga')
+    const v1 = readFileSync('public/microbit/micropython-v1.hex', 'utf8'), v2 = readFileSync('public/microbit/micropython-v2.hex', 'utf8')
+    for (const m of clases) {
+      const ws = new Blockly.Workspace()
+      Blockly.serialization.workspaces.load(m.solucion, ws)
+      const python = compilarPython(genPY, ws)
+      ws.dispose()
+      if (process.env.VOLCAR_PY) { mkdirSync(process.env.VOLCAR_PY, { recursive: true }); writeFileSync(process.env.VOLCAR_PY + '/' + m.id + '.py', python) }
+      const hex = new MicropythonFsHex([{ hex: v1, boardId: microbitBoardId.V1 }, { hex: v2, boardId: microbitBoardId.V2 }])
+      hex.write('main.py', python)
+      expect(hex.read('main.py'), m.id).toBe(python)
+      expect(hex.getIntelHex(microbitBoardId.V1).length, m.id).toBeGreaterThan(v1.length - 100)
+      expect(hex.getIntelHex(microbitBoardId.V2).length, m.id).toBeGreaterThan(v2.length - 100)
+      if (m.id === 'mascota') { expect(usaSoloV2(python)).toContain('el logo táctil'); expect(hex.getUniversalHex().length).toBeGreaterThan(v1.length + v2.length) }
+      if (m.id === 'corazon') expect(usaSoloV2(python)).toEqual([])
+    }
+  })
 })
