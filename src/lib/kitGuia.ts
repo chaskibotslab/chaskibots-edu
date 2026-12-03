@@ -27,7 +27,7 @@ export interface GuiaPregunta {
 }
 
 export interface KitGuia {
-  reto: { texto: string; paraQue?: string; duracion?: string; fotoUrl?: string; videoUrl?: string }
+  reto: { texto: string; paraQue?: string; duracion?: string; fotoUrl?: string; videoUrl?: string; plantillaUrl?: string }
   piezas: { nombre: string; paraQue: string; cuidado?: string; fotoUrl?: string }[]
   pasos: GuiaPaso[]
   codigo: { titulo: string; texto: string; fragmento?: string }[]

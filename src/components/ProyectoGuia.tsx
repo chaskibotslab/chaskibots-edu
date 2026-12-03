@@ -151,6 +151,12 @@ export default function ProyectoGuia({ proyectoId, slug, guia, conexiones, board
         </div>
       )}
       {guia.reto.duracion && <p className="mt-3 text-xs text-slate-500">Tiempo estimado: {guia.reto.duracion}</p>}
+      {guia.reto.plantillaUrl && (
+        <a href={guia.reto.plantillaUrl} target="_blank" rel="noopener noreferrer"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-chaski-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-chaski-secondary transition-colors">
+          Plantilla para imprimir (A4, tamaño real)
+        </a>
+      )}
       <div className="mt-4"><Media fotoUrl={guia.reto.fotoUrl} videoUrl={guia.reto.videoUrl} alt="Proyecto terminado" /></div>
     </section>
   )
