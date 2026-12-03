@@ -95,7 +95,7 @@ const KITS = {
     fotos: { 'copol-tanque-enciende-led': '5to-1-enciende-led', 'copol-tanque-led-con-pulsador': '5to-2-led-con-pulsador', 'copol-tanque-un-transistor': '5to-3-un-transistor', 'copol-tanque-sondas-en-agua': '5to-4-sondas-en-agua', 'copol-tanque-de-agua-inteligente': final(7) },
     orden: { 'copol-tanque-enciende-led': -8 },
   },
-  'kit-copol-sexto-egb': { grado: '6to EGB', mosaico: ['board-esp32-devkit', 'protoboard-400', 'servo-sg90', 'sensor-ir-fc51'] },
+  'kit-copol-sexto-egb': { grado: '6to EGB', placa: 'Arduino UNO', mosaico: ['board-uno-r3', 'protoboard-400', 'servo-sg90', 'sensor-ir-fc51'] },
   'kit-copol-septimo-egb': { grado: '7mo EGB', mosaico: ['board-esp32-devkit', 'sensor-ultrasonico-hcsr04', 'servo-sg90', 'protoboard-400'] },
 }
 // Fotos sueltas de materiales que no tenían (fotos/copol-madera/mat-<id>.jpg|png|webp).
@@ -148,7 +148,7 @@ async function portada(maderaBuf, circuitoBuf, grado) {
     { input: b, left: Math.round(mitad * 1.5 - mb.width / 2), top: Math.round(120 + (H - 140 - mb.height) / 2) },
   ]).webp({ quality: 86 }).toBuffer()
 }
-async function mosaico(urls, grado) {
+async function mosaico(urls, grado, placa = 'ESP32') {
   const W = 1200, H = 680
   const partes = []
   for (const [i, u] of urls.entries()) {
@@ -157,7 +157,7 @@ async function mosaico(urls, grado) {
     const m = await sharp(b).metadata()
     partes.push({ input: b, left: Math.round(30 + i * 290 + (270 - m.width) / 2), top: Math.round(140 + (460 - m.height) / 2) })
   }
-  const fondo = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><text x="${W / 2}" y="60" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1c5fd4" text-anchor="middle">Kit ${grado} · COPOL: electrónica y programación con ESP32</text></svg>`)
+  const fondo = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><text x="${W / 2}" y="60" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1c5fd4" text-anchor="middle">Kit ${grado} · COPOL: electrónica y programación con ${placa}</text></svg>`)
   return sharp(fondo).composite(partes).webp({ quality: 86 }).toBuffer()
 }
 
@@ -223,7 +223,7 @@ async function main() {
 
     if (c.mosaico) {
       const fotosMat = c.mosaico.map(id => materiales.find(m => m.id === id)?.foto_url).filter(Boolean)
-      if (fotosMat.length >= 2) cambios.image_url = await subir(`portada-${kitId.replace('kit-copol-', '')}`, await mosaico(fotosMat, c.grado), 'webp')
+      if (fotosMat.length >= 2) cambios.image_url = await subir(`portada-${kitId.replace('kit-copol-', '')}`, await mosaico(fotosMat, c.grado, c.placa), 'webp')
     } else {
       // Kit de madera: la foto, el nombre y las lecciones salen del manual de armado.
       const m = MANUALES[c.manual], archivo = c.manual, matId = m.material, nombreMadera = `${m.nombre.toLowerCase()} (modelo ${m.modelo})`
