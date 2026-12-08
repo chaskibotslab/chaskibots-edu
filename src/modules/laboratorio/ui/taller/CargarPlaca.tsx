@@ -5,7 +5,7 @@
 // Funciona con Arduino UNO, Nano y Mega (bootloader de Arduino) y con el ESP32
 // clásico (WROOM / DevKit), que se graba con el protocolo de esptool.
 
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { CheckCircle2, Loader2, Usb, X, XCircle } from 'lucide-react'
 import type { RobotDoc } from '../../robots/doc'
 import { infoPlaca } from '../../engine/placa'
@@ -58,17 +58,36 @@ function explicar(e: unknown, placa: string, esp32 = false): { titulo: string; a
   if (e instanceof DOMException) return { titulo: 'No se pudo abrir el puerto USB', ayuda: [
     'Otro programa lo está usando: cierra el Arduino IDE o el monitor serie y vuelve a intentar.',
     'Si desconectaste la placa, conéctala de nuevo y elige el puerto otra vez.',
+    'Si es un Nano o un clon con chip CH340 y tampoco abre en el Arduino IDE, el problema es el driver de Windows: instala la versión anterior del driver CH340 (3.5 de 2019).',
   ] }
   return { titulo: 'No se pudo cargar', ayuda: [e instanceof Error ? e.message : 'Error desconocido'] }
 }
 
+export type PlacaCargable = Cargable
+
+/** Botón del laboratorio: carga el programa en C++ del robot que está en la mesa. */
 export default function CargarPlaca({ doc, onErrores }: { doc: RobotDoc; onErrores: (e: ErrorCompilacion[]) => void }) {
-  const [abierto, setAbierto] = useState(false)
-  const [estado, setEstado] = useState<Estado>({ fase: 'inicio' })
-  const ocupado = useRef(false)
   const info = infoPlaca(doc)
   if (info.lenguaje !== 'cpp') return null
   const real = REALES.includes(info.placa as Cargable) ? (info.placa as Cargable) : null
+  return <CargaUsb placa={real} nombre={info.nombre} codigo={doc.programa.cpp} onErrores={onErrores} />
+}
+
+/**
+ * Diálogo «Cargar a mi placa» para cualquier programa de Arduino (lo usan el laboratorio y ChaskiBlocks).
+ * `boton` permite dibujar el botón que lo abre con el estilo de cada simulador.
+ */
+export function CargaUsb({ placa: real, nombre, codigo, onErrores = () => {}, boton }: {
+  placa: Cargable | null
+  nombre: string
+  codigo: string
+  onErrores?: (e: ErrorCompilacion[]) => void
+  boton?: (abrir: () => void) => ReactNode
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const [estado, setEstado] = useState<Estado>({ fase: 'inicio' })
+  const ocupado = useRef(false)
+  const info = { nombre }
   const esp32 = real === 'esp32'
   const trabajando = estado.fase === 'compilando' || estado.fase === 'cargando'
 
@@ -86,7 +105,7 @@ export default function CargarPlaca({ doc, onErrores }: { doc: RobotDoc; onError
       const res = await fetch('/api/lab/compile', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ board: real, code: doc.programa.cpp, real: true }),
+        body: JSON.stringify({ board: real, code: codigo, real: true }),
       })
       const data = await res.json()
       if (!data.ok) {
@@ -113,11 +132,13 @@ export default function CargarPlaca({ doc, onErrores }: { doc: RobotDoc; onError
 
   return (
     <>
-      <button onClick={() => setAbierto(true)} className="lab-secundario flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium" title="Enviar este programa a tu placa de verdad por el cable USB">
-        <Usb className="h-4 w-4" /> Cargar a mi placa
-      </button>
+      {boton ? boton(() => setAbierto(true)) : (
+        <button onClick={() => setAbierto(true)} className="lab-secundario flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium" title="Enviar este programa a tu placa de verdad por el cable USB">
+          <Usb className="h-4 w-4" /> Cargar a mi placa
+        </button>
+      )}
       {abierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/40 p-4 backdrop-blur-sm" onClick={cerrar}>
+        <div className="lab-tema fixed inset-0 z-50 flex items-center justify-center !bg-white/40 p-4 backdrop-blur-sm" onClick={cerrar}>
           <div role="dialog" aria-label="Cargar a mi placa" className="lab-vidrio w-full max-w-md p-5 text-sm text-lab-tinta" onClick={e => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <span className="flex items-center gap-2 text-base font-semibold"><Usb className="h-5 w-5 text-lab-acento" /> Cargar a mi {info.nombre}</span>

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, Hammer, ChevronRight } from 'lucide-react'
+import { Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, Hammer, ChevronRight, Usb } from 'lucide-react'
 import { useExpand } from '@/hooks/useExpand'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { LegoMotor } from './engine'
@@ -14,12 +14,14 @@ import { crearApiEV3 } from './apiEV3'
 import { definirBloquesEV3, crearTemaEV3, crearGeneradorEV3, TOOLBOX_EV3 } from './bloquesEV3'
 import { CURSOS, MISIONES_EV3 } from './misionesEV3'
 import { GUIAS, GUIA_ROBOT, ROBOTS_SIMULABLES } from './guiasEV3'
+import { LadrilloEV3, usbEV3Disponible, motivoSinUsbEV3, type EstadoEV3, type SensorEV3 } from './usbEV3'
 
 const Escena3D = dynamic(() => import('./Escena3D'), { ssr: false })
 
 const AsyncFunction = Object.getPrototypeOf(async function () { /* molde */ }).constructor
 const PROGRAMA_INICIAL = { blocks: { languageVersion: 0, blocks: [{ type: 'ev3_inicio', x: 40, y: 40 }] } }
 const VELOCIDADES = [1, 2, 4]
+const NOMBRE_SENSOR: Record<Exclude<SensorEV3, null>, string> = { tactil: 'táctil', color: 'color', ultrasonido: 'ultrasonido', giro: 'giroscopio', infrarrojo: 'infrarrojo', otro: 'otra pieza' }
 
 // Lo que se guarda en este navegador: el programa de cada actividad y cuáles ya se lograron
 const CLAVE_LOGROS = 'ev3-logros'
@@ -37,8 +39,13 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
   const motorRef = useRef<LegoMotor>()
   if (!motorRef.current) motorRef.current = new LegoMotor()
   const motor = motorRef.current
+  const ladrilloRef = useRef<LadrilloEV3>()
+  if (!ladrilloRef.current) ladrilloRef.current = new LadrilloEV3()
+  const ladrillo = ladrilloRef.current
 
   const { expanded, toggle } = useExpand()
+  const [estadoEV3, setEstadoEV3] = useState<EstadoEV3>(ladrillo.estado)
+  const [conectando, setConectando] = useState(false)
   const [listo, setListo] = useState(false)
   const [misionIdx, setMisionIdx] = useState(() => (robotInicial ? misionDe(robotInicial) : 0))
   const mision = MISIONES_EV3[misionIdx]
@@ -69,6 +76,40 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
     }), 150)
     return () => clearInterval(id)
   }, [motor])
+
+  // ---- ladrillo real por USB: sus sensores mandan y sus motores siguen a los de la pantalla ----
+  useEffect(() => {
+    ladrillo.alCambiar = setEstadoEV3
+    return () => { ladrillo.alCambiar = () => {}; void ladrillo.desconectar() }
+  }, [ladrillo])
+  useEffect(() => {
+    if (!estadoEV3.conectado) { motor.real = null; return }
+    setVelocidad(1) // con el robot real el tiempo debe ser el de verdad
+    let ocupado = false, vueltas = 0
+    const id = setInterval(async () => {
+      if (ocupado) return
+      ocupado = true
+      try {
+        await ladrillo.motores(motor.vL / motor.velMax * 100, motor.vR / motor.velMax * 100)
+        ladrillo.modoLuz = motor.activo && motor.usaLuz
+        if (++vueltas % 40 === 0) await ladrillo.detectar() // por si enchufan o quitan un sensor
+        const l = await ladrillo.leer()
+        motor.real = { colores: l.colores, luces: l.luces, distancia: l.distancia, tactil: l.tactil, angulo: l.angulo }
+      } catch { /* el cable se soltó: el aviso de desconexión llega aparte */ } finally { ocupado = false }
+    }, 50)
+    return () => { clearInterval(id); motor.real = null }
+  }, [estadoEV3.conectado, ladrillo, motor])
+
+  const conectarEV3 = async () => {
+    if (conectando) return
+    if (estadoEV3.conectado) { await ladrillo.desconectar(); return }
+    if (!usbEV3Disponible()) { setAviso(motivoSinUsbEV3()); return }
+    setConectando(true); setAviso('')
+    try { await ladrillo.conectar() }
+    catch (e: any) {
+      if (e?.name !== 'NotFoundError') setAviso('No pude conectar con el EV3: ' + (e?.message || e) + ' Enciéndelo, conéctalo con el cable USB y cierra el programa de LEGO si está abierto.')
+    } finally { setConectando(false) }
+  }
 
   const cargarPrograma = useCallback((prog: unknown) => {
     if (!ws.current || !libs.current) return
@@ -132,6 +173,7 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
     if (!codigo.trim()) { setAviso('Arrastra bloques debajo de «▶ al empezar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».'); return }
     setCorriendo(true)
     const token = motor.nuevaEjecucion()
+    ladrillo.reiniciarGiro()
     const api = crearApiEV3(motor, token)
     // Vigilar la actividad mientras corre: al lograrla (o al caer del ring) el robot se detiene
     motor.alPaso = () => {
@@ -149,7 +191,7 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
       if (motor.vivo(token)) { motor.vL = motor.vR = 0; motor.alPaso = null; if (mision.logro(motor)) marcarLogro(mision.id) }
       setCorriendo(false)
     }
-  }, [listo, corriendo, motor, mision, marcarLogro])
+  }, [listo, corriendo, motor, mision, marcarLogro, ladrillo])
 
   const parar = () => { motor.detener(); setCorriendo(false) }
   const reiniciar = () => { motor.detener(); motor.reiniciar(); setCorriendo(false); setLogrado(false); setAviso('') }
@@ -198,6 +240,11 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
         <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>
         <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso">🏆 {hechasCurso}/{totalCurso}</span>
         <div className="ml-auto flex items-center gap-1.5">
+          <button onClick={conectarEV3} disabled={conectando} title={estadoEV3.conectado ? 'Desconectar el EV3' : 'Conecta un ladrillo EV3 real con el cable USB'}
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition ${estadoEV3.conectado ? 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300' : 'bg-white/90 text-amber-800 hover:bg-white'} disabled:opacity-70`}>
+            {conectando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Usb className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{conectando ? 'Buscando…' : estadoEV3.conectado ? 'EV3 conectado' : 'Conectar EV3 real'}</span>
+          </button>
           <EnviarTarea
             simulador="LEGO EV3"
             sigla="EV3"
@@ -206,7 +253,7 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
               let codigo = ''
               try { codigo = compilar() } catch { /* sin bloques */ }
               return {
-                output: `LEGO EV3 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${robot.nombre}. ${logrado || logros.includes(mision.id) ? '✅ Lograda' : '⏳ En progreso'}.`,
+                output: `LEGO EV3 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${robot.nombre}. ${logrado || logros.includes(mision.id) ? '✅ Lograda' : '⏳ En progreso'}.${estadoEV3.conectado ? ' Probado con un EV3 real.' : ''}`,
                 code: codigo || '(sin bloques)',
                 files: { ev3: { mision: mision.id, curso: mision.curso, logrado: logrado || logros.includes(mision.id), robot: robot.id, logros } },
               }
@@ -245,9 +292,9 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
           <div className="flex flex-wrap items-center gap-1.5">
             <button onClick={ejecutar} disabled={!listo || corriendo} title="Ejecutar" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-green-300' : 'bg-green-600 hover:bg-green-700'}`}><Play className="h-4 w-4" /> Ejecutar</button>
             <button onClick={parar} title="Detener" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300'}`}><Square className="h-4 w-4" /> Parar</button>
-            <div className="flex overflow-hidden rounded-lg ring-1 ring-slate-300" title="Velocidad de la simulación">
+            <div className={`flex overflow-hidden rounded-lg ring-1 ring-slate-300 ${estadoEV3.conectado ? 'opacity-40' : ''}`} title={estadoEV3.conectado ? 'Con el EV3 real la simulación va a velocidad normal' : 'Velocidad de la simulación'}>
               {VELOCIDADES.map(v => (
-                <button key={v} onClick={() => setVelocidad(v)} className={`px-2 py-1.5 text-xs font-bold ${velocidad === v ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>×{v}</button>
+                <button key={v} disabled={estadoEV3.conectado} onClick={() => setVelocidad(v)} className={`px-2 py-1.5 text-xs font-bold ${velocidad === v ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>×{v}</button>
               ))}
             </div>
             <button onClick={reiniciar} title="Devuelve el robot al inicio" className="ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-200"><RotateCcw className="h-3.5 w-3.5" /> Reiniciar</button>
@@ -275,6 +322,16 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
               </div>
             )}
           </div>
+
+          {/* Ladrillo real */}
+          {estadoEV3.conectado && (
+            <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+              <p className="flex items-center gap-1.5 font-bold"><Usb className="h-4 w-4" /> {estadoEV3.nombre} conectado por USB</p>
+              <p className="mt-1">Motores: B (izquierdo) <b>{estadoEV3.motores[0] ? 'listo' : 'falta'}</b> · C (derecho) <b>{estadoEV3.motores[1] ? 'listo' : 'falta'}</b></p>
+              <p className="mt-1">Sensores: {estadoEV3.sensores.map((s, i) => <span key={i}>{i > 0 && ' · '}{i + 1}: <b>{s ? NOMBRE_SENSOR[s] : 'vacío'}</b></span>)}</p>
+              <p className="mt-1 text-emerald-800">Al pulsar Ejecutar, el robot de verdad se mueve junto con el de la pantalla. Los sensores que tenga conectados reemplazan a los de la pantalla. Levántalo de la mesa la primera vez.</p>
+            </div>
+          )}
 
           {aviso && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">{aviso}</div>}
 

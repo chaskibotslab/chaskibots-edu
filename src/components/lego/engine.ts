@@ -85,6 +85,10 @@ export class LegoMotor {
   /** La interfaz entrega funciones para leer el tapete en (x,z): nombre de color y luz reflejada 0–100. */
   leerColorEn: (x: number, z: number) => string = () => 'blanco'
   leerLuzEn: (x: number, z: number) => number = () => 100
+  /** Lecturas de un ladrillo EV3 real conectado por USB: cuando existen, mandan sobre las de la pantalla. */
+  real: { colores: (string | null)[]; luces: number[]; distancia: number | null; tactil: boolean | null; angulo: number | null } | null = null
+  /** El programa en marcha pidió luz reflejada (el ladrillo real cambia el modo del sensor de color). */
+  usaLuz = false
   /** HUD: la interfaz muestra lo que el robot "dice"/escribe. */
   mensaje = ''
   alError: (t: string) => void = () => {}
@@ -130,6 +134,7 @@ export class LegoMotor {
     this.ficha++
     this.cancelarEsperas()
     this.activo = true
+    this.usaLuz = false
     return this.ficha
   }
 
@@ -272,6 +277,7 @@ export class LegoMotor {
 
   /** Color bajo el sensor de color (si el robot tiene varios, el punto medio entre ellos). */
   color(): string {
+    if (this.real?.colores.length) return this.real.colores[0] ?? 'blanco'
     const f = this.bajoSensor(this.lineas.length === 1 ? this.lineas[0] : 0)
     return this.leerColorEn(f.x, f.z)
   }
@@ -280,6 +286,7 @@ export class LegoMotor {
   colorLinea(n: number): string {
     const lat = this.lateralDe(n)
     if (lat === null) return 'blanco'
+    if (this.real?.colores.length) return this.real.colores[Math.min(Math.round(n), this.real.colores.length) - 1] ?? 'blanco'
     const f = this.bajoSensor(lat)
     return this.leerColorEn(f.x, f.z)
   }
@@ -288,6 +295,8 @@ export class LegoMotor {
   luz(n: number): number {
     const lat = this.lateralDe(n)
     if (lat === null) return 100
+    this.usaLuz = true
+    if (this.real?.luces.length) return this.real.luces[Math.min(Math.round(n), this.real.luces.length) - 1]
     const f = this.bajoSensor(lat)
     const r = 0.7
     let suma = this.leerLuzEn(f.x, f.z) * 2
@@ -297,6 +306,7 @@ export class LegoMotor {
 
   /** Distancia a lo más cercano que hay enfrente (cm). */
   distancia(): number {
+    if (this.real && this.real.distancia !== null) return Math.max(0, Math.min(MAX_DIST, this.real.distancia))
     const t = this.tapete
     const dx = Math.cos(this.ang), dz = Math.sin(this.ang)
     const ox = this.x + dx * this.offsetSensor
@@ -333,10 +343,11 @@ export class LegoMotor {
     return Math.max(0, Math.min(MAX_DIST, Math.round(mejor)))
   }
 
-  tactil(): boolean { return this.tocando }
+  tactil(): boolean { return this.real && this.real.tactil !== null ? this.real.tactil : this.tocando }
 
   /** Ángulo del giroscopio en grados (0..360, horario desde el inicio). */
   angulo(): number {
+    if (this.real && this.real.angulo !== null) return this.real.angulo
     const t = this.tapete
     const base = (t?.inicio.ang ?? 0) * RAD
     let g = (this.ang - base) * DEG
