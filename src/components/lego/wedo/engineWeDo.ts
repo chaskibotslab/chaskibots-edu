@@ -3,14 +3,15 @@
  *
  * El kit real tiene: un Smart Hub (luz de colores + zumbador), UN motor mediano,
  * un sensor de movimiento (distancia 0–10) y un sensor de inclinación. Aquí se simula
- * eso mismo sobre cuatro modelos: Milo (explorador), ventilador, compuerta y alarma.
+ * eso mismo sobre siete modelos: Milo (explorador), ventilador, compuerta, alarma, bólido de carreras,
+ * cóndor (brazo que gira con tornillo sin fin) y grúa con torno.
  *
  * El tiempo es simulado, igual que en el EV3: las esperas del programa se cumplen cuando
  * avanza `tiempo` (en `tick`), así el resultado no depende de la velocidad de la máquina.
  */
 
 export type Inclinacion = 'ninguna' | 'arriba' | 'abajo' | 'izquierda' | 'derecha' | 'sacudir'
-export type ModeloId = 'milo' | 'ventilador' | 'compuerta' | 'alarma'
+export type ModeloId = 'milo' | 'ventilador' | 'compuerta' | 'alarma' | 'bolido' | 'condor' | 'grua'
 
 /** Objeto sobre la pista de Milo. `x` en cm desde el punto de partida. */
 export interface ObjetoPista { x: number; tipo: 'planta' | 'roca' | 'muro' }
@@ -38,6 +39,16 @@ export const CM_POR_UNIDAD = 1.5
 export const VEL_MILO = 15        // cm/s a potencia 10
 export const GRADOS_POR_SEG = 900 // giro del motor a potencia 10 (≈150 rpm)
 export const LARGO_MILO = 6       // del centro de Milo a la cara de su sensor (cm)
+/** El bólido lleva un engranaje de 40 dientes moviendo uno de 8: sus ruedas giran 5 veces más rápido. */
+export const MULTIPLICA_BOLIDO = 5
+/** Cóndor: vueltas del motor por cada vuelta del brazo (tornillo sin fin + engranaje de 24). */
+export const REDUCCION_CONDOR = 24
+/** Grúa: cm que sube la carga por segundo a potencia 10 y hasta dónde puede subir. */
+export const VEL_GRUA = 5.7
+export const ALTURA_GRUA = 5.5
+
+/** Milo y el bólido avanzan por una pista. */
+export const esVehiculo = (modelo: ModeloId) => modelo === 'milo' || modelo === 'bolido'
 
 /** Colores de la luz del hub, con el mismo número que en el programa de WeDo 2.0. */
 export const LUCES: { nombre: string; css: string; rgb: [number, number, number] }[] = [
@@ -78,6 +89,8 @@ export class WeDoMotor {
   x = 0
   /** Compuerta: 0 = cerrada, 100 = abierta del todo. */
   apertura = 0
+  /** Grúa: altura de la carga (cm), de 0 a ALTURA_GRUA. */
+  altura = 0
   chocado = false
 
   // ---- entradas (sensores) ----
@@ -99,6 +112,7 @@ export class WeDoMotor {
   sonidos = 0
   maxX = 0
   maxApertura = 0
+  maxAltura = 0
   /** Memoria libre para las condiciones de logro de cada actividad. */
   memo: Record<string, any> = {}
 
@@ -120,10 +134,10 @@ export class WeDoMotor {
   reiniciar() {
     this.cancelarEsperas()
     this.encendido = false; this.potencia = 10; this.sentido = 1; this.luz = 3; this.pantalla = ''
-    this.giro = 0; this.x = 0; this.apertura = 0; this.chocado = false
+    this.giro = 0; this.x = 0; this.apertura = 0; this.altura = 0; this.chocado = false
     this.inclinacionManual = 'ninguna'; this.mano = null
     this.tiempo = 0; this.recorrido = 0; this.golpes = 0; this.vueltas = 0; this.tiempoMotor = 0; this.cambiosSentido = 0
-    this.potenciasUsadas = new Set(); this.lucesUsadas = new Set(); this.sonidos = 0; this.maxX = 0; this.maxApertura = 0
+    this.potenciasUsadas = new Set(); this.lucesUsadas = new Set(); this.sonidos = 0; this.maxX = 0; this.maxApertura = 0; this.maxAltura = 0
     this.memo = {}; this.pasoGuion = 0; this.sentidoPrevio = 0
     this.alSalida()
   }
@@ -193,9 +207,9 @@ export class WeDoMotor {
     this.giro += dg
     this.vueltas += Math.abs(dg) / 360
 
-    if (m.modelo === 'milo') {
+    if (esVehiculo(m.modelo)) {
       const x0 = this.x
-      let nx = this.x + v * VEL_MILO * dt
+      let nx = this.x + v * VEL_MILO * (m.modelo === 'bolido' ? MULTIPLICA_BOLIDO : 1) * dt
       let choca = false
       const largo = m.largo ?? 120
       if (nx > largo - LARGO_MILO) { nx = largo - LARGO_MILO; choca = true }
@@ -212,6 +226,9 @@ export class WeDoMotor {
     } else if (m.modelo === 'compuerta') {
       this.apertura = limitar(this.apertura + v * 45 * dt, 0, 100)
       this.maxApertura = Math.max(this.maxApertura, this.apertura)
+    } else if (m.modelo === 'grua') {
+      this.altura = limitar(this.altura + v * VEL_GRUA * dt, 0, ALTURA_GRUA)
+      this.maxAltura = Math.max(this.maxAltura, this.altura)
     }
 
     this.alPaso?.()
@@ -251,7 +268,7 @@ export class WeDoMotor {
   /** Centímetros entre el sensor y lo que tiene delante (Infinity = nada). */
   cmDelante(): number {
     const m = this.mundo
-    if (m.modelo !== 'milo') return this.cmVisita()
+    if (!esVehiculo(m.modelo)) return this.cmVisita()
     const frente = this.x + LARGO_MILO
     let cm = Infinity
     for (const o of m.objetos || []) if (o.x >= frente - 0.01) cm = Math.min(cm, o.x - frente)
@@ -268,6 +285,9 @@ export class WeDoMotor {
   inclinacion(): Inclinacion { return this.real.inclinacion ?? this.inclinacionManual }
 
   quieto(): boolean { return !this.encendido }
+
+  /** Cóndor: grados que lleva girados el brazo (con signo). */
+  gradosBrazo(): number { return this.giro / REDUCCION_CONDOR }
 
   enMeta(): boolean {
     const g = this.mundo.meta

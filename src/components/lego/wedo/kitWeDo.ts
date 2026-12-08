@@ -43,7 +43,9 @@ export const KIT_WEDO: KitCat = {
     ] },
     { grupo: 'Ruedas y engranajes', items: [
       { tipo: 'rueda_wedo', nombre: 'Rueda', emoji: '🛞' },
+      { tipo: 'engranaje_8', nombre: 'Engranaje 8', emoji: '⚙️' },
       { tipo: 'engranaje_24', nombre: 'Engranaje 24', emoji: '⚙️' },
+      { tipo: 'engranaje_40', nombre: 'Engranaje 40', emoji: '⚙️' },
       { tipo: 'tornillo', nombre: 'Tornillo sin fin', emoji: '🌀' },
     ] },
   ],
