@@ -3,7 +3,7 @@
  * mundo, pistas, la condición de logro y un programa de solución que funciona
  * (se comprueba con `probarWeDo.ts`).
  */
-import { PASO, type ModeloId, type MundoWeDo, type WeDoMotor } from './engineWeDo'
+import { PASO, ALTURA_GRUA, type ModeloId, type MundoWeDo, type WeDoMotor } from './engineWeDo'
 import {
   type Programa, programaW, motorPor, motorOn, motorOff, potencia, sentido, luz, luzNum, sonido, nota, mostrar,
   esperar, porSiempre, repetir, esperarHasta, cerca, distancia, inclinado, tiempo, si, no, operar, variable, fijar,
@@ -29,6 +29,12 @@ export const MODELOS: ModeloWeDo[] = [
     equipo: 'Smart Hub, motor mediano, tornillo sin fin, engranaje y sensor de movimiento', sensores: ['movimiento'], motor: true },
   { id: 'alarma', nombre: 'Alarma', emoji: '🚨', descripcion: 'El hub vigila con el sensor de movimiento: avisa con luz y sonido cuando alguien se acerca.',
     equipo: 'Smart Hub y sensor de movimiento (sin motor)', sensores: ['movimiento'], motor: false },
+  { id: 'bolido', nombre: 'Bólido de carreras', emoji: '🏎️', descripcion: 'El chasis de Milo con otro par de engranajes: el de 40 dientes del motor mueve al de 8 de las ruedas. Corre cinco veces más rápido que Milo.',
+    equipo: 'Smart Hub, motor mediano, engranaje de 40 dientes, engranaje de 8 dientes y sensor de movimiento', sensores: ['movimiento'], motor: true },
+  { id: 'condor', nombre: 'Cóndor andino', emoji: '🦅', descripcion: 'Un cóndor que planea en círculos: el tornillo sin fin mueve despacio el brazo que lo lleva. El motor da 24 vueltas por cada vuelta del cóndor.',
+    equipo: 'Smart Hub, motor mediano, tornillo sin fin, engranaje de 24 dientes y sensor de movimiento', sensores: ['movimiento'], motor: true },
+  { id: 'grua', nombre: 'Grúa con torno', emoji: '🏗️', descripcion: 'El eje del motor enrolla un hilo: girando hacia un lado la carga sube y hacia el otro baja.',
+    equipo: 'Smart Hub, motor mediano, eje con dos bujes (el torno), hilo y sensor de movimiento', sensores: ['movimiento'], motor: true },
 ]
 
 export interface MisionW {
@@ -53,6 +59,9 @@ export const CURSOS_W = [
   { id: 'ventilador', nombre: '4 · Ventilador', emoji: '🌀' },
   { id: 'compuerta', nombre: '5 · Compuerta del canal', emoji: '🚧' },
   { id: 'alarma', nombre: '6 · Alarma', emoji: '🚨' },
+  { id: 'bolido', nombre: '7 · Bólido de carreras', emoji: '🏎️' },
+  { id: 'condor', nombre: '8 · Cóndor andino', emoji: '🦅' },
+  { id: 'grua', nombre: '9 · Grúa con torno', emoji: '🏗️' },
   { id: 'libre', nombre: 'Modo libre', emoji: '🎨' },
 ]
 
@@ -439,6 +448,117 @@ export const MISIONES_W: MisionW[] = [
     solucion: programaW([porSiempre(si([[cerca(2), [luz(9)]], [cerca(6), [luz(7)]]], [luz(6)]))]),
   },
 
+  // ───────────────────────────── 7 · Bólido de carreras
+  {
+    id: 'bol-arranca', curso: 'bolido', emoji: '🏁', titulo: 'A toda velocidad', nivel: 'Fácil',
+    objetivo: 'Lleva el bólido hasta el círculo verde, a 150 cm, y detenlo ahí.',
+    pista: ['Sus ruedas giran 5 veces por cada vuelta del motor: a potencia 10 corre 75 cm cada segundo (Milo solo 15).', 'Usa «encender motor por … segundos»: 150 ÷ 75 = 2.'],
+    mundo: { modelo: 'bolido', largo: 320, meta: { x: 150, r: 8 } },
+    logro: m => m.enMeta() && m.quieto(),
+    solucion: programaW([motorPor(2)]),
+  },
+  {
+    id: 'bol-despacio', curso: 'bolido', emoji: '🐢', titulo: 'Con cuidado', nivel: 'Medio',
+    objetivo: 'La meta está cerca, a 60 cm. Llega despacio, con potencia 3 o menos, y detente dentro del círculo.',
+    pista: ['Pon primero «potencia del motor 2»: así corre 15 cm por segundo.', '60 ÷ 15 = 4 segundos.'],
+    mundo: { modelo: 'bolido', largo: 320, meta: { x: 60, r: 6 } },
+    logro: m => m.enMeta() && m.quieto() && m.potenciasUsadas.size > 0 && [...m.potenciasUsadas].every(p => p <= 3),
+    solucion: programaW([potencia(2), motorPor(4)]),
+  },
+  {
+    id: 'bol-frena', curso: 'bolido', emoji: '🧱', titulo: 'Frena antes del muro', nivel: 'Medio',
+    objetivo: 'Hay un muro a 2 metros. Avanza y frena solo, sin tocarlo, a menos de 9 cm.',
+    pista: ['Enciende el motor (sin tiempo) y «espera hasta» que haya algo a menos de 5 del sensor.', 'Luego apaga el motor. Con potencia 6 tendrás tiempo de frenar.'],
+    mundo: { modelo: 'bolido', largo: 320, objetos: [{ x: 200, tipo: 'muro' }] },
+    logro: frenteAPlanta,
+    solucion: programaW([potencia(6), motorOn(), esperarHasta(cerca(5)), motorOff()]),
+  },
+  {
+    id: 'bol-ida-vuelta', curso: 'bolido', emoji: '🔁', titulo: 'Ida y vuelta', nivel: 'Reto',
+    objetivo: 'Corre hasta la marca de 150 cm y regresa al punto de partida.',
+    pista: ['Avanza 2 segundos, cambia el sentido del motor «al contrario» y avanza otros 2 segundos.'],
+    mundo: { modelo: 'bolido', largo: 320, meta: { x: 0, r: 8 } },
+    logro: m => m.maxX >= 142 && m.enMeta() && m.quieto(),
+    solucion: programaW([motorPor(2), sentido('invertir'), motorPor(2)]),
+  },
+
+  // ───────────────────────────── 8 · Cóndor andino
+  {
+    id: 'con-media', curso: 'condor', emoji: '🦅', titulo: 'Media vuelta', nivel: 'Fácil',
+    objetivo: 'Haz que el cóndor planee media vuelta (180°) y se detenga.',
+    pista: ['El tornillo sin fin lo hace lento: a potencia 10 el cóndor tarda 9,6 segundos en dar una vuelta entera.', 'Media vuelta es la mitad de ese tiempo.'],
+    mundo: { modelo: 'condor' },
+    logro: m => m.quieto() && Math.abs(Math.abs(m.gradosBrazo()) - 180) <= 12,
+    solucion: programaW([motorPor(4.8)]),
+  },
+  {
+    id: 'con-vuelta', curso: 'condor', emoji: '⭕', titulo: 'Una vuelta completa', nivel: 'Medio',
+    objetivo: 'El cóndor da una vuelta completa y se posa justo donde empezó.',
+    pista: ['El motor da 24 vueltas por cada vuelta del cóndor.', 'A potencia 10 son 9,6 segundos.'],
+    mundo: { modelo: 'condor' },
+    logro: m => m.quieto() && Math.abs(Math.abs(m.gradosBrazo()) - 360) <= 12,
+    solucion: programaW([motorPor(9.6)]),
+  },
+  {
+    id: 'con-vaiven', curso: 'condor', emoji: '↔️', titulo: 'Va y regresa', nivel: 'Medio',
+    objetivo: 'El cóndor planea un cuarto de vuelta hacia un lado y regresa a su sitio.',
+    pista: ['Un cuarto de vuelta son 2,4 segundos a potencia 10.', 'Cambia el sentido del motor «al contrario» para volver.'],
+    mundo: { modelo: 'condor' },
+    logro: m => {
+      m.memo.max = Math.max(m.memo.max || 0, Math.abs(m.gradosBrazo()))
+      return m.quieto() && m.memo.max >= 80 && Math.abs(m.gradosBrazo()) <= 10
+    },
+    solucion: programaW([motorPor(2.4), sentido('invertir'), motorPor(2.4)]),
+  },
+  {
+    id: 'con-nido', curso: 'condor', emoji: '🥚', titulo: 'Guardián del nido', nivel: 'Reto',
+    objetivo: 'El cóndor vuela solo mientras alguien está cerca del nido y se posa cuando se va. Van a pasar dos personas: espera a las dos.',
+    pista: ['Dentro de «por siempre»: si hay algo a menos de 5 del sensor, enciende el motor; si no, apágalo.'],
+    mundo: { modelo: 'condor', visitas: [{ llega: 3, sale: 7 }, { llega: 11, sale: 15 }] },
+    duracion: 17,
+    logro: m => { const p = acierto(m); return m.tiempo >= 17 && p >= 0.85 },
+    solucion: programaW([porSiempre(si([[cerca(5), [motorOn()]]], [motorOff()]))]),
+  },
+
+  // ───────────────────────────── 9 · Grúa con torno
+  {
+    id: 'gru-sube', curso: 'grua', emoji: '⬆️', titulo: 'Sube la carga', nivel: 'Fácil',
+    objetivo: 'Enrolla el hilo hasta que la carga llegue arriba y apaga el motor.',
+    pista: ['Baja la potencia a 5 para que suba despacio.', 'Con potencia 5 tarda 2 segundos en llegar arriba.'],
+    mundo: { modelo: 'grua' },
+    logro: m => m.quieto() && m.altura >= ALTURA_GRUA - 0.3,
+    solucion: programaW([potencia(5), motorPor(2)]),
+  },
+  {
+    id: 'gru-sube-baja', curso: 'grua', emoji: '↕️', titulo: 'Sube, espera y baja', nivel: 'Medio',
+    objetivo: 'Sube la carga hasta arriba, espera 2 segundos y bájala de nuevo hasta el piso.',
+    pista: ['Para bajar, cambia el sentido del motor «al contrario»: el hilo se desenrolla.'],
+    mundo: { modelo: 'grua' },
+    logro: m => m.quieto() && m.maxAltura >= ALTURA_GRUA - 0.3 && m.altura <= 0.2 && m.cambiosSentido >= 1,
+    solucion: programaW([potencia(5), motorPor(2), esperar(2), sentido('invertir'), motorPor(2)]),
+  },
+  {
+    id: 'gru-media', curso: 'grua', emoji: '🎯', titulo: 'A media altura', nivel: 'Medio',
+    objetivo: 'Deja la carga colgando a media altura: ni en el piso ni arriba del todo.',
+    pista: ['Con potencia 2 sube poco más de 1 cm por segundo.', 'Prueba con distintos tiempos hasta dejarla en el medio.'],
+    mundo: { modelo: 'grua' },
+    logro: m => m.quieto() && m.tiempoMotor > 0.5 && m.altura >= ALTURA_GRUA * 0.4 && m.altura <= ALTURA_GRUA * 0.6,
+    solucion: programaW([potencia(2), motorPor(2.4)]),
+  },
+  {
+    id: 'gru-entrega', curso: 'grua', emoji: '📦', titulo: 'Entrega automática', nivel: 'Reto',
+    objetivo: 'Sube la carga y déjala arriba. Cuando alguien llegue a recogerla, bájala sola hasta el piso.',
+    pista: ['Primero súbela (potencia 5, 2 segundos).', '«Espera hasta» que haya algo a menos de 5 del sensor, cambia el sentido y bájala.'],
+    mundo: { modelo: 'grua', visitas: [{ llega: 5, sale: 11 }] },
+    duracion: 12,
+    logro: m => {
+      if (m.tiempo < 3.9 && m.altura >= ALTURA_GRUA - 0.3 && m.quieto()) m.memo.arriba = true
+      if (m.tiempo < 3.9 && m.memo.arriba && m.altura < ALTURA_GRUA - 0.3) m.memo.arriba = false
+      return !!m.memo.arriba && m.visitaActual() !== null && m.altura <= 0.2 && m.quieto()
+    },
+    solucion: programaW([potencia(5), motorPor(2), esperarHasta(cerca(5)), sentido('invertir'), motorPor(2)]),
+  },
+
   // ───────────────────────────── Modo libre
   { id: 'libre-milo', curso: 'libre', emoji: '🚙', titulo: 'Libre: Milo', nivel: 'Fácil', objetivo: 'Programa a Milo como quieras. Hay una planta al final de la pista.',
     pista: ['Mueve la mano frente al sensor con el control «Mano» y prueba el sensor de inclinación con las flechas.'], mundo: pista({ objetos: [{ x: 100, tipo: 'planta' }] }), logro: nunca },
@@ -448,4 +568,10 @@ export const MISIONES_W: MisionW[] = [
     pista: ['Acerca la mano al sensor con el control «Mano».'], mundo: { modelo: 'compuerta' }, logro: nunca },
   { id: 'libre-alarma', curso: 'libre', emoji: '🚨', titulo: 'Libre: hub y sensores', nivel: 'Fácil', objetivo: 'Solo el hub y sus sensores: luces, sonidos, contador…',
     pista: ['Ideal para probar con un hub real conectado por Bluetooth.'], mundo: { modelo: 'alarma' }, logro: nunca },
+  { id: 'libre-bolido', curso: 'libre', emoji: '🏎️', titulo: 'Libre: bólido', nivel: 'Fácil', objetivo: 'Una pista larga para el bólido, con un muro al final.',
+    pista: ['Compara: ¿cuánto tarda Milo en recorrer lo mismo?'], mundo: { modelo: 'bolido', largo: 320, objetos: [{ x: 300, tipo: 'muro' }] }, logro: nunca },
+  { id: 'libre-condor', curso: 'libre', emoji: '🦅', titulo: 'Libre: cóndor', nivel: 'Fácil', objetivo: 'Haz planear al cóndor a tu manera: vueltas, luces, sonidos…',
+    pista: ['Acerca la mano al sensor con el control «Mano».'], mundo: { modelo: 'condor' }, logro: nunca },
+  { id: 'libre-grua', curso: 'libre', emoji: '🏗️', titulo: 'Libre: grúa', nivel: 'Fácil', objetivo: 'Sube y baja la carga como quieras.',
+    pista: ['Acerca la mano al sensor con el control «Mano».'], mundo: { modelo: 'grua' }, logro: nunca },
 ]

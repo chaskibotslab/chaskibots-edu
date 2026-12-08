@@ -60,7 +60,7 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
   const [confirma, setConfirma] = useState<'' | 'solucion' | 'borrar'>('')
   const [logros, setLogros] = useState<string[]>([])
   const [mano, setMano] = useState<number | null>(null)
-  const [hud, setHud] = useState({ distancia: 10, inclinacion: 'ninguna' as Inclinacion, luz: 3, pantalla: '', encendido: false, potencia: 10, sentido: 1, tiempo: 0 })
+  const [hud, setHud] = useState({ distancia: 10, inclinacion: 'ninguna' as Inclinacion, luz: 3, pantalla: '', encendido: false, potencia: 10, sentido: 1, tiempo: 0, altura: 0, brazo: 0, x: 0 })
   const [estadoHub, setEstadoHub] = useState<EstadoHub>(hub.estado)
   const [conectando, setConectando] = useState(false)
   const misionRef = useRef(mision)
@@ -110,6 +110,7 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
     const id = setInterval(() => setHud({
       distancia: motor.distancia(), inclinacion: motor.inclinacion(), luz: motor.luz, pantalla: motor.pantalla,
       encendido: motor.encendido, potencia: motor.potencia, sentido: motor.sentido, tiempo: motor.tiempo,
+      altura: motor.altura, brazo: motor.gradosBrazo(), x: motor.x,
     }), 120)
     return () => clearInterval(id)
   }, [motor])
@@ -320,6 +321,9 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
               {modelo.motor && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">⚙️ {hud.encendido ? `${hud.sentido === 1 ? '↻' : '↺'} potencia ${hud.potencia}` : 'apagado'}</span>}
               <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">👋 {hud.distancia}{sensorRealMov ? ' (hub)' : ''}</span>
               {usaInclinacion && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📐 {TEXTO_INCLINACION[hud.inclinacion]}{sensorRealInc ? ' (hub)' : ''}</span>}
+              {modelo.id === 'grua' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📦 altura {hud.altura.toFixed(1)} cm</span>}
+              {modelo.id === 'condor' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">🦅 giro {Math.round(Math.abs(hud.brazo))}°</span>}
+              {modelo.id === 'bolido' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📍 {Math.round(hud.x)} cm</span>}
               <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">⏱️ {hud.tiempo.toFixed(1)} s</span>
             </div>
             {hud.pantalla !== '' && (

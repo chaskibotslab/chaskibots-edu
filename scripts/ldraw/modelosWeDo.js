@@ -185,12 +185,109 @@ const ALARMA = {
   ],
 }
 
+// ─────────────────────────────────────────────────────────── Bólido
+// El mismo chasis de Milo con otra pareja de engranajes: uno de 40 dientes en el motor mueve uno de 8
+// en el eje de las ruedas (siguen a 60 de distancia: (40 + 8) × 1,25). Por cada vuelta del motor las
+// ruedas dan 5: corre cinco veces más rápido, con cinco veces menos fuerza.
+const cambiar = (pasos, cambios) => pasos.map((q, i) => (cambios[i] ? { ...q, ...cambios[i] } : q))
+const BOLIDO = {
+  ...MILO,
+  id: 'bolido', nombre: 'Bólido de carreras', emoji: '🏎️',
+  descripcion: 'El chasis de Milo con un cambio de engranajes: el grande de 40 dientes en el motor mueve al pequeño de 8 en las ruedas. Corre cinco veces más rápido.',
+  equipo: 'Smart Hub, motor mediano, engranaje de 40 dientes, engranaje de 8 dientes y sensor de movimiento',
+  partes: {
+    ruedas: { pivote: [0, -38, -80], eje: [1, 0, 0], fuente: 'x', factor: -1 / 38 },
+    motor: { pivote: [70, -98, -80], eje: [1, 0, 0], fuente: 'x', factor: 1 / (38 * 5) },
+  },
+  pasos: cambiar(MILO.pasos, {
+    0: { titulo: 'Vigas con agujeros de 1×12 (2)', info: 'Dos ladrillos Technic largos, uno a cada lado: son los rieles del chasis del bólido. Por sus agujeros pasará el eje de las ruedas.',
+      lineas: lados(s => p(ROJO, s * 50, -48, 0, GIRO_90, '3895.dat')) },
+    1: { lineas: [-80, -20, 100].map(z => p(NEGRO, 0, -72, z, I, '2456.dat')) },
+    2: { lineas: [p(AMARILLO, 0, -24, 100, I, '3795.dat')] },
+    7: { tipo: 'engranaje_40', titulo: 'Engranaje grande del motor (40 dientes)', info: 'El engranaje más grande del kit va en el eje del motor. Tiene 40 dientes: en cada vuelta empuja 40 dientes del engranaje de abajo.',
+      lineas: [p(GRIS, 70, -98, -80, GIRO_270, '3649.dat')] },
+    11: { tipo: 'engranaje_8', titulo: 'Engranaje pequeño de las ruedas (8 dientes)', info: 'En el eje largo, justo debajo del grande, va el más pequeño: solo 8 dientes. Cada vuelta del grande lo hace girar 5 veces (40 ÷ 8 = 5).',
+      lineas: [p(GRIS, 70, -38, -80, mul(rotX(22.5), GIRO_270), '3647.dat')] },
+    13: { info: 'Una rueda en cada punta del eje largo. Como el engranaje pequeño gira 5 veces por cada vuelta del motor, las ruedas van mucho más rápido que las de Milo, pero con menos fuerza.' },
+    14: { info: 'El cerebro del bólido: va sobre los dos ladrillos de adelante. Guarda el programa, lleva las pilas, la luz de colores y el Bluetooth.' },
+    15: { info: 'Encima del hub, mirando al frente. Mide si hay algo adelante: a esta velocidad hay que frenar con tiempo. Su cable va al puerto 2 del hub y el del motor al puerto 1.' },
+  }),
+}
+
+// ─────────────────────────────────────────────────────────── Cóndor
+// El mecanismo de la compuerta (tornillo sin fin + engranaje de 24 acostado) con el brazo más alto,
+// para que pueda dar vueltas completas por encima del motor y del hub. En la punta va el cóndor.
+// Tope del motor con sus tetones: y = -88. El brazo queda con su cara de abajo en y = -92.
+const CONDOR = {
+  id: 'condor', nombre: 'Cóndor andino', emoji: '🦅',
+  descripcion: 'Un cóndor que planea en círculos: el motor gira un tornillo sin fin y este mueve, despacio y con fuerza, el brazo que lleva al cóndor en la punta.',
+  equipo: 'Smart Hub, motor mediano, tornillo sin fin, engranaje de 24 dientes y sensor de movimiento',
+  luz: COMPUERTA.luz,
+  partes: {
+    tornillo: { pivote: [140, -58, 20], eje: [1, 0, 0], fuente: 'giro', factor: Math.PI / 180 },
+    brazo: { pivote: [140, -58, -20], eje: [0, 1, 0], fuente: 'giro', factor: Math.PI / 180 / 24 },
+  },
+  medidas: { frente: 160 },
+  pasos: [
+    ...cambiar(COMPUERTA.pasos.slice(0, 12), {
+      0: { info: 'La base del cóndor: tiene que ser grande y pesada para que el brazo pueda girar sin volcarla.', lineas: [p(VERDE, 0, -8, 0, I, '92438.dat')] },
+      1: { info: 'El hub va atravesado en un extremo de la base. Su peso hace de contrapeso del brazo.' },
+      3: { info: 'El motor va sobre el ladrillo, con el eje naranja apuntando hacia afuera.' },
+      4: { info: 'Un eje largo entra en el motor. En él irán el buje, el tornillo y el seguro.' },
+      6: { info: 'Cada vuelta de este tornillo empuja un solo diente del engranaje: por eso el cóndor vuela despacio aunque el motor gire rápido.' },
+      8: { info: 'Cinco placas Technic apiladas junto al tornillo. Sus agujeros redondos quedan en fila: son el soporte donde girará el eje del brazo.' },
+      9: { info: 'El eje baja por los agujeros de la torre y gira libre dentro de ellos.', gira: 'brazo' },
+      10: { gira: 'brazo' },
+      11: { gira: 'brazo' },
+    }),
+    paso('placa_redonda', 'Placas redondas para subir el brazo (2)', 'Dos placas redondas más, una sobre otra. Levantan el brazo lo justo para que pase por encima del motor sin rozarlo.',
+      [-84, -92].map(y => p(y === -84 ? AMARILLO : NARANJA, 140, y, -20, I, '4032a.dat')), 'brazo'),
+    paso('placa_2x10', 'Brazo: placa de 2×10', 'El brazo se pega por una punta a la placa redonda. Hacen falta 24 vueltas del motor para que dé una vuelta completa.',
+      [p(AZUL, 220, -100, -20, I, '3832.dat')], 'brazo'),
+    paso('placa_2x8', 'Alas: placa de 2×8', 'Las alas del cóndor van atravesadas en la punta del brazo. Un cóndor de verdad mide más de 3 metros de punta a punta.',
+      [p(NEGRO, 300, -108, -20, GIRO_90, '3034.dat')], 'brazo'),
+    paso('placa_2x2', 'Collar blanco: placa de 2×2', 'El cóndor andino tiene un collar de plumas blancas. Va en el centro de las alas.',
+      [p(BLANCO, 300, -116, -20, I, '3022.dat')], 'brazo'),
+    paso('placa_redonda', 'Cabeza: placa redonda', 'La cabeza va sobre el collar. ¡El cóndor está listo para planear!',
+      [p(GRIS, 300, -124, -20, I, '4032a.dat')], 'brazo'),
+    paso('sensor_mov', 'Sensor de movimiento', 'En la base, mirando hacia afuera: ve cuando alguien se acerca al nido. Motor al puerto 1 del hub, sensor al puerto 2.',
+      [p(BLANCO, 40, -32, 60, I, '20844.dat')]),
+  ],
+}
+
+// ───────────────────────────────────────────────────────────── Grúa
+// La torre del ventilador con un torno en lugar de aspas: el eje del motor sale más allá del borde de
+// la base (x = 160) y entre dos bujes se enrolla el hilo que sube la carga.
+const GRUA = {
+  id: 'grua', nombre: 'Grúa con torno', emoji: '🏗️',
+  descripcion: 'Una torre con el motor arriba. En su eje se enrolla un hilo: al girar hacia un lado la carga sube y hacia el otro baja.',
+  equipo: 'Smart Hub, motor mediano, eje con dos bujes (el torno), hilo y sensor de movimiento',
+  luz: VENTILADOR.luz,
+  partes: { torno: { pivote: [200, -130, 0], eje: [1, 0, 0], fuente: 'giro', factor: Math.PI / 180 } },
+  medidas: { frente: 160, torno: [200, -130, 0] },
+  pasos: [
+    ...cambiar(VENTILADOR.pasos.slice(0, 4), {
+      0: { info: 'Toda la grúa se arma sobre esta placa grande, para que no se vuelque al levantar la carga.', lineas: [p(GRIS, 0, -8, 0, I, '3027.dat')] },
+      1: { info: 'El hub va acostado en un extremo de la base. Su peso es el contrapeso de la grúa: sin él, la carga la volcaría.' },
+      2: { info: 'Cuatro ladrillos, uno encima de otro, hacen la torre. Presiona bien cada uno: los tetones los mantienen unidos.',
+        lineas: [0, 1, 2, 3].map(i => p(i % 2 ? NEGRO : AMARILLO, 80, -32 - i * 24, 0, I, '2456.dat')) },
+      3: { info: 'El motor se sienta en lo alto de la torre, con el eje naranja asomando más allá del borde de la base.' },
+    }),
+    paso('eje_5', 'Eje de 5: el torno', 'Un eje largo entra en el agujero en cruz del motor y sobresale fuera de la base. En él se enrollará el hilo.',
+      [p(NEGRO, 192, -130, 0, I, '32073.dat')], 'torno'),
+    paso('buje', 'Bujes del torno (2)', 'Un buje pegado al motor y otro en la punta del eje. Entre los dos queda el carrete: impiden que el hilo se salga por los lados.',
+      [170, 230].map(x => p(ROJO, x, -130, 0, GIRO_270, '3713.dat')), 'torno'),
+    paso('sensor_mov', 'Sensor de movimiento', 'Al pie de la torre, mirando hacia donde llega el camión. Amarra el hilo al eje, entre los dos bujes, y cuelga la carga de la otra punta. Motor al puerto 1 del hub, sensor al puerto 2.',
+      [p(BLANCO, 120, -32, 40, I, '20844.dat')]),
+  ],
+}
+
 const ultimo = pasos => pasos.map((q, i) => (i === pasos.length - 1 ? { ...q, info: '¡Último! ' + q.info } : q))
 const dirLdr = path.join(__dirname, 'wedo'), dirMpd = path.join(__dirname, '../../public/ldraw/wedo')
 fs.mkdirSync(dirLdr, { recursive: true }); fs.mkdirSync(dirMpd, { recursive: true })
 
 const salida = []
-for (const m of [MILO, VENTILADOR, COMPUERTA, ALARMA]) {
+for (const m of [MILO, VENTILADOR, COMPUERTA, ALARMA, BOLIDO, CONDOR, GRUA]) {
   const pasos = ultimo(m.pasos)
   const ldr = [`0 ${m.nombre} WeDo 2.0 ChaskiBots`, `0 Name: ${m.id}.ldr`, '0 Author: ChaskiBots (generado por modelosWeDo.js)']
   for (const q of pasos) ldr.push(...q.lineas, '0 STEP')
