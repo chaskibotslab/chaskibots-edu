@@ -9,6 +9,7 @@ import { encastrar, robotVacio } from '../engine/ensamblaje'
 import { infoPlaca } from '../engine/placa'
 import type { RobotDoc } from './doc'
 import { PROYECTOS_CIRCUITO, plantillasCircuito } from './circuitos'
+import { PROYECTOS_ESP32 } from './circuitosEsp32'
 import { PROYECTOS_AULAS, tema } from './proyectosAulas'
 import { PROYECTOS_RPI } from './raspberry'
 import { PROYECTOS_JETSON, plantillasJetson } from './jetson'
@@ -2545,6 +2546,7 @@ export const PREARMADOS: Prearmado[] = [
     ],
   },
   ...PROYECTOS_CIRCUITO,
+  ...PROYECTOS_ESP32,
   ...PROYECTOS_AULAS,
   ...PROYECTOS_RPI(construirSeguidor),
   ...PROYECTOS_JETSON,
