@@ -273,7 +273,8 @@ export function etapasMision(m: Mision, doc: RobotDoc, av: Avance): EtapaMision[
     const errores = verificar(doc).filter(x => x.nivel === 'error')
     total = Math.max(m.cablesMeta, faltan.length) + 1
     conecta = faltan.map((f, i) => ({ id: `cable:${i}:${f.cable.de.join('.')}-${f.cable.a.join('.')}`, titulo: f.titulo, detalle: f.porque, auto: true, hecho: false, codigo: f.codigo }))
-    const revisado = faltan.length === 0 && errores.length === 0 && doc.cables.length > 0
+    // Un proyecto sin cables (solo el LED de la placa) queda revisado sin conectar nada.
+    const revisado = faltan.length === 0 && errores.length === 0 && (doc.cables.length > 0 || m.meta.cables.length === 0)
     conecta.push({
       id: 'cable:revision', auto: true, hecho: revisado,
       titulo: 'Revisión eléctrica sin errores',

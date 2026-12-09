@@ -415,8 +415,8 @@ function MenuMas({ opciones }: { opciones: { icono: typeof Hammer; texto: string
 }
 
 type PlacaGaleria = 'arduino' | 'esp32' | 'pico' | 'mega'
-/** Placa de un proyecto de la galería, por su id ('rc-esp32', 'pico-perilla'…). */
-const placaDe = (id: string): PlacaGaleria => (id.includes('esp32') ? 'esp32' : id.startsWith('pico') ? 'pico' : id.startsWith('mega') ? 'mega' : 'arduino')
+/** Filtro de placa de un proyecto: por la placa que realmente lleva (los que no llevan, o llevan Raspberry Pi o Jetson, no entran en ninguno). */
+const FILTRO_PLACA: Partial<Record<string, PlacaGaleria>> = { uno: 'arduino', nano: 'arduino', esp32: 'esp32', pico: 'pico', mega: 'mega' }
 
 const NIVEL = { inicial: ['Inicial', 1], intermedio: ['Intermedio', 2], avanzado: ['Avanzado', 3] } as const
 
@@ -432,7 +432,7 @@ function Nivel({ nivel }: { nivel: keyof typeof NIVEL }) {
 }
 
 type Proyecto = (typeof PREARMADOS)[number]
-interface FichaProyecto { p: Proyecto; placa: string; piezas: number; aprende: string[] }
+interface FichaProyecto { p: Proyecto; placa: string; filtro: PlacaGaleria | null; piezas: number; aprende: string[] }
 
 const INICIOS_ROBOT = [
   ['chasis-2wd', 'Chasis 2WD', 'Dos ruedas y rueda loca: gira fácil'],
@@ -450,6 +450,8 @@ const INICIOS_BANCO = [
 function Galeria({ onAbrir, onMision, onCerrar }: { onAbrir: (d: RobotDoc, id: string | null) => void; onMision: (id: string) => void; onCerrar: () => void }) {
   const [categoria, setCategoria] = useState<'robot' | 'electronica'>('robot')
   const [placa, setPlaca] = useState<'todas' | PlacaGaleria>('todas')
+  const [grupo, setGrupo] = useState('todas')
+  const [nivel, setNivel] = useState<'todos' | keyof typeof NIVEL>('todos')
   const [busqueda, setBusqueda] = useState('')
   const [elegido, setElegido] = useState<string | null>(null)
   // En el celular la ficha tapa la lista; en pantallas anchas van lado a lado.
@@ -458,7 +460,8 @@ function Galeria({ onAbrir, onMision, onCerrar }: { onAbrir: (d: RobotDoc, id: s
   const fichas = useMemo<FichaProyecto[]>(() => PREARMADOS.map(p => {
     const d = p.construir()
     const mcu = d.piezas.find(x => pieza(x.pieza).familia === 'placa')
-    return { p, placa: mcu ? pieza(mcu.pieza).nombre : 'Sin placa', piezas: d.piezas.length, aprende: aprendizajes(d) }
+    const c = mcu ? pieza(mcu.pieza).comportamiento : null
+    return { p, placa: mcu ? pieza(mcu.pieza).nombre : 'Sin placa', filtro: (c?.tipo === 'mcu' ? FILTRO_PLACA[c.placa] : null) ?? null, piezas: d.piezas.length, aprende: aprendizajes(d) }
   }), [])
 
   useEffect(() => {
@@ -469,15 +472,24 @@ function Galeria({ onAbrir, onMision, onCerrar }: { onAbrir: (d: RobotDoc, id: s
 
   const q = busqueda.trim().toLowerCase()
   const deCategoria = fichas.filter(f => (f.p.categoria ?? 'robot') === categoria)
+  // Cada filtro cuenta sobre lo que dejan pasar los otros, para que los números coincidan con la lista.
+  const pasa = (f: FichaProyecto, sin?: 'placa' | 'grupo' | 'nivel') =>
+    (sin === 'placa' || placa === 'todas' || f.filtro === placa)
+    && (sin === 'grupo' || grupo === 'todas' || grupoDe(f.p.id) === grupo)
+    && (sin === 'nivel' || nivel === 'todos' || f.p.dificultad === nivel)
+  const categorias = GRUPOS.map(g => ({ nombre: g, total: deCategoria.filter(f => grupoDe(f.p.id) === g).length, n: deCategoria.filter(f => grupoDe(f.p.id) === g && pasa(f, 'grupo')).length })).filter(g => g.total > 0)
   const lista = deCategoria
-    .filter(f => placa === 'todas' || placaDe(f.p.id) === placa)
+    .filter(f => pasa(f))
     .filter(f => !q || `${f.p.nombre} ${f.p.descripcion} ${f.p.tema ?? ''} ${f.placa}`.toLowerCase().includes(q))
   const grupos = GRUPOS
     .map(g => ({ nombre: g, fichas: lista.filter(f => grupoDe(f.p.id) === g).sort((a, b) => ordenEnGrupo(a.p.id) - ordenEnGrupo(b.p.id)) }))
     .filter(g => g.fichas.length > 0)
   const actual = lista.find(f => f.p.id === elegido) ?? grupos[0]?.fichas[0] ?? null
   const Icono = categoria === 'robot' ? Bot : Lightbulb
-  const cuenta = (id: 'todas' | PlacaGaleria) => deCategoria.filter(f => id === 'todas' || placaDe(f.p.id) === id).length
+  const cuenta = (id: 'todas' | PlacaGaleria) => deCategoria.filter(f => pasa(f, 'placa') && (id === 'todas' || f.filtro === id)).length
+  const hayPlaca = (id: 'todas' | PlacaGaleria) => id === 'todas' || placa === id || cuenta(id) > 0
+  const conFiltros = placa !== 'todas' || grupo !== 'todas' || nivel !== 'todos' || q !== ''
+  const limpiar = () => { setPlaca('todas'); setGrupo('todas'); setNivel('todos'); setBusqueda('') }
 
   const elegir = (id: string) => { setElegido(id); setVerFicha(true) }
 
@@ -489,7 +501,7 @@ function Galeria({ onAbrir, onMision, onCerrar }: { onAbrir: (d: RobotDoc, id: s
           <h2 className="text-base font-semibold text-lab-tinta">Proyectos</h2>
           <div className="flex rounded-md bg-lab-fondo2 p-0.5 text-sm">
             {([['robot', 'Robots', Bot], ['electronica', 'Electrónica', Lightbulb]] as const).map(([id, txt, I]) => (
-              <button key={id} onClick={() => { setCategoria(id); setPlaca('todas'); setElegido(null); setVerFicha(false) }} className={`flex items-center gap-1.5 rounded px-3 py-1 font-medium ${categoria === id ? 'bg-lab-superficie text-lab-tinta shadow-sm' : 'text-lab-suave hover:text-lab-tinta'}`}>
+              <button key={id} onClick={() => { setCategoria(id); setPlaca('todas'); setGrupo('todas'); setNivel('todos'); setElegido(null); setVerFicha(false) }} className={`flex items-center gap-1.5 rounded px-3 py-1 font-medium ${categoria === id ? 'bg-lab-superficie text-lab-tinta shadow-sm' : 'text-lab-suave hover:text-lab-tinta'}`}>
                 <I className="h-4 w-4" /> {txt}
               </button>
             ))}
@@ -505,8 +517,24 @@ function Galeria({ onAbrir, onMision, onCerrar }: { onAbrir: (d: RobotDoc, id: s
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lab-tenue" />
                 <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder={categoria === 'robot' ? 'Buscar: seguidor, sumo, aspiradora…' : 'Buscar: semáforo, LED, sensor…'} className="h-9 w-full rounded-md border border-lab-borde/30 bg-lab-superficie pl-8 pr-3 text-sm text-lab-tinta outline-none placeholder:text-lab-tenue focus:border-lab-acento focus:ring-1 focus:ring-lab-acento" />
               </div>
+              <div className="grid grid-cols-[1.6fr_1fr] gap-2">
+                <label className="min-w-0">
+                  <span className="lab-seccion mb-1 block">Categoría</span>
+                  <select value={grupo} onChange={e => { setGrupo(e.target.value); setElegido(null) }} className="h-9 w-full rounded-md border border-lab-borde/30 bg-lab-superficie px-2 text-sm text-lab-tinta outline-none focus:border-lab-acento focus:ring-1 focus:ring-lab-acento">
+                    <option value="todas">Todas las categorías ({deCategoria.filter(f => pasa(f, 'grupo')).length})</option>
+                    {categorias.map(g => <option key={g.nombre} value={g.nombre} disabled={g.n === 0 && grupo !== g.nombre}>{g.nombre} ({g.n})</option>)}
+                  </select>
+                </label>
+                <label className="min-w-0">
+                  <span className="lab-seccion mb-1 block">Nivel</span>
+                  <select value={nivel} onChange={e => { setNivel(e.target.value as typeof nivel); setElegido(null) }} className="h-9 w-full rounded-md border border-lab-borde/30 bg-lab-superficie px-2 text-sm text-lab-tinta outline-none focus:border-lab-acento focus:ring-1 focus:ring-lab-acento">
+                    <option value="todos">Todos</option>
+                    {(Object.keys(NIVEL) as (keyof typeof NIVEL)[]).map(n => <option key={n} value={n}>{NIVEL[n][0]}</option>)}
+                  </select>
+                </label>
+              </div>
               <div className="flex flex-wrap gap-1.5">
-                {([['todas', 'Todas'], ['arduino', 'Arduino'], ['esp32', 'ESP32'], ['pico', 'Pico'], ['mega', 'Mega']] as const).map(([id, txt]) => cuenta(id) > 0 && (
+                {([['todas', 'Todas las placas'], ['arduino', 'Arduino'], ['esp32', 'ESP32'], ['pico', 'Pico'], ['mega', 'Mega']] as const).map(([id, txt]) => hayPlaca(id) && (
                   <button key={id} onClick={() => setPlaca(id)} aria-pressed={placa === id} className="lab-chip px-2.5 py-1 text-xs font-medium">
                     {txt} <span className="lab-chip-n">{cuenta(id)}</span>
                   </button>
@@ -514,7 +542,12 @@ function Galeria({ onAbrir, onMision, onCerrar }: { onAbrir: (d: RobotDoc, id: s
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {lista.length === 0 && <p className="p-4 text-sm text-lab-suave">No hay proyectos con ese filtro.</p>}
+              {lista.length === 0 && (
+                <div className="p-4 text-sm text-lab-suave">
+                  <p>No hay proyectos con esos filtros.</p>
+                  {conFiltros && <button onClick={limpiar} className="mt-2 font-medium text-lab-acento hover:underline">Quitar los filtros</button>}
+                </div>
+              )}
               {grupos.map(g => (
                 <section key={g.nombre}>
                   <h3 className="lab-seccion sticky top-0 z-[1] border-b border-lab-borde/15 bg-lab-fondo px-4 py-1.5">{g.nombre} <span className="font-normal text-lab-tenue">· {g.fichas.length}</span></h3>
