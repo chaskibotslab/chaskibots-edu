@@ -543,185 +543,103 @@ export default function RobotSimulator({ commands = [], onStateChange }: RobotSi
     }
   }
 
+  const btnFlecha = 'grid h-9 place-items-center rounded-md border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 active:bg-slate-200'
+  const tituloPanel = 'mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400'
+  const pct = (v: number) => `${Math.min(100, (Math.abs(v) / 255) * 100)}%`
+
   return (
-    <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-purple-100 to-pink-100 border-b border-gray-200 p-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Activity className="w-5 h-5 text-purple-700" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">Simulador de Robot</h3>
-              <p className="text-xs text-gray-600">Vista en tiempo real</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={runDemo}
-              disabled={isRunning}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                isRunning 
-                  ? 'bg-yellow-100 text-yellow-700' 
-                  : 'bg-green-100 text-green-700 hover:bg-green-200'
-              }`}
-            >
-              {isRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              {isRunning ? 'Ejecutando...' : 'Demo'}
-            </button>
-            <button
-              onClick={resetRobot}
-              className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-xs font-medium transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset
-            </button>
-          </div>
-        </div>
+    <div className="flex h-full flex-col overflow-hidden bg-white text-slate-900">
+      {/* Barra de ejecución */}
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 px-2.5 py-1.5">
+        <button onClick={runDemo} disabled={isRunning}
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${isRunning ? 'bg-amber-500 text-white' : 'bg-green-600 text-white hover:bg-green-700'}`}>
+          {isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+          {isRunning ? 'Ejecutando…' : 'Demostración'}
+        </button>
+        <button onClick={resetRobot} className="flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50">
+          <RotateCcw className="h-3.5 w-3.5" /> Reiniciar
+        </button>
+        <span className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-slate-600">
+          <span className={`h-2 w-2 rounded-full ${isRunning ? 'animate-pulse bg-green-500' : 'bg-slate-300'}`} />
+          {isRunning ? 'En ejecución' : 'Detenido'}
+        </span>
+        <span className="ml-auto text-[11px] text-slate-500">Plano de práctica: usa el control manual. Los retos están en «Vista 3D».</span>
       </div>
 
-      <div className="flex">
-        {/* Canvas */}
-        <div className="flex-1 p-4">
-          <canvas
-            ref={canvasRef}
-            width={400}
-            height={400}
-            className="rounded-lg border border-gray-200 w-full"
-            style={{ maxWidth: '400px' }}
-          />
+      <div className="flex min-h-0 flex-1">
+        {/* Plano */}
+        <div className="grid min-w-0 flex-1 place-items-center overflow-auto bg-slate-100 p-3">
+          <canvas ref={canvasRef} width={400} height={400} className="w-full rounded-lg border border-slate-300" style={{ maxWidth: '460px' }} />
         </div>
 
-        {/* Panel de control */}
-        <div className="w-48 bg-white border-l border-gray-200 p-3 space-y-4">
-          {/* Controles de dirección */}
+        {/* Telemetría y control manual */}
+        <div className="w-[188px] flex-shrink-0 space-y-3 overflow-y-auto border-l border-slate-200 bg-white p-2.5">
           <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium">Control Manual</p>
+            <p className={tituloPanel}>Control manual</p>
             <div className="grid grid-cols-3 gap-1">
-              <div></div>
-              <button
-                onMouseDown={() => handleManualControl('up')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowUp className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <div></div>
-              <button
-                onMouseDown={() => handleManualControl('left')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <button
-                onClick={() => handleManualControl('stop')}
-                className="p-2 bg-red-100 hover:bg-red-200 rounded-lg transition-colors"
-              >
-                <Square className="w-4 h-4 text-red-700 mx-auto" />
-              </button>
-              <button
-                onMouseDown={() => handleManualControl('right')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowRight className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <div></div>
-              <button
-                onMouseDown={() => handleManualControl('down')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowDown className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <div></div>
+              <div />
+              <button onMouseDown={() => handleManualControl('up')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Avanzar" className={btnFlecha}><ArrowUp className="h-4 w-4" /></button>
+              <div />
+              <button onMouseDown={() => handleManualControl('left')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Girar a la izquierda" className={btnFlecha}><ArrowLeft className="h-4 w-4" /></button>
+              <button onClick={() => handleManualControl('stop')} aria-label="Detener" className="grid h-9 place-items-center rounded-md border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"><Square className="h-3.5 w-3.5 fill-current" /></button>
+              <button onMouseDown={() => handleManualControl('right')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Girar a la derecha" className={btnFlecha}><ArrowRight className="h-4 w-4" /></button>
+              <div />
+              <button onMouseDown={() => handleManualControl('down')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Retroceder" className={btnFlecha}><ArrowDown className="h-4 w-4" /></button>
+              <div />
             </div>
           </div>
 
-          {/* LEDs */}
           <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium flex items-center gap-1">
-              <Lightbulb className="w-3 h-3" /> LEDs
-            </p>
-            <div className="flex gap-2">
-              {[13, 12, 11, 10].map(pin => (
-                <button
-                  key={pin}
-                  onClick={() => toggleLed(pin)}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    robotState.leds[pin]
-                      ? pin === 13 ? 'bg-red-500 border-red-400 shadow-lg shadow-red-500/50'
-                        : pin === 12 ? 'bg-green-500 border-green-400 shadow-lg shadow-green-500/50'
-                        : pin === 11 ? 'bg-blue-500 border-blue-400 shadow-lg shadow-blue-500/50'
-                        : 'bg-yellow-500 border-yellow-400 shadow-lg shadow-yellow-500/50'
-                      : 'bg-gray-100 border-dark-500'
-                  }`}
-                >
-                  <span className="text-[8px] text-gray-900 font-bold">{pin}</span>
-                </button>
+            <p className={tituloPanel}>Motores (PWM 0–255)</p>
+            <div className="space-y-1.5">
+              {([['Izq', robotState.leftMotor], ['Der', robotState.rightMotor]] as const).map(([nombre, v]) => (
+                <div key={nombre} className="flex items-center gap-2 text-[11px]">
+                  <span className="w-6 font-medium text-slate-500">{nombre}</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-sm bg-slate-100"><div className={`h-full rounded-sm transition-all ${v < 0 ? 'bg-amber-500' : 'bg-blue-600'}`} style={{ width: pct(v) }} /></div>
+                  <span className="w-8 text-right font-mono tabular-nums text-slate-700">{Math.round(v)}</span>
+                </div>
               ))}
             </div>
           </div>
 
-          {/* Servo */}
           <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium">Servo: {robotState.servoAngle}°</p>
+            <p className={tituloPanel}>Sensores</p>
+            <dl className="space-y-1 text-[11px]">
+              <div className="flex items-center justify-between rounded-md border border-slate-200 px-2 py-1">
+                <dt className="text-slate-600">Ultrasónico</dt>
+                <dd className="font-mono font-semibold tabular-nums text-slate-900">{Math.round(robotState.ultrasonicDistance)} cm</dd>
+              </div>
+              <div className="flex items-center justify-between rounded-md border border-slate-200 px-2 py-1">
+                <dt className="text-slate-600">Infrarrojo</dt>
+                <dd className={`font-semibold ${robotState.irSensor ? 'text-red-600' : 'text-green-700'}`}>{robotState.irSensor ? 'Obstáculo' : 'Libre'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div>
+            <p className={tituloPanel}>LEDs (pin)</p>
+            <div className="flex gap-1.5">
+              {[13, 12, 11, 10].map(pin => {
+                const color = pin === 13 ? '#ef4444' : pin === 12 ? '#22c55e' : pin === 11 ? '#3b82f6' : '#eab308'
+                const encendido = robotState.leds[pin]
+                return (
+                  <button key={pin} onClick={() => toggleLed(pin)} aria-pressed={!!encendido} aria-label={`LED del pin ${pin}`}
+                    className="grid h-8 w-8 place-items-center rounded-md border font-mono text-[10px] font-bold transition-all"
+                    style={encendido ? { background: color, borderColor: color, color: '#fff', boxShadow: `0 0 10px ${color}99` } : { background: '#f8fafc', borderColor: '#cbd5e1', color: '#64748b' }}>
+                    {pin}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className={`${tituloPanel} flex items-center`}>Servo <span className="ml-auto font-mono text-[11px] normal-case tracking-normal text-slate-700">{robotState.servoAngle}°</span></p>
             <input
-              type="range"
-              min="0"
-              max="180"
-              value={robotState.servoAngle}
+              type="range" min="0" max="180" value={robotState.servoAngle} aria-label="Ángulo del servo"
               onChange={(e) => executeCommand({ type: 'servo', params: { angle: parseInt(e.target.value) } })}
-              className="w-full h-2 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-orange-500"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-slate-900"
             />
-          </div>
-
-          {/* Sensores */}
-          <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium flex items-center gap-1">
-              <Eye className="w-3 h-3" /> Sensores
-            </p>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
-                <span className="text-gray-600">Ultrasónico</span>
-                <span className="text-purple-700 font-mono">{Math.round(robotState.ultrasonicDistance)} cm</span>
-              </div>
-              <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
-                <span className="text-gray-600">IR</span>
-                <span className={robotState.irSensor ? 'text-red-700' : 'text-green-700'}>
-                  {robotState.irSensor ? 'Obstáculo' : 'Libre'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Motores */}
-          <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium flex items-center gap-1">
-              <Gauge className="w-3 h-3" /> Motores
-            </p>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 w-6">Izq</span>
-                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-brand-purple transition-all"
-                    style={{ width: `${(robotState.leftMotor / 255) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 w-6">Der</span>
-                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-brand-purple transition-all"
-                    style={{ width: `${(robotState.rightMotor / 255) * 100}%` }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
