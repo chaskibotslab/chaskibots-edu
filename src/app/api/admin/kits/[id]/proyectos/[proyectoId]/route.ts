@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 // Edita el texto y el codigo de un proyecto de kit (principal, adicional o
 // practica): titulo, descripcion, objetivos y el codigo Arduino. El
 // esquema (diagrama/imagen) se edita aparte en el sub-recurso /esquema.
-export async function PATCH(request: NextRequest, { params }: { params: { id: string; proyectoId: string } }) {
+export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
+  const params = await ctx.params
   const auth = await requireAdmin(request)
   if (!auth.ok) return auth.response
 

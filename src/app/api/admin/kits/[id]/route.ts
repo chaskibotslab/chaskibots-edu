@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 
 // Ficha completa de un kit: datos generales + placa + materiales + cada
 // proyecto (principal y adicionales) con sus conexiones, esquema y codigo.
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params
   const auth = await requireAdmin(request)
   if (!auth.ok) return auth.response
 

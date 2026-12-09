@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 
 // Ficha completa de UN kit de Academia, para /academia/[schoolId]/[kitId].
 // Requiere sesion valida y que el curso sea de la persona (ver academiaAccess).
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params
   const session = await cuentaVigente(await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value))
   if (!session) {
     return NextResponse.json({ success: false, error: 'No autenticado' }, { status: 401 })

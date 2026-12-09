@@ -17,7 +17,8 @@ async function ensureBucket() {
 // Reemplaza el esquema de un proyecto por una imagen o PDF subido a mano
 // desde el admin, en vez del diagrama SVG generado. Borra el esquema
 // anterior (sea SVG generado o una imagen previa) e inserta uno nuevo.
-export async function POST(request: NextRequest, { params }: { params: { id: string; proyectoId: string } }) {
+export async function POST(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
+  const params = await ctx.params
   const auth = await requireAdmin(request)
   if (!auth.ok) return auth.response
 
@@ -79,7 +80,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 // Borra el esquema actual del proyecto (vuelve a quedar sin esquema -- si
 // es una practica/adicional sin armado propio, el modal del estudiante
 // usara el esquema del proyecto principal como respaldo).
-export async function DELETE(request: NextRequest, { params }: { params: { id: string; proyectoId: string } }) {
+export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
+  const params = await ctx.params
   const auth = await requireAdmin(request)
   if (!auth.ok) return auth.response
 

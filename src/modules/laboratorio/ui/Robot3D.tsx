@@ -41,12 +41,12 @@ const hayPin = (e: { intersections: { object: THREE.Object3D }[] }) => e.interse
 export interface MarcadorMontaje { clave: string; instancia: string; montaje: PuntoMontaje }
 
 interface Refs {
-  servos: Map<string, RefObject<THREE.Group>>
-  ruedas: Map<string, { ref: RefObject<THREE.Group>; signo: number }>
-  ledsIr: Map<string, RefObject<THREE.MeshStandardMaterial>>
-  ledsObs: Map<string, RefObject<THREE.MeshStandardMaterial>>
-  led13: RefObject<THREE.MeshStandardMaterial>
-  armas: Map<string, RefObject<THREE.Group>>
+  servos: Map<string, RefObject<THREE.Group | null>>
+  ruedas: Map<string, { ref: RefObject<THREE.Group | null>; signo: number }>
+  ledsIr: Map<string, RefObject<THREE.MeshStandardMaterial | null>>
+  ledsObs: Map<string, RefObject<THREE.MeshStandardMaterial | null>>
+  led13: RefObject<THREE.MeshStandardMaterial | null>
+  armas: Map<string, RefObject<THREE.Group | null>>
   /** Patas del perro robot (abducción, muslo, rodilla), en el orden de sus caderas. */
   perro: PataPerro[]
 }
@@ -642,7 +642,7 @@ function PinesCableado({ doc, cableado }: { doc: RobotDoc; cableado: Cableado3D 
 }
 
 /** Proyecta los marcadores a la pantalla cada cuadro (para soltar piezas arrastradas). */
-function ProyectarMarcadores({ doc, marcadores, destino, raizRef }: { doc: RobotDoc; marcadores: MarcadorMontaje[]; destino: MutableRefObject<Map<string, { x: number; y: number }>>; raizRef: RefObject<THREE.Group> }) {
+function ProyectarMarcadores({ doc, marcadores, destino, raizRef }: { doc: RobotDoc; marcadores: MarcadorMontaje[]; destino: MutableRefObject<Map<string, { x: number; y: number }>>; raizRef: RefObject<THREE.Group | null> }) {
   const { camera, size } = useThree()
   const ps = useMemo(() => poses(doc), [doc])
   const v = useMemo(() => new THREE.Vector3(), [])

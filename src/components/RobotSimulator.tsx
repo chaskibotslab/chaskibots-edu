@@ -37,7 +37,7 @@ interface RobotSimulatorProps {
 export default function RobotSimulator({ commands = [], onStateChange }: RobotSimulatorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const logoRef = useRef<HTMLImageElement | null>(null)
-  const animationRef = useRef<number>()
+  const animationRef = useRef<number | undefined>(undefined)
   const [isRunning, setIsRunning] = useState(false)
   const [currentCommandIndex, setCurrentCommandIndex] = useState(0)
   const [logoLoaded, setLogoLoaded] = useState(false)

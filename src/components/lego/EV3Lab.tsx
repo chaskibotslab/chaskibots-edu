@@ -34,7 +34,7 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
   const divBloques = useRef<HTMLDivElement>(null)
   const ws = useRef<any>(null)
   const libs = useRef<any>(null)
-  const motorRef = useRef<LegoMotor>()
+  const motorRef = useRef<LegoMotor | undefined>(undefined)
   if (!motorRef.current) motorRef.current = new LegoMotor()
   const motor = motorRef.current
 

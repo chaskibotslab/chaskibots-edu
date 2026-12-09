@@ -8,7 +8,7 @@
 //    VCC, Trig, Echo, GND), no como estén escritas en la tabla.
 //  - Una pieza que no se reconoce se dibuja como un módulo genérico.
 
-type Draw = (ys: number[], name: string) => JSX.Element
+type Draw = (ys: number[], name: string) => React.JSX.Element
 
 export interface WiringPart {
   /** Orden real de las patas: la primera expresión que coincide con el nombre de la pata da su posición. */
