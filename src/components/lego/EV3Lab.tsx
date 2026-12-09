@@ -6,7 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, Hammer, ChevronRight, Usb, LayoutGrid, Type } from 'lucide-react'
+import { Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, Hammer, ChevronRight, Usb, LayoutGrid, Type, Folder, Palette, Ruler, Compass, Timer } from 'lucide-react'
+import { IconoEmoji } from '@/components/IconoEmoji'
 import EditorIconos from './iconos/EditorIconos'
 import type { Icono } from './iconos/nucleo'
 import { cambiarProyecto, listarProyectos } from './iconos/proyectos'
@@ -275,21 +276,21 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
     <div className={`flex flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-slate-900 ${expanded ? 'fixed inset-0 z-[200] rounded-none' : 'relative h-full min-h-[560px]'}`}>
       {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 bg-[#E8A33D] px-3 py-2 text-white">
-        {!enBarra && <span className="text-sm font-extrabold tracking-tight">🤖 LEGO EV3</span>}
+        {!enBarra && <span className="text-sm font-extrabold tracking-tight">LEGO EV3</span>}
         <select value={misionIdx} onChange={e => elegirMision(Number(e.target.value))} title="Elige una clase"
           className="max-w-[60vw] rounded-md border border-white/40 bg-white/15 px-2.5 py-1.5 text-sm font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
           {CURSOS.map(c => (
-            <optgroup key={c.id} label={`${c.emoji} ${c.nombre}`} className="text-slate-900">
+            <optgroup key={c.id} label={c.nombre} className="text-slate-900">
               {MISIONES_EV3.map((m, i) => m.curso === c.id && (
-                <option key={m.id} value={i} className="text-slate-900">{logros.includes(m.id) ? '✅' : m.emoji} {m.titulo}</option>
+                <option key={m.id} value={i} className="text-slate-900">{logros.includes(m.id) ? '✓ ' : ''}{m.titulo}</option>
               ))}
             </optgroup>
           ))}
         </select>
         {nombreProyecto
-          ? <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-red-800" title="Estás editando este proyecto: se guarda solo">📁 {nombreProyecto}</span>
+          ? <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-red-800" title="Estás editando este proyecto: se guarda solo"><Folder className="mr-1 inline h-3 w-3" />{nombreProyecto}</span>
           : <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>}
-        <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso">🏆 {hechasCurso}/{totalCurso}</span>
+        <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso"><Trophy className="mr-1 inline h-3 w-3" />{hechasCurso}/{totalCurso}</span>
         <div className="ml-auto flex items-center gap-1.5">
           <button onClick={conectarEV3} disabled={conectando} title={estadoEV3.conectado ? 'Desconectar el EV3' : 'Conecta un ladrillo EV3 real con el cable USB'}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition ${estadoEV3.conectado ? 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300' : 'bg-white/90 text-amber-800 hover:bg-white'} disabled:opacity-70`}>
@@ -304,7 +305,7 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
               let codigo = ''
               try { codigo = compilar() } catch { /* sin bloques */ }
               return {
-                output: `LEGO EV3 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${robot.nombre}. ${logrado || logros.includes(mision.id) ? '✅ Lograda' : '⏳ En progreso'}.${estadoEV3.conectado ? ' Probado con un EV3 real.' : ''}`,
+                output: `LEGO EV3 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${robot.nombre}. ${logrado || logros.includes(mision.id) ? 'Lograda' : 'En progreso'}.${estadoEV3.conectado ? ' Probado con un EV3 real.' : ''}`,
                 code: codigo || '(sin bloques)',
                 files: { ev3: { mision: mision.id, curso: mision.curso, logrado: logrado || logros.includes(mision.id), robot: robot.id, logros } },
               }
@@ -365,10 +366,10 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
                 <span className="flex items-center gap-1 rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">〰️
                   {hud.lineas.map((c, i) => <span key={i} title={`Sensor ${i + 1}: ${c}`} className={`grid h-4 w-4 place-items-center rounded-full border border-slate-400 text-[9px] ${c === 'negro' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600'}`}>{i + 1}</span>)}
                 </span>
-              ) : hud.lineas.length === 1 ? <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">🎨 {hud.color}</span> : null}
-              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📏 {hud.distancia} cm</span>
-              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">🧭 {hud.angulo}°</span>
-              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">⏱️ {hud.tiempo.toFixed(1)} s</span>
+              ) : hud.lineas.length === 1 ? <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Palette className="mr-1 inline h-3 w-3 text-slate-500" />{hud.color}</span> : null}
+              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Ruler className="mr-1 inline h-3 w-3 text-slate-500" />{hud.distancia} cm</span>
+              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Compass className="mr-1 inline h-3 w-3 text-slate-500" />{hud.angulo}°</span>
+              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Timer className="mr-1 inline h-3 w-3 text-slate-500" />{hud.tiempo.toFixed(1)} s</span>
             </div>
             {hud.mensaje && <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-xl border-2 border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-900 shadow">{hud.mensaje}</div>}
             {logrado && (
@@ -394,7 +395,7 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
           {/* Guía de la actividad */}
           <div className="rounded-xl border border-slate-300 bg-white">
             <button onClick={() => setGuiaAbierta(a => !a)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-              <span className="text-lg">{mision.emoji}</span>
+              <IconoEmoji emoji={mision.emoji} className="h-5 w-5 shrink-0 text-slate-600" />
               <span className="flex-1">
                 <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">{curso?.nombre}</span>
                 <span className="block text-sm font-bold text-slate-900">{mision.titulo}</span>
@@ -421,7 +422,7 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Robot</span>
               <select value={robotId} onChange={e => setRobotId(e.target.value)} title="Elige el robot que quieres simular"
                 className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-slate-700">
-                {ROBOTS_SIMULABLES.map(r => <option key={r.id} value={r.id}>{r.emoji} {r.nombre}</option>)}
+                {ROBOTS_SIMULABLES.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}
               </select>
               {onArmar && <button onClick={() => onArmar(robot.id)} title="Ver cómo se arma este robot, pieza por pieza" className="flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200"><Hammer className="h-3.5 w-3.5" /> Armarlo</button>}
             </div>

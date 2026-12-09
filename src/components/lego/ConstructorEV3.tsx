@@ -70,7 +70,7 @@ export default function ConstructorEV3() {
             sigla="EV3A"
             botonClassName="flex items-center gap-1.5 rounded-md bg-white/90 px-2.5 py-1 text-xs font-bold text-green-700 hover:bg-white disabled:opacity-80"
             obtenerEntrega={() => ({
-              output: `LEGO EV3 — armado de «${MODELO_EV3.nombre}»: ${Math.min(paso, pasos.length)}/${pasos.length} piezas. ${listo ? '✅ ¡Robot terminado!' : '⏳ En progreso'}`,
+              output: `LEGO EV3 — armado de «${MODELO_EV3.nombre}»: ${Math.min(paso, pasos.length)}/${pasos.length} piezas. ${listo ? '¡Robot terminado!' : 'En progreso'}`,
               files: { ev3Armado: { pasos: Math.min(paso, pasos.length), total: pasos.length, terminado: listo } },
             })}
           />
@@ -106,7 +106,7 @@ export default function ConstructorEV3() {
                 <p className="mt-1 text-sm text-slate-700">{actual.instruccion}</p>
               </div>
               <div className="rounded-xl border border-dashed border-[#c0392b]/40 bg-[#c0392b]/5 p-3 text-center text-xs text-slate-600">
-                👻 La pieza en transparente te muestra <b>dónde va</b>.<br />Haz clic en ella (o en «Colocar pieza») para armarla.
+                La pieza en transparente te muestra <b>dónde va</b>.<br />Haz clic en ella (o en «Colocar pieza») para armarla.
               </div>
               <button onClick={colocar} className="flex items-center justify-center gap-2 rounded-xl bg-[#c0392b] px-4 py-3 text-sm font-extrabold text-white shadow hover:bg-[#a5312a]">
                 <Check className="h-5 w-5" /> Colocar pieza

@@ -46,7 +46,7 @@ export default function Placa({ estado, agitando, onBoton, onLogo, onPin }: {
         </g>
         {/* Micrófono y parlante */}
         <circle cx="222" cy="33" r="3" fill={estado.tono ? '#f87171' : '#4b5563'} />
-        <text x="232" y="37" fontSize="9" fill="#9ca3af" fontFamily="monospace">{estado.tono ? '♪' : 'mic'}</text>
+        <text x="232" y="37" fontSize="9" fill="#9ca3af" fontFamily="monospace">{estado.tono ? 'son' : 'mic'}</text>
 
         {/* Pantalla de 25 LED */}
         <rect x="100" y="62" width="142" height="142" rx="8" fill="#0b0f19" />

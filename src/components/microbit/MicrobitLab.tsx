@@ -6,6 +6,7 @@
  * El mismo programa se puede ver en MicroPython, como iría en una placa real.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { IconoEmoji } from '@/components/IconoEmoji'
 import { Play, Square, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight, Volume2, VolumeX, Copy, Check, Hand, Usb, Download, X } from 'lucide-react'
 import { useExpand } from '@/hooks/useExpand'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
@@ -193,19 +194,19 @@ export default function MicrobitLab() {
     <div className={`flex flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-slate-900 ${expanded ? 'fixed inset-0 z-[200] rounded-none' : 'relative isolate h-full min-h-[560px]'}`}>
       {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 bg-teal-600 px-3 py-1.5 text-white">
-        <span className="text-sm font-extrabold tracking-tight">🔲 micro:bit</span>
+        <span className="text-sm font-extrabold tracking-tight">micro:bit</span>
         <select value={misionIdx} onChange={ev => elegirMision(Number(ev.target.value))} title="Elige una clase"
           className="max-w-[60vw] rounded-md border border-white/40 bg-white/15 px-2 py-1 text-xs font-semibold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
           {CURSOS.map(c => (
-            <optgroup key={c.id} label={`${c.emoji} ${c.nombre}`} className="text-slate-900">
+            <optgroup key={c.id} label={c.nombre} className="text-slate-900">
               {MISIONES.map((m, i) => m.curso === c.id && (
-                <option key={m.id} value={i} className="text-slate-900">{logros.includes(m.id) ? '✅' : m.emoji} {m.titulo}</option>
+                <option key={m.id} value={i} className="text-slate-900">{logros.includes(m.id) ? '✓ ' : ''}{m.titulo}</option>
               ))}
             </optgroup>
           ))}
         </select>
         <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>
-        {totalCurso > 0 && <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso">🏆 {hechasCurso}/{totalCurso}</span>}
+        {totalCurso > 0 && <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso"><Trophy className="mr-1 inline h-3 w-3" />{hechasCurso}/{totalCurso}</span>}
         <div className="ml-auto flex items-center gap-1.5">
           <EnviarTarea
             simulador="micro:bit"
@@ -214,7 +215,7 @@ export default function MicrobitLab() {
             obtenerEntrega={() => {
               const hecho = logrado || logros.includes(mision.id)
               return {
-                output: `micro:bit — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}). ${mision.id === 'libre' ? 'Proyecto libre' : hecho ? '✅ Lograda' : '⏳ En progreso'}.`,
+                output: `micro:bit — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}). ${mision.id === 'libre' ? 'Proyecto libre' : hecho ? 'Lograda' : 'En progreso'}.`,
                 code: codigoPython() || '(sin bloques)',
                 files: { microbit: { mision: mision.id, curso: mision.curso, logrado: hecho, logros, bloques: ws.current && libs.current ? libs.current.Blockly.serialization.workspaces.save(ws.current) : null } },
               }
@@ -300,7 +301,7 @@ export default function MicrobitLab() {
           {/* Guía */}
           <div className="rounded-xl border border-slate-300 bg-white">
             <button onClick={() => setGuiaAbierta(a => !a)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-              <span className="text-lg">{mision.emoji}</span>
+              <IconoEmoji emoji={mision.emoji} className="h-5 w-5 shrink-0 text-slate-600" />
               <span className="flex-1">
                 <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">{curso?.nombre}</span>
                 <span className="block text-sm font-bold text-slate-900">{mision.titulo}</span>
@@ -323,10 +324,10 @@ export default function MicrobitLab() {
           {/* Sensores */}
           <div className="space-y-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2">
             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Sensores: mueve los deslizadores</p>
-            {deslizador('🌡 Temperatura', s.temperatura, -5, 50, '°', v => { motor.sensores.temperatura = v })}
-            {deslizador('💡 Luz', s.luz, 0, 255, '', v => { motor.sensores.luz = v })}
-            {deslizador('🎤 Sonido', s.sonido, 0, 255, '', v => motor.fijarSonido(v))}
-            {deslizador('🧭 Brújula', s.brujula, 0, 359, '°', v => { motor.sensores.brujula = v })}
+            {deslizador('Temperatura', s.temperatura, -5, 50, '°', v => { motor.sensores.temperatura = v })}
+            {deslizador('Luz', s.luz, 0, 255, '', v => { motor.sensores.luz = v })}
+            {deslizador('Sonido', s.sonido, 0, 255, '', v => motor.fijarSonido(v))}
+            {deslizador('Brújula', s.brujula, 0, 359, '°', v => { motor.sensores.brujula = v })}
             {deslizador('↔ Inclinar X', s.ax, -1023, 1023, '', v => motor.inclinar(v, motor.sensores.ay))}
             {deslizador('↕ Inclinar Y', s.ay, -1023, 1023, '', v => motor.inclinar(motor.sensores.ax, v))}
             <div className="flex flex-wrap gap-1 pt-0.5">
@@ -362,7 +363,7 @@ export default function MicrobitLab() {
                 <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Tu programa está vacío: agrega bloques dentro de un evento y vuelve a intentar.</p>
               ) : carga.etapa === 'listo' ? (
                 <div className="rounded-lg bg-green-50 px-3 py-3 text-sm text-green-900">
-                  <p className="font-bold">✅ ¡Programa cargado en tu micro:bit {carga.version}!</p>
+                  <p className="font-bold">¡Programa cargado en tu micro:bit {carga.version}!</p>
                   <p className="mt-1">Ya está funcionando en la placa. Si quieres usarla sin la computadora, conéctale el portapilas.</p>
                   <button onClick={() => setCarga(c => ({ ...c, etapa: '' }))} className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-green-800 ring-1 ring-green-300 hover:bg-green-100">Cargar otra vez</button>
                 </div>

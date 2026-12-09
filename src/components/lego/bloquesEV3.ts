@@ -21,23 +21,23 @@ const C_OP = '#59C059'      // verde
 
 export function definirBloquesEV3(Blockly: any) {
   Blockly.defineBlocksWithJsonArray([
-    { type: 'ev3_inicio', message0: '▶ al empezar', nextStatement: null, colour: C_CONTROL, tooltip: 'Tu programa empieza aquí' },
+    { type: 'ev3_inicio', message0: 'al empezar', nextStatement: null, colour: C_CONTROL, tooltip: 'Tu programa empieza aquí' },
 
-    { type: 'ev3_avanzar', message0: '⬆️ avanzar potencia %1 por %2 %3',
+    { type: 'ev3_avanzar', message0: '↑ avanzar potencia %1 por %2 %3',
       args0: [
         { type: 'input_value', name: 'POT', check: 'Number' },
         { type: 'input_value', name: 'VAL', check: 'Number' },
         { type: 'field_dropdown', name: 'MODO', options: MODOS },
       ], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_MOTOR },
 
-    { type: 'ev3_retroceder', message0: '⬇️ retroceder potencia %1 por %2 %3',
+    { type: 'ev3_retroceder', message0: '↓ retroceder potencia %1 por %2 %3',
       args0: [
         { type: 'input_value', name: 'POT', check: 'Number' },
         { type: 'input_value', name: 'VAL', check: 'Number' },
         { type: 'field_dropdown', name: 'MODO', options: MODOS },
       ], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_MOTOR },
 
-    { type: 'ev3_tanque', message0: '🚜 motores izq %1 der %2 por %3 %4',
+    { type: 'ev3_tanque', message0: 'motores izq %1 der %2 por %3 %4',
       args0: [
         { type: 'input_value', name: 'POTI', check: 'Number' },
         { type: 'input_value', name: 'POTD', check: 'Number' },
@@ -51,47 +51,47 @@ export function definirBloquesEV3(Blockly: any) {
         { type: 'input_value', name: 'NUM', check: 'Number' },
       ], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_MOTOR },
 
-    { type: 'ev3_encender', message0: '🟢 encender motores izq %1 der %2',
+    { type: 'ev3_encender', message0: 'encender motores izq %1 der %2',
       args0: [{ type: 'input_value', name: 'POTI', check: 'Number' }, { type: 'input_value', name: 'POTD', check: 'Number' }],
       previousStatement: null, nextStatement: null, inputsInline: true, colour: C_MOTOR,
       tooltip: 'Enciende los motores y sigue con el siguiente bloque sin esperar. Ideal dentro de «por siempre».' },
 
-    { type: 'ev3_parar', message0: '✋ detener motores', previousStatement: null, nextStatement: null, colour: C_MOTOR },
+    { type: 'ev3_parar', message0: 'detener motores', previousStatement: null, nextStatement: null, colour: C_MOTOR },
 
-    { type: 'ev3_esperar', message0: '⏱️ esperar %1 segundos',
+    { type: 'ev3_esperar', message0: 'esperar %1 segundos',
       args0: [{ type: 'input_value', name: 'NUM', check: 'Number' }], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_CONTROL },
 
-    { type: 'ev3_por_siempre', message0: '🔁 por siempre %1 %2',
+    { type: 'ev3_por_siempre', message0: 'por siempre %1 %2',
       args0: [{ type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], previousStatement: null, nextStatement: null, colour: C_CONTROL },
 
-    { type: 'ev3_repetir', message0: '🔁 repetir %1 veces %2 %3',
+    { type: 'ev3_repetir', message0: 'repetir %1 veces %2 %3',
       args0: [{ type: 'input_value', name: 'NUM', check: 'Number' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }],
       previousStatement: null, nextStatement: null, inputsInline: true, colour: C_CONTROL },
 
-    { type: 'ev3_repetir_hasta', message0: '🔁 repetir hasta que %1 %2 %3',
+    { type: 'ev3_repetir_hasta', message0: 'repetir hasta que %1 %2 %3',
       args0: [{ type: 'input_value', name: 'COND', check: 'Boolean' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }],
       previousStatement: null, nextStatement: null, inputsInline: true, colour: C_CONTROL },
 
-    { type: 'ev3_esperar_hasta', message0: '⏳ esperar hasta %1',
+    { type: 'ev3_esperar_hasta', message0: 'esperar hasta %1',
       args0: [{ type: 'input_value', name: 'COND', check: 'Boolean' }], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_CONTROL },
 
     // Sensores (valores)
-    { type: 'ev3_es_color', message0: '🎨 ¿el color es %1 ?', args0: [{ type: 'field_dropdown', name: 'C', options: COLORES_EV3 }], output: 'Boolean', colour: C_SENSOR },
-    { type: 'ev3_color', message0: '🎨 color que veo', output: 'String', colour: C_SENSOR },
-    { type: 'ev3_linea_es', message0: '〰️ ¿sensor de línea %1 ve %2 ?',
+    { type: 'ev3_es_color', message0: '¿el color es %1 ?', args0: [{ type: 'field_dropdown', name: 'C', options: COLORES_EV3 }], output: 'Boolean', colour: C_SENSOR },
+    { type: 'ev3_color', message0: 'color que veo', output: 'String', colour: C_SENSOR },
+    { type: 'ev3_linea_es', message0: '¿sensor de línea %1 ve %2 ?',
       args0: [{ type: 'field_dropdown', name: 'N', options: SENSORES }, { type: 'field_dropdown', name: 'C', options: COLORES_EV3 }],
       output: 'Boolean', colour: C_SENSOR, tooltip: 'Los sensores de línea se cuentan de izquierda a derecha: el 1 es el de más a la izquierda.' },
-    { type: 'ev3_luz', message0: '💡 luz reflejada del sensor %1', args0: [{ type: 'field_dropdown', name: 'N', options: SENSORES }],
+    { type: 'ev3_luz', message0: 'luz reflejada del sensor %1', args0: [{ type: 'field_dropdown', name: 'N', options: SENSORES }],
       output: 'Number', colour: C_SENSOR, tooltip: 'De 0 (negro) a 100 (blanco). En el borde de la línea da valores intermedios.' },
-    { type: 'ev3_tiempo', message0: '⏱️ segundos desde el inicio', output: 'Number', colour: C_SENSOR },
-    { type: 'ev3_distancia', message0: '📏 distancia (cm)', output: 'Number', colour: C_SENSOR },
-    { type: 'ev3_cerca', message0: '📏 ¿obstáculo a menos de %1 cm?', args0: [{ type: 'input_value', name: 'NUM', check: 'Number' }], output: 'Boolean', inputsInline: true, colour: C_SENSOR },
-    { type: 'ev3_tactil', message0: '👆 ¿botón tocado?', output: 'Boolean', colour: C_SENSOR },
-    { type: 'ev3_angulo', message0: '🧭 ángulo (°)', output: 'Number', colour: C_SENSOR },
-    { type: 'ev3_en_meta', message0: '🏁 ¿llegué a la meta?', output: 'Boolean', colour: C_SENSOR },
+    { type: 'ev3_tiempo', message0: 'segundos desde el inicio', output: 'Number', colour: C_SENSOR },
+    { type: 'ev3_distancia', message0: 'distancia (cm)', output: 'Number', colour: C_SENSOR },
+    { type: 'ev3_cerca', message0: '¿obstáculo a menos de %1 cm?', args0: [{ type: 'input_value', name: 'NUM', check: 'Number' }], output: 'Boolean', inputsInline: true, colour: C_SENSOR },
+    { type: 'ev3_tactil', message0: '¿botón tocado?', output: 'Boolean', colour: C_SENSOR },
+    { type: 'ev3_angulo', message0: 'ángulo (°)', output: 'Number', colour: C_SENSOR },
+    { type: 'ev3_en_meta', message0: '¿llegué a la meta?', output: 'Boolean', colour: C_SENSOR },
 
     // Pantalla
-    { type: 'ev3_decir', message0: '💬 mostrar %1 por %2 s', args0: [{ type: 'input_value', name: 'TXT', check: 'String' }, { type: 'input_value', name: 'NUM', check: 'Number' }], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_PANTALLA },
+    { type: 'ev3_decir', message0: 'mostrar %1 por %2 s', args0: [{ type: 'input_value', name: 'TXT', check: 'String' }, { type: 'input_value', name: 'NUM', check: 'Number' }], previousStatement: null, nextStatement: null, inputsInline: true, colour: C_PANTALLA },
   ])
 }
 

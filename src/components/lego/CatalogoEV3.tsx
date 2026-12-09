@@ -12,6 +12,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { RotateCw, FlipVertical2, ArrowUp, ArrowDown, Trash2, Maximize2, Minimize2, Loader2, Hand, MousePointer2, Trophy, Wand2, ChevronLeft, RotateCcw, Play } from 'lucide-react'
+import { IconoEmoji } from '@/components/IconoEmoji'
 import { useExpand } from '@/hooks/useExpand'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { cargarLDraw, mostrarHasta, piezasPorPaso } from './ldraw'
@@ -382,8 +383,8 @@ export default function CatalogoEV3({ inicial, onProgramar, kit }: { inicial?: s
         <span className="text-sm font-extrabold tracking-tight">{kit?.titulo || 'Catálogo EV3'}</span>
         <select value={guiaId} onChange={e => setGuiaId(e.target.value)} title="Elige cómo construir"
           className="max-w-[60vw] rounded-md border border-white/40 bg-white/15 px-2 py-1 text-xs font-bold text-white outline-none [&>option]:text-slate-900">
-          <option value="">🧩 Construir libre</option>
-          {guias.map(g => <option key={g.id} value={g.id}>{g.emoji} Guía: {g.nombre}</option>)}
+          <option value="">Construir libre</option>
+          {guias.map(g => <option key={g.id} value={g.id}>Guía: {g.nombre}</option>)}
         </select>
         <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold">
           {guia ? `${hechos}/${guia.pasos.length} pasos` : `${piezas.length} ${piezas.length === 1 ? 'pieza' : 'piezas'}`}
@@ -395,7 +396,7 @@ export default function CatalogoEV3({ inicial, onProgramar, kit }: { inicial?: s
             botonClassName="flex items-center gap-1.5 rounded-md bg-white/90 px-2.5 py-1 text-xs font-bold text-green-700 hover:bg-white disabled:opacity-80"
             obtenerEntrega={() => guia
               ? {
-                  output: `${nombreKit} — guía «${guia.nombre}»: ${hechos}/${guia.pasos.length} pasos. ${guiaLista ? '✅ ¡Terminada!' : '⏳ En progreso'}`,
+                  output: `${nombreKit} — guía «${guia.nombre}»: ${hechos}/${guia.pasos.length} pasos. ${guiaLista ? '¡Terminada!' : 'En progreso'}`,
                   files: { ev3Guia: { guia: guia.id, pasos: hechos, total: guia.pasos.length, terminado: guiaLista } },
                 }
               : {
@@ -424,7 +425,7 @@ export default function CatalogoEV3({ inicial, onProgramar, kit }: { inicial?: s
                     className={`flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold disabled:opacity-50 ${
                       toca ? 'border-green-500 bg-green-50 text-green-800 ring-2 ring-green-400'
                         : `border-slate-200 bg-slate-50 text-slate-700 hover:border-[#2b6fd6] hover:bg-blue-50 ${guia ? 'opacity-60' : ''}`}`}>
-                    <span className="text-base">{it.emoji}</span>
+                    <IconoEmoji emoji={it.emoji} className="h-4 w-4 shrink-0 text-slate-600" />
                     <span className="whitespace-nowrap">{it.nombre}</span>
                     {cargando === it.tipo && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin" />}
                   </button>

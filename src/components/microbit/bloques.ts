@@ -21,7 +21,7 @@ export const NOTAS: [string, string][] = [
   ['Do alto', '523'], ['Re alto', '587'], ['Mi alto', '659'], ['Sol alto', '784'],
 ]
 const LISTA_MELODIAS: [string, string][] = [['escala', 'escala'], ['alegre', 'alegre'], ['triste', 'triste'], ['alarma', 'alarma'], ['victoria', 'victoria']]
-const LISTA_FLECHAS: [string, string][] = [['⬆ arriba', 'norte'], ['⬇ abajo', 'sur'], ['➡ derecha', 'este'], ['⬅ izquierda', 'oeste']]
+const LISTA_FLECHAS: [string, string][] = [['↑ arriba', 'norte'], ['↓ abajo', 'sur'], ['→ derecha', 'este'], ['← izquierda', 'oeste']]
 
 /** Bloques que empiezan un programa: solo lo que cuelga de ellos se ejecuta. */
 export const EVENTOS = ['mb_al_iniciar', 'mb_por_siempre', 'mb_al_boton', 'mb_al_gesto', 'mb_al_pin', 'mb_al_logo', 'mb_al_sonido']
@@ -44,13 +44,13 @@ export function definirBloquesMicrobit(Blockly: any) {
   }
 
   Blockly.defineBlocksWithJsonArray([
-    evento('mb_al_iniciar', '▶ al iniciar', [], 'Se ejecuta una sola vez, al encender la placa.'),
-    evento('mb_por_siempre', '🔁 por siempre', [], 'Se repite sin parar mientras la placa esté encendida.'),
-    evento('mb_al_boton', '🔘 al presionar el botón %1', [lista('B', BOTONES)]),
-    evento('mb_al_gesto', '🤸 al %1', [lista('G', GESTOS)]),
-    evento('mb_al_pin', '👆 al tocar el pin %1', [lista('P', PINES)]),
-    evento('mb_al_logo', '👆 al tocar el logo'),
-    evento('mb_al_sonido', '👏 al oír un sonido fuerte', [], 'El micrófono oye un aplauso o un grito.'),
+    evento('mb_al_iniciar', 'al iniciar', [], 'Se ejecuta una sola vez, al encender la placa.'),
+    evento('mb_por_siempre', 'por siempre', [], 'Se repite sin parar mientras la placa esté encendida.'),
+    evento('mb_al_boton', 'al presionar el botón %1', [lista('B', BOTONES)]),
+    evento('mb_al_gesto', 'al %1', [lista('G', GESTOS)]),
+    evento('mb_al_pin', 'al tocar el pin %1', [lista('P', PINES)]),
+    evento('mb_al_logo', 'al tocar el logo'),
+    evento('mb_al_sonido', 'al oír un sonido fuerte', [], 'El micrófono oye un aplauso o un grito.'),
 
     orden('mb_mostrar_numero', 'mostrar número %1', [n('NUM')], C_BASICO),
     orden('mb_mostrar_texto', 'mostrar texto %1', [{ type: 'input_value', name: 'TXT' }], C_BASICO, 'Una letra se queda quieta; un texto largo pasa de derecha a izquierda.'),
@@ -58,36 +58,36 @@ export function definirBloquesMicrobit(Blockly: any) {
     cuadricula,
     orden('mb_mostrar_flecha', 'mostrar flecha %1', [lista('D', LISTA_FLECHAS)], C_BASICO),
     orden('mb_borrar', 'borrar la pantalla', [], C_BASICO),
-    orden('mb_pausa', '⏱ pausa %1 ms', [n('MS')], C_BASICO, '1000 ms = 1 segundo.'),
+    orden('mb_pausa', 'pausa %1 ms', [n('MS')], C_BASICO, '1000 ms = 1 segundo.'),
 
     orden('mb_punto', 'encender LED x %1 y %2', [n('X'), n('Y')], C_LED, 'x va de 0 (izquierda) a 4 (derecha); y va de 0 (arriba) a 4 (abajo).'),
     orden('mb_apagar', 'apagar LED x %1 y %2', [n('X'), n('Y')], C_LED),
     orden('mb_alternar', 'cambiar LED x %1 y %2', [n('X'), n('Y')], C_LED, 'Si está encendido lo apaga; si está apagado lo enciende.'),
     valor('mb_encendido', '¿LED x %1 y %2 encendido?', [n('X'), n('Y')], 'Boolean', C_LED),
-    orden('mb_barras', '📊 gráfico de barras de %1 hasta %2', [n('V'), n('MAX')], C_LED, 'Llena la pantalla según el valor: con el máximo se encienden los 25 LED.'),
+    orden('mb_barras', 'gráfico de barras de %1 hasta %2', [n('V'), n('MAX')], C_LED, 'Llena la pantalla según el valor: con el máximo se encienden los 25 LED.'),
     orden('mb_brillo', 'fijar brillo %1', [n('V')], C_LED, 'De 0 (apagado) a 255 (máximo).'),
 
     valor('mb_boton', '¿botón %1 presionado?', [lista('B', BOTONES)], 'Boolean', C_ENTRADA),
     valor('mb_logo_tocado', '¿logo tocado?', [], 'Boolean', C_ENTRADA),
     valor('mb_pin_tocado', '¿pin %1 tocado?', [lista('P', PINES)], 'Boolean', C_ENTRADA),
     valor('mb_gesto_es', '¿el gesto es %1 ?', [lista('G', GESTOS.slice(1))], 'Boolean', C_ENTRADA),
-    valor('mb_temperatura', '🌡 temperatura (°C)', [], 'Number', C_ENTRADA),
-    valor('mb_luz', '💡 nivel de luz', [], 'Number', C_ENTRADA, 'De 0 (oscuro) a 255 (mucha luz).'),
-    valor('mb_brujula', '🧭 rumbo de la brújula (°)', [], 'Number', C_ENTRADA, '0 = norte, 90 = este, 180 = sur, 270 = oeste.'),
-    valor('mb_sonido', '🎤 nivel de sonido', [], 'Number', C_ENTRADA, 'De 0 (silencio) a 255 (muy fuerte).'),
-    valor('mb_aceleracion', '📐 aceleración %1', [lista('E', EJES)], 'Number', C_ENTRADA, 'De -1023 a 1023. Con la placa acostada, x e y valen 0.'),
-    valor('mb_tiempo', '⏱ tiempo encendida (ms)', [], 'Number', C_ENTRADA),
+    valor('mb_temperatura', 'temperatura (°C)', [], 'Number', C_ENTRADA),
+    valor('mb_luz', 'nivel de luz', [], 'Number', C_ENTRADA, 'De 0 (oscuro) a 255 (mucha luz).'),
+    valor('mb_brujula', 'rumbo de la brújula (°)', [], 'Number', C_ENTRADA, '0 = norte, 90 = este, 180 = sur, 270 = oeste.'),
+    valor('mb_sonido', 'nivel de sonido', [], 'Number', C_ENTRADA, 'De 0 (silencio) a 255 (muy fuerte).'),
+    valor('mb_aceleracion', 'aceleración %1', [lista('E', EJES)], 'Number', C_ENTRADA, 'De -1023 a 1023. Con la placa acostada, x e y valen 0.'),
+    valor('mb_tiempo', 'tiempo encendida (ms)', [], 'Number', C_ENTRADA),
 
-    orden('mb_tono', '🎵 tocar nota %1 por %2 ms', [lista('N', NOTAS), n('MS')], C_MUSICA),
-    orden('mb_silencio', '🔇 silencio %1 ms', [n('MS')], C_MUSICA),
-    orden('mb_melodia', '🎶 tocar melodía %1', [lista('M', LISTA_MELODIAS)], C_MUSICA),
+    orden('mb_tono', 'tocar nota %1 por %2 ms', [lista('N', NOTAS), n('MS')], C_MUSICA),
+    orden('mb_silencio', 'silencio %1 ms', [n('MS')], C_MUSICA),
+    orden('mb_melodia', 'tocar melodía %1', [lista('M', LISTA_MELODIAS)], C_MUSICA),
 
     orden('mb_escribir_pin', 'poner el pin %1 en %2', [lista('P', PINES), lista('V', [['encendido (1)', '1'], ['apagado (0)', '0']])], C_PINES, 'Enciende o apaga lo que esté conectado a ese pin (por ejemplo, un LED).'),
     valor('mb_leer_pin', 'leer el pin %1', [lista('P', PINES)], 'Number', C_PINES, 'Da 1 si el pin está conectado o tocado, 0 si no.'),
-    orden('mb_escribir', '🖥 escribir en la consola %1', [{ type: 'input_value', name: 'TXT' }], C_PINES, 'Manda un dato a la computadora para verlo en la consola.'),
+    orden('mb_escribir', 'escribir en la consola %1', [{ type: 'input_value', name: 'TXT' }], C_PINES, 'Manda un dato a la computadora para verlo en la consola.'),
 
-    orden('mb_repetir', '🔁 repetir %1 veces %2 %3', [n('NUM'), { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], C_BUCLES),
-    orden('mb_mientras', '🔁 mientras %1 %2 %3', [{ type: 'input_value', name: 'COND', check: 'Boolean' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], C_BUCLES),
+    orden('mb_repetir', 'repetir %1 veces %2 %3', [n('NUM'), { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], C_BUCLES),
+    orden('mb_mientras', 'mientras %1 %2 %3', [{ type: 'input_value', name: 'COND', check: 'Boolean' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], C_BUCLES),
     valor('mb_mapear', 'convertir %1 de %2 – %3 a %4 – %5', [n('V'), n('A'), n('B'), n('C'), n('D')], 'Number', C_MATE, 'Pasa un valor de una escala a otra. Ejemplo: la aceleración (-1023 a 1023) a una columna (0 a 4).'),
   ])
 }
