@@ -1,17 +1,18 @@
 'use client'
 
 import { useRef, useState, useCallback, useEffect, Suspense } from 'react'
-import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import * as THREE from 'three'
 import { 
   RotateCcw, ArrowUp, ArrowDown, Play, Pause,
   ArrowLeft, ArrowRight, Square, Map, Trophy, ChevronLeft, ChevronRight,
-  Maximize2, Minimize2, Lightbulb, Eye, Gauge, Send
+  Maximize2, Minimize2, Lightbulb, Eye, Gauge, Send, Route, Star, Target, Waypoints, BrainCircuit, type LucideIcon
 } from 'lucide-react'
 import Image from 'next/image'
 import { useAuth } from '@/components/AuthProvider'
+import { CHALLENGES, CATEGORY_INFO, RADIO_ROBOT, type Challenge, type ChallengeCategory, type Collectible, type PushableObject } from './robotica/retos'
 
 // Tipos
 interface RobotState {
@@ -46,638 +47,8 @@ interface RobotSimulator3DProps {
   schoolId?: string
 }
 
-// Definición de laberintos/desafíos
-interface Collectible {
-  id: string
-  x: number
-  z: number
-  type: 'star' | 'gem' | 'coin' | 'key'
-  collected?: boolean
-}
+const ICONO_CATEGORIA: Record<ChallengeCategory, LucideIcon> = { laberinto: Route, coleccionables: Star, minisumo: Target, seguidor: Waypoints, ia: BrainCircuit }
 
-interface PushableObject {
-  id: string
-  x: number
-  z: number
-  type: 'cup' | 'box' | 'cylinder'
-  radius: number
-}
-
-interface Challenge {
-  id: string
-  name: string
-  description: string
-  category: 'laberinto' | 'coleccionables' | 'minisumo' | 'seguidor' | 'ia'
-  obstacles: Array<{x: number, z: number, w: number, h: number}>
-  start: { x: number, z: number, angle: number }
-  goal: { x: number, z: number, radius: number }
-  difficulty: 'easy' | 'medium' | 'hard'
-  collectibles?: Collectible[]
-  requireAllCollectibles?: boolean
-  pushableObjects?: PushableObject[]
-  dohyo?: { x: number, z: number, radius: number }
-  winCondition?: 'reach_goal' | 'push_all_out'
-  // Para seguidor de línea
-  linePath?: Array<{x: number, z: number}>
-  // Para retos de IA
-  aiType?: 'color_detection' | 'object_avoidance' | 'pattern_recognition'
-}
-
-type ChallengeCategory = 'laberinto' | 'coleccionables' | 'minisumo' | 'seguidor' | 'ia'
-
-const CATEGORY_INFO: Record<ChallengeCategory, { name: string, icon: string, color: string }> = {
-  laberinto: { name: 'Laberintos', icon: '🧩', color: 'from-blue-100 to-cyan-100' },
-  coleccionables: { name: 'Coleccionables', icon: '⭐', color: 'from-purple-100 to-pink-100' },
-  minisumo: { name: 'Mini Sumo', icon: '🥋', color: 'from-red-100 to-orange-100' },
-  seguidor: { name: 'Seguidor de Línea', icon: '➰', color: 'from-green-100 to-emerald-100' },
-  ia: { name: 'Inteligencia Artificial', icon: '🤖', color: 'from-violet-100 to-fuchsia-100' }
-}
-
-// Área de juego: 400x400 unidades (centrado en 200,200)
-// El círculo 3D tiene radio 5, que equivale a 200 unidades desde el centro
-// Todos los obstáculos deben estar entre 40 y 360 para quedar dentro del círculo
-const ARENA_SIZE = 400
-const ARENA_CENTER = 200
-const ARENA_MARGIN = 50 // Margen desde el borde
-
-const CHALLENGES: Challenge[] = [
-  // === LABERINTOS - NIVEL FÁCIL === (pasillos anchos ~100 unidades)
-  {
-    id: 'basic',
-    name: 'Camino Recto',
-    description: 'Llega a la meta en línea recta',
-    category: 'laberinto',
-    difficulty: 'easy',
-    obstacles: [
-      { x: 60, z: 100, w: 280, h: 15 },
-      { x: 60, z: 285, w: 280, h: 15 },
-    ],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 330, z: 200, radius: 35 }
-  },
-  {
-    id: 'turn-right',
-    name: 'Giro Derecha',
-    description: 'Avanza y gira 90° a la derecha',
-    category: 'laberinto',
-    difficulty: 'easy',
-    obstacles: [
-      { x: 60, z: 100, w: 180, h: 15 },
-      { x: 225, z: 100, w: 15, h: 100 },
-      { x: 60, z: 285, w: 15, h: 15 },
-      { x: 225, z: 285, w: 115, h: 15 },
-    ],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 290, z: 330, radius: 35 }
-  },
-  {
-    id: 'turn-left',
-    name: 'Giro Izquierda',
-    description: 'Avanza y gira 90° a la izquierda',
-    category: 'laberinto',
-    difficulty: 'easy',
-    obstacles: [
-      { x: 60, z: 115, w: 15, h: 15 },
-      { x: 60, z: 285, w: 180, h: 15 },
-      { x: 225, z: 115, w: 115, h: 15 },
-      { x: 225, z: 200, w: 15, h: 100 },
-    ],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 290, z: 70, radius: 35 }
-  },
-  // === LABERINTOS - NIVEL MEDIO === (pasillos ~90 unidades)
-  {
-    id: 'zigzag',
-    name: 'Zigzag',
-    description: 'Navega en zigzag entre obstáculos',
-    category: 'laberinto',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 120, z: 60, w: 20, h: 100 },
-      { x: 120, z: 240, w: 20, h: 100 },
-      { x: 200, z: 100, w: 20, h: 200 },
-      { x: 280, z: 60, w: 20, h: 100 },
-      { x: 280, z: 240, w: 20, h: 100 },
-    ],
-    start: { x: 60, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 }
-  },
-  {
-    id: 'slalom',
-    name: 'Slalom',
-    description: 'Zigzaguea entre los postes',
-    category: 'laberinto',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 130, z: 60, w: 30, h: 60 },
-      { x: 130, z: 280, w: 30, h: 60 },
-      { x: 200, z: 140, w: 30, h: 120 },
-      { x: 270, z: 60, w: 30, h: 60 },
-      { x: 270, z: 280, w: 30, h: 60 },
-    ],
-    start: { x: 60, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 }
-  },
-  {
-    id: 'u-turn',
-    name: 'Media Vuelta',
-    description: 'Da la vuelta y llega al otro lado',
-    category: 'laberinto',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 60, z: 60, w: 220, h: 15 },
-      { x: 60, z: 325, w: 220, h: 15 },
-      { x: 265, z: 60, w: 15, h: 280 },
-      { x: 140, z: 140, w: 80, h: 15 },
-      { x: 140, z: 245, w: 80, h: 15 },
-    ],
-    start: { x: 100, z: 120, angle: 0 },
-    goal: { x: 100, z: 280, radius: 35 }
-  },
-  {
-    id: 'corridor',
-    name: 'Corredor L',
-    description: 'Navega por el pasillo en L',
-    category: 'laberinto',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 60, z: 60, w: 15, h: 180 },
-      { x: 150, z: 150, w: 15, h: 90 },
-      { x: 60, z: 225, w: 180, h: 15 },
-      { x: 150, z: 315, w: 190, h: 15 },
-      { x: 225, z: 150, w: 15, h: 90 },
-      { x: 325, z: 150, w: 15, h: 180 },
-    ],
-    start: { x: 105, z: 105, angle: 90 },
-    goal: { x: 275, z: 270, radius: 35 }
-  },
-  // === LABERINTOS - NIVEL DIFÍCIL === (pasillos ~80 unidades)
-  {
-    id: 'spiral',
-    name: 'Espiral',
-    description: 'Navega por el camino en espiral',
-    category: 'laberinto',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 50, z: 50, w: 300, h: 15 },
-      { x: 50, z: 50, w: 15, h: 300 },
-      { x: 50, z: 335, w: 300, h: 15 },
-      { x: 335, z: 130, w: 15, h: 220 },
-      { x: 130, z: 130, w: 220, h: 15 },
-      { x: 130, z: 130, w: 15, h: 130 },
-      { x: 130, z: 245, w: 130, h: 15 },
-      { x: 245, z: 200, w: 15, h: 60 },
-    ],
-    start: { x: 90, z: 290, angle: -90 },
-    goal: { x: 200, z: 180, radius: 30 }
-  },
-  {
-    id: 'maze',
-    name: 'Laberinto',
-    description: 'Encuentra el camino correcto',
-    category: 'laberinto',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 120, z: 50, w: 15, h: 130 },
-      { x: 120, z: 260, w: 15, h: 90 },
-      { x: 200, z: 120, w: 15, h: 150 },
-      { x: 200, z: 50, w: 80, h: 15 },
-      { x: 280, z: 50, w: 15, h: 130 },
-      { x: 280, z: 260, w: 15, h: 90 },
-      { x: 200, z: 335, w: 95, h: 15 },
-    ],
-    start: { x: 60, z: 320, angle: -90 },
-    goal: { x: 340, z: 100, radius: 35 }
-  },
-  {
-    id: 'obstacle-course',
-    name: 'Carrera Obstáculos',
-    description: 'Evita todos los obstáculos',
-    category: 'laberinto',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 120, z: 80, w: 35, h: 35 },
-      { x: 120, z: 285, w: 35, h: 35 },
-      { x: 200, z: 180, w: 35, h: 35 },
-      { x: 280, z: 80, w: 35, h: 35 },
-      { x: 280, z: 285, w: 35, h: 35 },
-    ],
-    start: { x: 60, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 }
-  },
-  {
-    id: 'snake',
-    name: 'Serpiente',
-    description: 'Sigue el camino serpenteante',
-    category: 'laberinto',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 50, z: 50, w: 15, h: 130 },
-      { x: 50, z: 220, w: 15, h: 130 },
-      { x: 130, z: 120, w: 15, h: 160 },
-      { x: 210, z: 50, w: 15, h: 130 },
-      { x: 210, z: 220, w: 15, h: 130 },
-      { x: 290, z: 120, w: 15, h: 160 },
-    ],
-    start: { x: 90, z: 320, angle: -90 },
-    goal: { x: 340, z: 80, radius: 35 }
-  },
-  // === COLECCIONABLES (Tipo Picto Blocks) ===
-  {
-    id: 'collect-stars',
-    name: 'Recolecta Estrellas',
-    description: 'Recoge las 3 estrellas y llega a la meta',
-    category: 'coleccionables',
-    difficulty: 'easy',
-    obstacles: [],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 },
-    collectibles: [
-      { id: 's1', x: 150, z: 200, type: 'star' },
-      { id: 's2', x: 230, z: 200, type: 'star' },
-      { id: 's3', x: 310, z: 200, type: 'star' },
-    ],
-    requireAllCollectibles: true
-  },
-  {
-    id: 'treasure-hunt',
-    name: 'Caza del Tesoro',
-    description: 'Recoge las gemas evitando obstáculos',
-    category: 'coleccionables',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 150, z: 100, w: 20, h: 80 },
-      { x: 150, z: 220, w: 20, h: 80 },
-      { x: 250, z: 140, w: 20, h: 120 },
-    ],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 },
-    collectibles: [
-      { id: 'g1', x: 120, z: 120, type: 'gem' },
-      { id: 'g2', x: 120, z: 280, type: 'gem' },
-      { id: 'g3', x: 200, z: 200, type: 'gem' },
-      { id: 'g4', x: 300, z: 120, type: 'gem' },
-      { id: 'g5', x: 300, z: 280, type: 'gem' },
-    ],
-    requireAllCollectibles: true
-  },
-  {
-    id: 'coin-path',
-    name: 'Camino de Monedas',
-    description: 'Sigue el rastro de monedas',
-    category: 'coleccionables',
-    difficulty: 'easy',
-    obstacles: [
-      { x: 60, z: 100, w: 280, h: 15 },
-      { x: 60, z: 285, w: 280, h: 15 },
-    ],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 330, z: 200, radius: 35 },
-    collectibles: [
-      { id: 'c1', x: 120, z: 200, type: 'coin' },
-      { id: 'c2', x: 170, z: 200, type: 'coin' },
-      { id: 'c3', x: 220, z: 200, type: 'coin' },
-      { id: 'c4', x: 270, z: 200, type: 'coin' },
-    ],
-    requireAllCollectibles: false
-  },
-  {
-    id: 'key-door',
-    name: 'Llave y Puerta',
-    description: 'Recoge la llave para abrir la meta',
-    category: 'coleccionables',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 180, z: 60, w: 15, h: 130 },
-      { x: 180, z: 230, w: 15, h: 130 },
-    ],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 330, z: 200, radius: 35 },
-    collectibles: [
-      { id: 'k1', x: 120, z: 320, type: 'key' },
-    ],
-    requireAllCollectibles: true
-  },
-  {
-    id: 'star-maze',
-    name: 'Laberinto Estelar',
-    description: 'Navega el laberinto recogiendo estrellas',
-    category: 'coleccionables',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 100, z: 60, w: 15, h: 120 },
-      { x: 100, z: 230, w: 15, h: 110 },
-      { x: 180, z: 120, w: 15, h: 160 },
-      { x: 260, z: 60, w: 15, h: 120 },
-      { x: 260, z: 230, w: 15, h: 110 },
-    ],
-    start: { x: 60, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 },
-    collectibles: [
-      { id: 'sm1', x: 140, z: 100, type: 'star' },
-      { id: 'sm2', x: 140, z: 300, type: 'star' },
-      { id: 'sm3', x: 220, z: 200, type: 'star' },
-      { id: 'sm4', x: 300, z: 100, type: 'star' },
-      { id: 'sm5', x: 300, z: 300, type: 'star' },
-    ],
-    requireAllCollectibles: true
-  },
-  {
-    id: 'gem-collector',
-    name: 'Colector de Gemas',
-    description: 'Recoge todas las gemas en orden',
-    category: 'coleccionables',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 120, z: 60, w: 25, h: 60 },
-      { x: 120, z: 280, w: 25, h: 60 },
-      { x: 200, z: 140, w: 25, h: 120 },
-      { x: 280, z: 60, w: 25, h: 60 },
-      { x: 280, z: 280, w: 25, h: 60 },
-    ],
-    start: { x: 60, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 },
-    collectibles: [
-      { id: 'gc1', x: 100, z: 100, type: 'gem' },
-      { id: 'gc2', x: 100, z: 300, type: 'gem' },
-      { id: 'gc3', x: 170, z: 200, type: 'gem' },
-      { id: 'gc4', x: 240, z: 100, type: 'gem' },
-      { id: 'gc5', x: 240, z: 300, type: 'gem' },
-      { id: 'gc6', x: 310, z: 200, type: 'gem' },
-    ],
-    requireAllCollectibles: true
-  },
-  // === MINI SUMO (empujar objetos fuera del dohyo) ===
-  {
-    id: 'sumo-basic',
-    name: 'Mini Sumo Básico',
-    description: 'Empuja el vaso fuera del dohyo',
-    category: 'minisumo',
-    difficulty: 'easy',
-    obstacles: [],
-    start: { x: 200, z: 280, angle: -90 },
-    goal: { x: 200, z: 200, radius: 20 },
-    dohyo: { x: 200, z: 200, radius: 150 },
-    pushableObjects: [
-      { id: 'cup1', x: 200, z: 150, type: 'cup', radius: 20 }
-    ],
-    winCondition: 'push_all_out'
-  },
-  {
-    id: 'sumo-duo',
-    name: 'Sumo Doble',
-    description: 'Empuja los 2 vasos fuera del ring',
-    category: 'minisumo',
-    difficulty: 'medium',
-    obstacles: [],
-    start: { x: 200, z: 300, angle: -90 },
-    goal: { x: 200, z: 200, radius: 20 },
-    dohyo: { x: 200, z: 200, radius: 150 },
-    pushableObjects: [
-      { id: 'cup1', x: 150, z: 150, type: 'cup', radius: 20 },
-      { id: 'cup2', x: 250, z: 150, type: 'cup', radius: 20 }
-    ],
-    winCondition: 'push_all_out'
-  },
-  {
-    id: 'sumo-trio',
-    name: 'Sumo Triple',
-    description: 'Saca los 3 objetos del dohyo',
-    category: 'minisumo',
-    difficulty: 'medium',
-    obstacles: [],
-    start: { x: 200, z: 310, angle: -90 },
-    goal: { x: 200, z: 200, radius: 20 },
-    dohyo: { x: 200, z: 200, radius: 150 },
-    pushableObjects: [
-      { id: 'obj1', x: 150, z: 130, type: 'cylinder', radius: 18 },
-      { id: 'obj2', x: 200, z: 100, type: 'cup', radius: 20 },
-      { id: 'obj3', x: 250, z: 130, type: 'cylinder', radius: 18 }
-    ],
-    winCondition: 'push_all_out'
-  },
-  {
-    id: 'sumo-boxes',
-    name: 'Cajas Rebeldes',
-    description: 'Empuja todas las cajas fuera del área',
-    category: 'minisumo',
-    difficulty: 'hard',
-    obstacles: [],
-    start: { x: 200, z: 320, angle: -90 },
-    goal: { x: 200, z: 200, radius: 20 },
-    dohyo: { x: 200, z: 200, radius: 160 },
-    pushableObjects: [
-      { id: 'box1', x: 140, z: 140, type: 'box', radius: 22 },
-      { id: 'box2', x: 260, z: 140, type: 'box', radius: 22 },
-      { id: 'box3', x: 200, z: 100, type: 'box', radius: 22 },
-      { id: 'box4', x: 170, z: 180, type: 'box', radius: 18 }
-    ],
-    winCondition: 'push_all_out'
-  },
-  {
-    id: 'sumo-challenge',
-    name: 'Desafío Sumo',
-    description: 'Limpia el dohyo de todos los objetos',
-    category: 'minisumo',
-    difficulty: 'hard',
-    obstacles: [],
-    start: { x: 200, z: 330, angle: -90 },
-    goal: { x: 200, z: 200, radius: 20 },
-    dohyo: { x: 200, z: 200, radius: 160 },
-    pushableObjects: [
-      { id: 'c1', x: 130, z: 130, type: 'cup', radius: 18 },
-      { id: 'c2', x: 200, z: 90, type: 'cylinder', radius: 20 },
-      { id: 'c3', x: 270, z: 130, type: 'cup', radius: 18 },
-      { id: 'b1', x: 150, z: 200, type: 'box', radius: 16 },
-      { id: 'b2', x: 250, z: 200, type: 'box', radius: 16 }
-    ],
-    winCondition: 'push_all_out'
-  },
-  // === SEGUIDOR DE LÍNEA ===
-  {
-    id: 'line-straight',
-    name: 'Línea Recta',
-    description: 'Sigue la línea recta hasta la meta',
-    category: 'seguidor',
-    difficulty: 'easy',
-    obstacles: [],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 330, z: 200, radius: 35 },
-    linePath: [
-      { x: 70, z: 200 }, { x: 150, z: 200 }, { x: 230, z: 200 }, { x: 330, z: 200 }
-    ]
-  },
-  {
-    id: 'line-curve',
-    name: 'Curva Suave',
-    description: 'Sigue la línea con una curva',
-    category: 'seguidor',
-    difficulty: 'easy',
-    obstacles: [],
-    start: { x: 70, z: 280, angle: 0 },
-    goal: { x: 330, z: 120, radius: 35 },
-    linePath: [
-      { x: 70, z: 280 }, { x: 130, z: 270 }, { x: 180, z: 240 }, 
-      { x: 220, z: 200 }, { x: 260, z: 160 }, { x: 300, z: 130 }, { x: 330, z: 120 }
-    ]
-  },
-  {
-    id: 'line-zigzag',
-    name: 'Zigzag',
-    description: 'Sigue el patrón en zigzag',
-    category: 'seguidor',
-    difficulty: 'medium',
-    obstacles: [],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 330, z: 200, radius: 35 },
-    linePath: [
-      { x: 70, z: 200 }, { x: 120, z: 120 }, { x: 170, z: 280 }, 
-      { x: 220, z: 120 }, { x: 270, z: 280 }, { x: 330, z: 200 }
-    ]
-  },
-  {
-    id: 'line-loop',
-    name: 'Circuito Cerrado',
-    description: 'Completa el circuito circular',
-    category: 'seguidor',
-    difficulty: 'medium',
-    obstacles: [],
-    start: { x: 200, z: 320, angle: 180 },
-    goal: { x: 200, z: 320, radius: 35 },
-    linePath: [
-      { x: 200, z: 320 }, { x: 120, z: 280 }, { x: 80, z: 200 }, 
-      { x: 120, z: 120 }, { x: 200, z: 80 }, { x: 280, z: 120 },
-      { x: 320, z: 200 }, { x: 280, z: 280 }, { x: 200, z: 320 }
-    ]
-  },
-  {
-    id: 'line-complex',
-    name: 'Pista Compleja',
-    description: 'Sigue la pista con múltiples curvas',
-    category: 'seguidor',
-    difficulty: 'hard',
-    obstacles: [],
-    start: { x: 70, z: 320, angle: 0 },
-    goal: { x: 330, z: 80, radius: 35 },
-    linePath: [
-      { x: 70, z: 320 }, { x: 120, z: 300 }, { x: 150, z: 250 },
-      { x: 130, z: 200 }, { x: 150, z: 150 }, { x: 200, z: 130 },
-      { x: 250, z: 150 }, { x: 270, z: 200 }, { x: 250, z: 250 },
-      { x: 280, z: 280 }, { x: 320, z: 250 }, { x: 340, z: 180 },
-      { x: 330, z: 120 }, { x: 330, z: 80 }
-    ]
-  },
-  {
-    id: 'line-8',
-    name: 'Figura 8',
-    description: 'Sigue el patrón en forma de 8',
-    category: 'seguidor',
-    difficulty: 'hard',
-    obstacles: [],
-    start: { x: 200, z: 200, angle: -90 },
-    goal: { x: 200, z: 200, radius: 30 },
-    linePath: [
-      { x: 200, z: 200 }, { x: 150, z: 150 }, { x: 100, z: 120 },
-      { x: 80, z: 150 }, { x: 100, z: 200 }, { x: 150, z: 250 },
-      { x: 200, z: 200 }, { x: 250, z: 150 }, { x: 300, z: 120 },
-      { x: 320, z: 150 }, { x: 300, z: 200 }, { x: 250, z: 250 },
-      { x: 200, z: 200 }
-    ]
-  },
-  // === INTELIGENCIA ARTIFICIAL ===
-  {
-    id: 'ia-color-basic',
-    name: 'Detecta Colores',
-    description: 'Encuentra y llega a la zona del color indicado',
-    category: 'ia',
-    difficulty: 'easy',
-    obstacles: [],
-    start: { x: 200, z: 320, angle: -90 },
-    goal: { x: 200, z: 100, radius: 50 },
-    aiType: 'color_detection',
-    collectibles: [
-      { id: 'red', x: 100, z: 100, type: 'gem' },
-      { id: 'green', x: 200, z: 100, type: 'star' },
-      { id: 'blue', x: 300, z: 100, type: 'coin' }
-    ]
-  },
-  {
-    id: 'ia-avoid',
-    name: 'Evita Obstáculos',
-    description: 'Usa sensores para evitar obstáculos móviles',
-    category: 'ia',
-    difficulty: 'medium',
-    obstacles: [
-      { x: 150, z: 150, w: 30, h: 30 },
-      { x: 250, z: 150, w: 30, h: 30 },
-      { x: 200, z: 220, w: 30, h: 30 }
-    ],
-    start: { x: 200, z: 320, angle: -90 },
-    goal: { x: 200, z: 80, radius: 40 },
-    aiType: 'object_avoidance'
-  },
-  {
-    id: 'ia-pattern',
-    name: 'Reconoce Patrones',
-    description: 'Identifica y sigue el patrón correcto',
-    category: 'ia',
-    difficulty: 'medium',
-    obstacles: [],
-    start: { x: 70, z: 200, angle: 0 },
-    goal: { x: 330, z: 200, radius: 40 },
-    aiType: 'pattern_recognition',
-    collectibles: [
-      { id: 'p1', x: 120, z: 150, type: 'star' },
-      { id: 'p2', x: 170, z: 250, type: 'gem' },
-      { id: 'p3', x: 220, z: 150, type: 'star' },
-      { id: 'p4', x: 270, z: 250, type: 'gem' }
-    ],
-    requireAllCollectibles: true
-  },
-  {
-    id: 'ia-maze-smart',
-    name: 'Laberinto Inteligente',
-    description: 'Usa IA para encontrar el camino más corto',
-    category: 'ia',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 120, z: 80, w: 15, h: 120 },
-      { x: 120, z: 250, w: 15, h: 100 },
-      { x: 200, z: 150, w: 15, h: 100 },
-      { x: 200, z: 300, w: 15, h: 50 },
-      { x: 280, z: 80, w: 15, h: 120 },
-      { x: 280, z: 250, w: 15, h: 100 }
-    ],
-    start: { x: 60, z: 200, angle: 0 },
-    goal: { x: 340, z: 200, radius: 35 },
-    aiType: 'object_avoidance'
-  },
-  {
-    id: 'ia-hunt',
-    name: 'Caza Inteligente',
-    description: 'Encuentra todos los objetivos usando visión',
-    category: 'ia',
-    difficulty: 'hard',
-    obstacles: [
-      { x: 100, z: 100, w: 25, h: 25 },
-      { x: 300, z: 100, w: 25, h: 25 },
-      { x: 100, z: 300, w: 25, h: 25 },
-      { x: 300, z: 300, w: 25, h: 25 }
-    ],
-    start: { x: 200, z: 200, angle: 0 },
-    goal: { x: 200, z: 200, radius: 30 },
-    aiType: 'color_detection',
-    collectibles: [
-      { id: 'h1', x: 80, z: 200, type: 'star' },
-      { id: 'h2', x: 320, z: 200, type: 'star' },
-      { id: 'h3', x: 200, z: 80, type: 'gem' },
-      { id: 'h4', x: 200, z: 320, type: 'gem' },
-      { id: 'h5', x: 150, z: 150, type: 'coin' },
-      { id: 'h6', x: 250, z: 250, type: 'coin' }
-    ],
-    requireAllCollectibles: true
-  }
-]
 
 // Componente del Robot 3D
 function Robot({ state, obstacles }: { state: RobotState, obstacles: Array<{x: number, z: number, w: number, h: number}> }) {
@@ -1371,6 +742,20 @@ function Floor() {
 }
 
 // Escena 3D
+/** Aleja la cámara lo justo para que la pista entera se vea, sea ancha o estrecha la ventana. */
+function EncuadrePista() {
+  const { camera, size } = useThree()
+  useEffect(() => {
+    const aspecto = size.width / Math.max(1, size.height)
+    const mitadV = (50 / 2) * Math.PI / 180
+    const mitadH = Math.atan(Math.tan(mitadV) * aspecto)
+    const distancia = Math.min(22, Math.max(9.8, 5.6 / Math.sin(Math.min(mitadV, mitadH))))
+    camera.position.set(6, 5, 6).setLength(distancia)
+    camera.lookAt(0, 0, 0)
+  }, [camera, size.width, size.height])
+  return null
+}
+
 function Scene({ 
   robotState, 
   obstacles, 
@@ -1410,12 +795,13 @@ function Scene({
   return (
     <>
       <PerspectiveCamera makeDefault position={[6, 5, 6]} fov={50} />
+      <EncuadrePista />
       <OrbitControls 
         enablePan={true} 
         enableZoom={true} 
         enableRotate={true}
         minDistance={3}
-        maxDistance={15}
+        maxDistance={24}
         maxPolarAngle={Math.PI / 2.1}
       />
       
@@ -1515,6 +901,8 @@ export default function RobotSimulator3D({
   const [selectedCategory, setSelectedCategory] = useState<ChallengeCategory>('laberinto')
   const [showSubmitModal, setShowSubmitModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+  const [nombreManual, setNombreManual] = useState('')
   
   // Filtrar desafíos por categoría
   const filteredChallenges = CHALLENGES.filter(c => c.category === selectedCategory)
@@ -1718,9 +1106,9 @@ export default function RobotSimulator3D({
     const finalLevelId = user?.levelId || ''
     
     if (!finalStudentName) {
-      const name = prompt('Por favor ingresa tu nombre para registrar el reto:')
+      const name = nombreManual.trim()
       if (!name) {
-        alert('Necesitas ingresar tu nombre para enviar el reto.')
+        setAviso({ tipo: 'error', texto: 'Escribe tu nombre para registrar el reto.' })
         return
       }
       localStorage.setItem('studentName', name)
@@ -1749,21 +1137,21 @@ export default function RobotSimulator3D({
       const data = await response.json()
       
       if (data.success) {
-        alert(`¡Reto "${currentChallenge.name}" enviado exitosamente! 🎉\nTu docente podrá ver tu progreso.`)
+        setAviso({ tipo: 'ok', texto: `Reto «${currentChallenge.name}» enviado. Tu docente ya puede ver tu progreso.` })
         setShowSubmitModal(false)
       } else {
         throw new Error(data.error || 'Error al enviar')
       }
     } catch (error) {
       console.error('Error submitting challenge:', error)
-      alert('Error al enviar el reto. Intenta de nuevo.')
+      setAviso({ tipo: 'error', texto: 'No se pudo enviar el reto. Intenta de nuevo.' })
     } finally {
       setSubmitting(false)
     }
   }
 
   // Función para detectar colisión
-  const checkCollision = useCallback((x: number, z: number, robotRadius: number = 35): boolean => {
+  const checkCollision = useCallback((x: number, z: number, robotRadius: number = RADIO_ROBOT): boolean => {
     if (x < robotRadius || x > 400 - robotRadius || z < robotRadius || z > 400 - robotRadius) {
       return true
     }
@@ -1914,7 +1302,7 @@ export default function RobotSimulator3D({
     const cmds = onRequestCommands ? onRequestCommands() : []
     
     if (cmds.length === 0) {
-      alert('¡No hay bloques de robot para ejecutar!\n\nArrasta bloques de la categoría "🤖 Robot" al área de trabajo.')
+      setAviso({ tipo: 'error', texto: 'No hay bloques de robot para ejecutar. Arrastra bloques de la categoría «Robot» al área de trabajo.' })
       return
     }
     
@@ -2016,284 +1404,166 @@ export default function RobotSimulator3D({
     }
   }
 
+  const dificultad = currentChallenge.difficulty === 'easy' ? { texto: 'Fácil', clase: 'bg-green-50 text-green-700 ring-green-200' }
+    : currentChallenge.difficulty === 'medium' ? { texto: 'Medio', clase: 'bg-amber-50 text-amber-700 ring-amber-200' }
+    : { texto: 'Difícil', clase: 'bg-red-50 text-red-700 ring-red-200' }
+  const indiceReto = filteredChallenges.findIndex(c => c.id === currentChallenge.id)
+  const btnFlecha = 'grid h-9 place-items-center rounded-md border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 active:bg-slate-200'
+  const tituloPanel = 'mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400'
+  const pct = (v: number) => `${Math.min(100, (Math.abs(v) / 255) * 100)}%`
+
   return (
-    <div className={`bg-gray-50 rounded-xl border border-gray-200 overflow-hidden transition-all duration-300 ${
-      isExpanded ? 'fixed inset-4 z-50 flex flex-col' : ''
+    <div className={`flex flex-col overflow-hidden bg-white text-slate-900 ${
+      isExpanded ? 'fixed inset-3 z-50 rounded-lg border border-slate-300 shadow-2xl' : 'h-full'
     }`}>
-      {/* Overlay para modo expandido */}
-      {isExpanded && (
-        <div 
-          className="fixed inset-0 bg-black/80 -z-10" 
-          onClick={() => setIsExpanded(false)}
-        />
-      )}
-      
-      {/* Header con logo */}
-      <div className="bg-white border-b border-gray-200 px-3 py-2.5 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Image src="/chaski.png" alt="ChaskiBots" width={32} height={32} className="rounded-lg" />
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">Simulador 3D</h3>
-              <p className="text-xs text-gray-600">ChaskiBots</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {goalReached && (
-              <span className="flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg text-xs font-medium">
-                <Trophy className="w-3 h-3" />
-                ¡Meta alcanzada!
-              </span>
-            )}
-            {/* Botón Ejecutar/Pausar Programa */}
-            {onRequestCommands && (
-              <button
-                onClick={() => {
-                  if (isRunning) {
-                    pauseProgram()
-                  } else {
-                    runProgram()
-                  }
-                }}
-                disabled={goalReached}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-extrabold transition-colors ${
-                  goalReached 
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : isRunning 
-                      ? 'bg-amber-500 text-white hover:bg-amber-600' 
-                      : 'bg-green-600 text-white hover:bg-green-700 shadow-sm'
-                }`}
-              >
-                {isRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                {isRunning ? 'Pausar' : 'Ejecutar'}
-              </button>
-            )}
-            <button
-              onClick={resetRobot}
-              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-bold ring-1 ring-gray-300 transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reiniciar
-            </button>
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-1 px-2 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-lg text-xs font-medium transition-colors"
-              title={isExpanded ? 'Minimizar' : 'Expandir'}
-            >
-              {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
+      {isExpanded && <div className="fixed inset-0 -z-10 bg-slate-900/70" onClick={() => setIsExpanded(false)} />}
+
+      {/* Barra de ejecución */}
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 px-2.5 py-1.5">
+        {onRequestCommands && (
+          <button
+            onClick={() => { if (isRunning) pauseProgram(); else runProgram() }}
+            disabled={goalReached}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+              goalReached ? 'cursor-not-allowed bg-slate-100 text-slate-400'
+                : isRunning ? 'bg-amber-500 text-white hover:bg-amber-600'
+                : 'bg-green-600 text-white hover:bg-green-700'
+            }`}
+          >
+            {isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+            {isRunning ? 'Pausar' : 'Ejecutar'}
+          </button>
+        )}
+        <button onClick={resetRobot} className="flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50">
+          <RotateCcw className="h-3.5 w-3.5" /> Reiniciar
+        </button>
+        <span className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-slate-600">
+          <span className={`h-2 w-2 rounded-full ${goalReached ? 'bg-green-500' : isRunning ? 'animate-pulse bg-green-500' : 'bg-slate-300'}`} />
+          {goalReached ? 'Reto completado' : isRunning ? 'En ejecución' : 'Detenido'}
+        </span>
+        <span className="ml-auto hidden font-mono text-[10.5px] tabular-nums text-slate-500 sm:inline">
+          x {Math.round(robotState.x)} · y {Math.round(robotState.z)} · {Math.round(((robotState.angle % 360) + 360) % 360)}°
+        </span>
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          title={isExpanded ? 'Reducir el simulador' : 'Ampliar el simulador'}
+          aria-label={isExpanded ? 'Reducir el simulador' : 'Ampliar el simulador'}
+          className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50"
+        >
+          {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+        </button>
       </div>
 
-      {/* Selector de categoría */}
-      <div className="bg-white/50 border-b border-gray-200 p-2 flex-shrink-0">
-        <div className="flex items-center justify-center gap-2">
-          {(Object.keys(CATEGORY_INFO) as ChallengeCategory[]).map((cat) => (
+      {/* Categorías de retos */}
+      <div className="flex flex-shrink-0 flex-wrap gap-1 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5" role="tablist" aria-label="Categoría de retos">
+        {(Object.keys(CATEGORY_INFO) as ChallengeCategory[]).map((cat) => {
+          const Icono = ICONO_CATEGORIA[cat]
+          const activa = selectedCategory === cat
+          return (
             <button
               key={cat}
+              role="tab"
+              aria-selected={activa}
               onClick={() => changeCategory(cat)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                selectedCategory === cat
-                  ? `bg-gradient-to-r ${CATEGORY_INFO[cat].color} border border-white/20 text-gray-900`
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                activa ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
               }`}
             >
-              <span>{CATEGORY_INFO[cat].icon}</span>
-              <span>{CATEGORY_INFO[cat].name}</span>
-              <span className="text-[10px] opacity-60">
-                ({CHALLENGES.filter(c => c.category === cat).length})
-              </span>
+              <Icono className="h-3.5 w-3.5" />
+              {CATEGORY_INFO[cat].name}
+              <span className={`tabular-nums ${activa ? 'text-slate-300' : 'text-slate-400'}`}>{CHALLENGES.filter(c => c.category === cat).length}</span>
             </button>
-          ))}
-        </div>
+          )
+        })}
       </div>
 
-      {/* Selector de desafío dentro de la categoría */}
-      <div className={`bg-gradient-to-r ${CATEGORY_INFO[selectedCategory].color} border-b border-gray-200 px-3 py-2.5 flex-shrink-0`}>
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => changeChallenge('prev')}
-            className="p-2 bg-white hover:bg-gray-50 rounded-xl ring-1 ring-gray-300 transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4 text-gray-600" />
-          </button>
-          
-          <div className="flex-1 text-center">
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-lg">{CATEGORY_INFO[selectedCategory].icon}</span>
-              <span className="text-base font-extrabold text-gray-900">{currentChallenge.name}</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                currentChallenge.difficulty === 'easy' ? 'bg-green-100 text-green-700' :
-                currentChallenge.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                'bg-red-100 text-red-700'
-              }`}>
-                {currentChallenge.difficulty === 'easy' ? 'Fácil' : 
-                 currentChallenge.difficulty === 'medium' ? 'Medio' : 'Difícil'}
+      {/* Reto actual */}
+      <div className="flex flex-shrink-0 items-center gap-2 border-b border-slate-200 px-2.5 py-2">
+        <button onClick={() => changeChallenge('prev')} aria-label="Reto anterior" className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50">
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-mono text-[10.5px] font-semibold tabular-nums text-slate-400">RETO {indiceReto + 1}/{filteredChallenges.length}</span>
+            <span className="truncate text-[13px] font-bold text-slate-900">{currentChallenge.name}</span>
+            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-inset ${dificultad.clase}`}>{dificultad.texto}</span>
+            {totalCollectibles > 0 && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-slate-700" title={currentChallenge.requireAllCollectibles ? 'Hay que recoger todos para completar el reto' : 'Objetos recogidos'}>
+                objetos {collectedCount}/{totalCollectibles}{currentChallenge.requireAllCollectibles && collectedCount < totalCollectibles ? ' · obligatorios' : ''}
               </span>
-            </div>
-            <p className="text-xs text-gray-700">{currentChallenge.description}</p>
-          </div>
-          
-          <button
-            onClick={() => changeChallenge('next')}
-            className="p-2 bg-white hover:bg-gray-50 rounded-xl ring-1 ring-gray-300 transition-colors"
-          >
-            <ChevronRight className="w-4 h-4 text-gray-600" />
-          </button>
-        </div>
-        
-        {/* Indicadores de desafíos en la categoría */}
-        <div className="flex justify-center gap-1 mt-2">
-          {filteredChallenges.map((challenge, i) => (
-            <div 
-              key={challenge.id}
-              className={`w-2 h-2 rounded-full transition-colors ${
-                challenge.id === currentChallenge.id ? 'bg-white' : 'bg-white/30'
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Contador de coleccionables */}
-      {totalCollectibles > 0 && (
-        <div className="bg-gradient-to-r from-purple-100 to-pink-100 border-b border-purple-300 p-2 flex-shrink-0">
-          <div className="flex items-center justify-center gap-3">
-            <span className="text-xs text-gray-600">Coleccionables:</span>
-            <div className="flex items-center gap-1">
-              {currentChallenge.collectibles?.map((item) => (
-                <div 
-                  key={item.id}
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs transition-all ${
-                    collectedItems.has(item.id)
-                      ? item.type === 'star' ? 'bg-yellow-500 text-yellow-900'
-                        : item.type === 'gem' ? 'bg-purple-500 text-purple-900'
-                        : item.type === 'coin' ? 'bg-amber-400 text-amber-900'
-                        : 'bg-red-500 text-red-900'
-                      : 'bg-dark-600 text-gray-500'
-                  }`}
-                >
-                  {item.type === 'star' ? '★' : item.type === 'gem' ? '◆' : item.type === 'coin' ? '●' : '🔑'}
-                </div>
-              ))}
-            </div>
-            <span className="text-xs font-bold text-purple-700">{collectedCount}/{totalCollectibles}</span>
-            {currentChallenge.requireAllCollectibles && collectedCount < totalCollectibles && (
-              <span className="text-xs text-orange-700">(Requeridos)</span>
+            )}
+            {totalPushables > 0 && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-slate-700">fuera del dohyo {pushedOutCount}/{totalPushables}</span>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Contador de objetos Mini Sumo */}
-      {totalPushables > 0 && (
-        <div className="bg-gradient-to-r from-red-100 to-orange-100 border-b border-red-300 p-2 flex-shrink-0">
-          <div className="flex items-center justify-center gap-3">
-            <span className="text-xs text-gray-600">🥋 Mini Sumo:</span>
-            <div className="flex items-center gap-1">
-              {currentChallenge.pushableObjects?.map((obj) => (
-                <div 
-                  key={obj.id}
-                  className={`w-5 h-5 rounded flex items-center justify-center text-xs transition-all ${
-                    objectsOutOfDohyo.has(obj.id)
-                      ? 'bg-green-500 text-green-900'
-                      : obj.type === 'cup' ? 'bg-red-100 text-red-700'
-                        : obj.type === 'box' ? 'bg-blue-100 text-blue-700'
-                        : 'bg-green-100 text-green-700'
-                  }`}
-                >
-                  {obj.type === 'cup' ? '🥤' : obj.type === 'box' ? '📦' : '🛢️'}
-                </div>
-              ))}
-            </div>
-            <span className="text-xs font-bold text-orange-700">{pushedOutCount}/{totalPushables} fuera</span>
+          <p className="mt-0.5 truncate text-[11.5px] text-slate-600" title={currentChallenge.description}>{currentChallenge.description}</p>
+          <div className="mt-1 flex gap-1" aria-hidden>
+            {filteredChallenges.map(c => <span key={c.id} className={`h-1 w-4 rounded-full ${c.id === currentChallenge.id ? 'bg-slate-900' : 'bg-slate-200'}`} />)}
           </div>
         </div>
-      )}
+        <button onClick={() => changeChallenge('next')} aria-label="Reto siguiente" className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50">
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
 
-      {/* Mensaje de victoria con botón de enviar */}
+      {/* Reto completado */}
       {goalReached && (
-        <div className="bg-gradient-to-r from-yellow-100 to-orange-100 border-b border-yellow-300 p-3 flex-shrink-0">
-          <div className="flex items-center justify-center gap-3">
-            <Trophy className="w-5 h-5 text-yellow-700" />
-            <span className="text-sm font-bold text-yellow-700">¡Reto completado!</span>
-            <button
-              onClick={() => setShowSubmitModal(true)}
-              className="flex items-center gap-1 px-3 py-1 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-xs font-medium transition-colors border border-green-300"
-            >
-              <Send className="w-3 h-3" />
-              Enviar Reto
-            </button>
-          </div>
+        <div className="flex flex-shrink-0 items-center gap-2 border-b border-green-200 bg-green-50 px-3 py-1.5" role="status">
+          <Trophy className="h-4 w-4 text-green-700" />
+          <span className="text-xs font-bold text-green-800">Reto completado</span>
+          <span className="hidden text-[11px] text-green-700 sm:inline">Envíalo a tu docente o pasa al siguiente.</span>
+          <button onClick={() => { setAviso(null); setShowSubmitModal(true) }} className="ml-auto flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1 text-xs font-bold text-white hover:bg-slate-700">
+            <Send className="h-3 w-3" /> Enviar al docente
+          </button>
         </div>
       )}
 
-      {/* Modal de envío de reto */}
+      {aviso && !showSubmitModal && (
+        <div role={aviso.tipo === 'error' ? 'alert' : 'status'} className={`flex flex-shrink-0 items-start gap-2 border-b px-3 py-1.5 text-xs ${aviso.tipo === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-800'}`}>
+          <span className="flex-1">{aviso.texto}</span>
+          <button onClick={() => setAviso(null)} aria-label="Cerrar aviso" className="shrink-0 font-bold opacity-60 hover:opacity-100">×</button>
+        </div>
+      )}
+
+      {/* Ventana de envío */}
       {showSubmitModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]">
-          <div className="bg-gray-50 rounded-xl border border-gray-200 p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-yellow-700" />
-              Enviar Reto Completado
-            </h3>
-            <div className="bg-gray-100 rounded-lg p-4 mb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-lg">{CATEGORY_INFO[selectedCategory].icon}</span>
-                <span className="text-gray-900 font-medium">{currentChallenge.name}</span>
-              </div>
-              <p className="text-sm text-gray-600">{currentChallenge.description}</p>
-              <div className="flex items-center gap-2 mt-2">
-                <span className={`text-[10px] px-2 py-0.5 rounded-full ${
-                  currentChallenge.difficulty === 'easy' ? 'bg-green-100 text-green-700' :
-                  currentChallenge.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                  'bg-red-100 text-red-700'
-                }`}>
-                  {currentChallenge.difficulty === 'easy' ? 'Fácil' : 
-                   currentChallenge.difficulty === 'medium' ? 'Medio' : 'Difícil'}
-                </span>
-                <span className="text-xs text-gray-500">Categoría: {CATEGORY_INFO[selectedCategory].name}</span>
-              </div>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-2xl">
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900"><Trophy className="h-5 w-5 text-green-700" /> Enviar reto completado</h3>
+            <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+              <p className="text-sm font-semibold text-slate-900">{currentChallenge.name}</p>
+              <p className="mt-0.5 text-xs text-slate-600">{currentChallenge.description}</p>
+              <p className="mt-2 flex items-center gap-2 text-[11px] text-slate-500">
+                <span className={`rounded px-1.5 py-0.5 font-bold ring-1 ring-inset ${dificultad.clase}`}>{dificultad.texto}</span>
+                {CATEGORY_INFO[selectedCategory].name}
+              </p>
             </div>
-            <p className="text-sm text-gray-600 mb-4">
-              ¿Deseas enviar este reto como completado a tu docente?
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowSubmitModal(false)}
-                className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-sm font-medium transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={submitChallenge}
-                disabled={submitting}
-                className="flex-1 px-4 py-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-green-300/30 border-t-green-300 rounded-full animate-spin" />
-                    Enviando...
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    Enviar
-                  </>
-                )}
+            <p className="mt-3 text-sm text-slate-600">Se enviará a tu docente como reto completado.</p>
+            {!studentName && (
+              <label className="mt-3 block text-xs font-semibold text-slate-700">
+                Tu nombre
+                <input value={nombreManual} onChange={e => setNombreManual(e.target.value)} placeholder="Nombre y apellido"
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 focus:border-slate-900 focus:outline-none" />
+              </label>
+            )}
+            {aviso?.tipo === 'error' && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{aviso.texto}</p>}
+            <div className="mt-4 flex gap-2">
+              <button onClick={() => setShowSubmitModal(false)} className="flex-1 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+              <button onClick={submitChallenge} disabled={submitting} className="flex flex-1 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-50">
+                {submitting ? <><div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> Enviando…</> : <><Send className="h-4 w-4" /> Enviar</>}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <div className={`flex ${isExpanded ? 'flex-1 min-h-0 overflow-hidden' : ''}`}>
-        {/* Canvas 3D */}
-        <div className={`flex-1 min-w-0 bg-white relative ${isExpanded ? 'h-full' : 'h-[400px]'}`}>
-          <Canvas shadows className="w-full h-full">
-            <Scene 
-              robotState={robotState} 
-              obstacles={obstacles} 
+      <div className="flex min-h-0 flex-1">
+        {/* Vista 3D */}
+        <div className="relative min-h-[320px] min-w-0 flex-1 bg-slate-100">
+          <Canvas shadows className="h-full w-full">
+            <Scene
+              robotState={robotState}
+              obstacles={obstacles}
               challenge={currentChallenge}
               goalReached={goalReached}
               collectedItems={collectedItems}
@@ -2301,137 +1571,77 @@ export default function RobotSimulator3D({
               objectsOutOfDohyo={objectsOutOfDohyo}
             />
           </Canvas>
+          <p className="pointer-events-none absolute bottom-1.5 left-2 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Arrastra para girar · rueda para acercar</p>
         </div>
 
-        {/* Panel de control */}
-        <div className={`w-48 bg-white border-l border-gray-200 p-3 space-y-4 flex-shrink-0 ${isExpanded ? 'overflow-y-auto max-h-full' : ''}`}>
-          {/* Controles de dirección */}
+        {/* Telemetría y control manual */}
+        <div className="w-[188px] flex-shrink-0 space-y-3 overflow-y-auto border-l border-slate-200 bg-white p-2.5">
           <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium">Control Manual</p>
+            <p className={tituloPanel}>Control manual</p>
             <div className="grid grid-cols-3 gap-1">
-              <div></div>
-              <button
-                onMouseDown={() => handleManualControl('up')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowUp className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <div></div>
-              <button
-                onMouseDown={() => handleManualControl('left')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <button
-                onClick={() => handleManualControl('stop')}
-                className="p-2 bg-red-100 hover:bg-red-200 rounded-lg transition-colors"
-              >
-                <Square className="w-4 h-4 text-red-700 mx-auto" />
-              </button>
-              <button
-                onMouseDown={() => handleManualControl('right')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowRight className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <div></div>
-              <button
-                onMouseDown={() => handleManualControl('down')}
-                onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
-              >
-                <ArrowDown className="w-4 h-4 text-violet-700 mx-auto" />
-              </button>
-              <div></div>
+              <div />
+              <button onMouseDown={() => handleManualControl('up')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Avanzar" className={btnFlecha}><ArrowUp className="h-4 w-4" /></button>
+              <div />
+              <button onMouseDown={() => handleManualControl('left')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Girar a la izquierda" className={btnFlecha}><ArrowLeft className="h-4 w-4" /></button>
+              <button onClick={() => handleManualControl('stop')} aria-label="Detener" className="grid h-9 place-items-center rounded-md border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"><Square className="h-3.5 w-3.5 fill-current" /></button>
+              <button onMouseDown={() => handleManualControl('right')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Girar a la derecha" className={btnFlecha}><ArrowRight className="h-4 w-4" /></button>
+              <div />
+              <button onMouseDown={() => handleManualControl('down')} onMouseUp={() => handleManualControl('stop')} onMouseLeave={() => handleManualControl('stop')} aria-label="Retroceder" className={btnFlecha}><ArrowDown className="h-4 w-4" /></button>
+              <div />
             </div>
           </div>
 
-          {/* LEDs */}
           <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium flex items-center gap-1">
-              <Lightbulb className="w-3 h-3" /> LEDs
-            </p>
-            <div className="flex gap-2">
-              {[13, 12, 11, 10].map(pin => (
-                <button
-                  key={pin}
-                  onClick={() => toggleLed(pin)}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    robotState.leds[pin]
-                      ? pin === 13 ? 'bg-red-500 border-red-400 shadow-lg shadow-red-500/50'
-                        : pin === 12 ? 'bg-green-500 border-green-400 shadow-lg shadow-green-500/50'
-                        : pin === 11 ? 'bg-blue-500 border-blue-400 shadow-lg shadow-blue-500/50'
-                        : 'bg-yellow-500 border-yellow-400 shadow-lg shadow-yellow-500/50'
-                      : 'bg-gray-100 border-dark-500'
-                  }`}
-                >
-                  <span className="text-[8px] text-gray-900 font-bold">{pin}</span>
-                </button>
+            <p className={tituloPanel}>Motores (PWM 0–255)</p>
+            <div className="space-y-1.5">
+              {([['Izq', robotState.leftMotor], ['Der', robotState.rightMotor]] as const).map(([nombre, v]) => (
+                <div key={nombre} className="flex items-center gap-2 text-[11px]">
+                  <span className="w-6 font-medium text-slate-500">{nombre}</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-sm bg-slate-100"><div className={`h-full rounded-sm transition-all ${v < 0 ? 'bg-amber-500' : 'bg-blue-600'}`} style={{ width: pct(v) }} /></div>
+                  <span className="w-8 text-right font-mono tabular-nums text-slate-700">{Math.round(v)}</span>
+                </div>
               ))}
             </div>
           </div>
 
-          {/* Servo */}
           <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium">Servo: {robotState.servoAngle}°</p>
+            <p className={tituloPanel}>Sensores</p>
+            <dl className="space-y-1 text-[11px]">
+              <div className="flex items-center justify-between rounded-md border border-slate-200 px-2 py-1">
+                <dt className="text-slate-600">Ultrasónico</dt>
+                <dd className="font-mono font-semibold tabular-nums text-slate-900">{Math.round(robotState.ultrasonicDistance)} cm</dd>
+              </div>
+              <div className="flex items-center justify-between rounded-md border border-slate-200 px-2 py-1">
+                <dt className="text-slate-600">Infrarrojo</dt>
+                <dd className={`font-semibold ${robotState.irSensor ? 'text-red-600' : 'text-green-700'}`}>{robotState.irSensor ? 'Obstáculo' : 'Libre'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div>
+            <p className={tituloPanel}>LEDs (pin)</p>
+            <div className="flex gap-1.5">
+              {[13, 12, 11, 10].map(pin => {
+                const color = pin === 13 ? '#ef4444' : pin === 12 ? '#22c55e' : pin === 11 ? '#3b82f6' : '#eab308'
+                const encendido = robotState.leds[pin]
+                return (
+                  <button key={pin} onClick={() => toggleLed(pin)} aria-pressed={!!encendido} aria-label={`LED del pin ${pin}`}
+                    className="grid h-8 w-8 place-items-center rounded-md border font-mono text-[10px] font-bold transition-all"
+                    style={encendido ? { background: color, borderColor: color, color: '#fff', boxShadow: `0 0 10px ${color}99` } : { background: '#f8fafc', borderColor: '#cbd5e1', color: '#64748b' }}>
+                    {pin}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className={`${tituloPanel} flex items-center`}>Servo <span className="ml-auto font-mono text-[11px] normal-case tracking-normal text-slate-700">{robotState.servoAngle}°</span></p>
             <input
-              type="range"
-              min="0"
-              max="180"
-              value={robotState.servoAngle}
+              type="range" min="0" max="180" value={robotState.servoAngle} aria-label="Ángulo del servo"
               onChange={(e) => executeCommand({ type: 'servo', params: { angle: parseInt(e.target.value) } })}
-              className="w-full h-2 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-orange-500"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-slate-900"
             />
-          </div>
-
-          {/* Sensores */}
-          <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium flex items-center gap-1">
-              <Eye className="w-3 h-3" /> Sensores
-            </p>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
-                <span className="text-gray-600">Ultrasónico</span>
-                <span className="text-purple-700 font-mono">{Math.round(robotState.ultrasonicDistance)} cm</span>
-              </div>
-              <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
-                <span className="text-gray-600">IR</span>
-                <span className={robotState.irSensor ? 'text-red-700' : 'text-green-700'}>
-                  {robotState.irSensor ? 'Obstáculo' : 'Libre'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Motores */}
-          <div>
-            <p className="text-xs text-gray-600 mb-2 font-medium flex items-center gap-1">
-              <Gauge className="w-3 h-3" /> Motores
-            </p>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 w-6">Izq</span>
-                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-brand-purple transition-all"
-                    style={{ width: `${(robotState.leftMotor / 255) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 w-6">Der</span>
-                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-brand-purple transition-all"
-                    style={{ width: `${(robotState.rightMotor / 255) * 100}%` }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
