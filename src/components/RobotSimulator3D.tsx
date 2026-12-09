@@ -86,11 +86,11 @@ interface Challenge {
 type ChallengeCategory = 'laberinto' | 'coleccionables' | 'minisumo' | 'seguidor' | 'ia'
 
 const CATEGORY_INFO: Record<ChallengeCategory, { name: string, icon: string, color: string }> = {
-  laberinto: { name: 'Laberintos', icon: '🧩', color: 'from-blue-500/20 to-cyan-500/20' },
-  coleccionables: { name: 'Coleccionables', icon: '⭐', color: 'from-purple-500/20 to-pink-500/20' },
-  minisumo: { name: 'Mini Sumo', icon: '🥋', color: 'from-red-500/20 to-orange-500/20' },
-  seguidor: { name: 'Seguidor de Línea', icon: '➰', color: 'from-green-500/20 to-emerald-500/20' },
-  ia: { name: 'Inteligencia Artificial', icon: '🤖', color: 'from-violet-500/20 to-fuchsia-500/20' }
+  laberinto: { name: 'Laberintos', icon: '🧩', color: 'from-blue-100 to-cyan-100' },
+  coleccionables: { name: 'Coleccionables', icon: '⭐', color: 'from-purple-100 to-pink-100' },
+  minisumo: { name: 'Mini Sumo', icon: '🥋', color: 'from-red-100 to-orange-100' },
+  seguidor: { name: 'Seguidor de Línea', icon: '➰', color: 'from-green-100 to-emerald-100' },
+  ia: { name: 'Inteligencia Artificial', icon: '🤖', color: 'from-violet-100 to-fuchsia-100' }
 }
 
 // Área de juego: 400x400 unidades (centrado en 200,200)
@@ -2029,7 +2029,7 @@ export default function RobotSimulator3D({
       )}
       
       {/* Header con logo */}
-      <div className="bg-gradient-to-r from-purple-500/20 to-cyan-500/20 border-b border-gray-200 p-3 flex-shrink-0">
+      <div className="bg-white border-b border-gray-200 px-3 py-2.5 flex-shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Image src="/chaski.png" alt="ChaskiBots" width={32} height={32} className="rounded-lg" />
@@ -2040,7 +2040,7 @@ export default function RobotSimulator3D({
           </div>
           <div className="flex items-center gap-2">
             {goalReached && (
-              <span className="flex items-center gap-1 px-3 py-1.5 bg-green-500/30 text-green-300 rounded-lg text-xs font-medium">
+              <span className="flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg text-xs font-medium">
                 <Trophy className="w-3 h-3" />
                 ¡Meta alcanzada!
               </span>
@@ -2056,28 +2056,28 @@ export default function RobotSimulator3D({
                   }
                 }}
                 disabled={goalReached}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-extrabold transition-colors ${
                   goalReached 
-                    ? 'bg-gray-500/20 text-gray-500 cursor-not-allowed'
+                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                     : isRunning 
-                      ? 'bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30' 
-                      : 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
+                      ? 'bg-amber-500 text-white hover:bg-amber-600' 
+                      : 'bg-green-600 text-white hover:bg-green-700 shadow-sm'
                 }`}
               >
-                {isRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                {isRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 {isRunning ? 'Pausar' : 'Ejecutar'}
               </button>
             )}
             <button
               onClick={resetRobot}
-              className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-300 rounded-lg text-xs font-medium transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-bold ring-1 ring-gray-300 transition-colors"
             >
-              <RotateCcw className="w-3 h-3" />
-              Reset
+              <RotateCcw className="w-4 h-4" />
+              Reiniciar
             </button>
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-1 px-2 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-lg text-xs font-medium transition-colors"
+              className="flex items-center gap-1 px-2 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-lg text-xs font-medium transition-colors"
               title={isExpanded ? 'Minimizar' : 'Expandir'}
             >
               {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -2110,36 +2110,36 @@ export default function RobotSimulator3D({
       </div>
 
       {/* Selector de desafío dentro de la categoría */}
-      <div className={`bg-gradient-to-r ${CATEGORY_INFO[selectedCategory].color} border-b border-gray-200 p-2 flex-shrink-0`}>
+      <div className={`bg-gradient-to-r ${CATEGORY_INFO[selectedCategory].color} border-b border-gray-200 px-3 py-2.5 flex-shrink-0`}>
         <div className="flex items-center justify-between">
           <button
             onClick={() => changeChallenge('prev')}
-            className="p-1.5 bg-gray-100/50 hover:bg-gray-200 rounded-lg transition-colors"
+            className="p-2 bg-white hover:bg-gray-50 rounded-xl ring-1 ring-gray-300 transition-colors"
           >
-            <ChevronLeft className="w-4 h-4 text-gray-300" />
+            <ChevronLeft className="w-4 h-4 text-gray-600" />
           </button>
           
           <div className="flex-1 text-center">
             <div className="flex items-center justify-center gap-2">
               <span className="text-lg">{CATEGORY_INFO[selectedCategory].icon}</span>
-              <span className="text-sm font-medium text-gray-900">{currentChallenge.name}</span>
+              <span className="text-base font-extrabold text-gray-900">{currentChallenge.name}</span>
               <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                currentChallenge.difficulty === 'easy' ? 'bg-green-500/20 text-green-400' :
-                currentChallenge.difficulty === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                'bg-red-500/20 text-red-400'
+                currentChallenge.difficulty === 'easy' ? 'bg-green-100 text-green-700' :
+                currentChallenge.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                'bg-red-100 text-red-700'
               }`}>
                 {currentChallenge.difficulty === 'easy' ? 'Fácil' : 
                  currentChallenge.difficulty === 'medium' ? 'Medio' : 'Difícil'}
               </span>
             </div>
-            <p className="text-[10px] text-gray-300">{currentChallenge.description}</p>
+            <p className="text-xs text-gray-700">{currentChallenge.description}</p>
           </div>
           
           <button
             onClick={() => changeChallenge('next')}
-            className="p-1.5 bg-gray-100/50 hover:bg-gray-200 rounded-lg transition-colors"
+            className="p-2 bg-white hover:bg-gray-50 rounded-xl ring-1 ring-gray-300 transition-colors"
           >
-            <ChevronRight className="w-4 h-4 text-gray-300" />
+            <ChevronRight className="w-4 h-4 text-gray-600" />
           </button>
         </div>
         
@@ -2158,7 +2158,7 @@ export default function RobotSimulator3D({
 
       {/* Contador de coleccionables */}
       {totalCollectibles > 0 && (
-        <div className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 border-b border-purple-500/30 p-2 flex-shrink-0">
+        <div className="bg-gradient-to-r from-purple-100 to-pink-100 border-b border-purple-300 p-2 flex-shrink-0">
           <div className="flex items-center justify-center gap-3">
             <span className="text-xs text-gray-600">Coleccionables:</span>
             <div className="flex items-center gap-1">
@@ -2178,9 +2178,9 @@ export default function RobotSimulator3D({
                 </div>
               ))}
             </div>
-            <span className="text-xs font-bold text-purple-300">{collectedCount}/{totalCollectibles}</span>
+            <span className="text-xs font-bold text-purple-700">{collectedCount}/{totalCollectibles}</span>
             {currentChallenge.requireAllCollectibles && collectedCount < totalCollectibles && (
-              <span className="text-xs text-orange-400">(Requeridos)</span>
+              <span className="text-xs text-orange-700">(Requeridos)</span>
             )}
           </div>
         </div>
@@ -2188,7 +2188,7 @@ export default function RobotSimulator3D({
 
       {/* Contador de objetos Mini Sumo */}
       {totalPushables > 0 && (
-        <div className="bg-gradient-to-r from-red-500/20 to-orange-500/20 border-b border-red-500/30 p-2 flex-shrink-0">
+        <div className="bg-gradient-to-r from-red-100 to-orange-100 border-b border-red-300 p-2 flex-shrink-0">
           <div className="flex items-center justify-center gap-3">
             <span className="text-xs text-gray-600">🥋 Mini Sumo:</span>
             <div className="flex items-center gap-1">
@@ -2198,29 +2198,29 @@ export default function RobotSimulator3D({
                   className={`w-5 h-5 rounded flex items-center justify-center text-xs transition-all ${
                     objectsOutOfDohyo.has(obj.id)
                       ? 'bg-green-500 text-green-900'
-                      : obj.type === 'cup' ? 'bg-red-500/50 text-red-200'
-                        : obj.type === 'box' ? 'bg-blue-500/50 text-blue-200'
-                        : 'bg-green-500/50 text-green-200'
+                      : obj.type === 'cup' ? 'bg-red-100 text-red-700'
+                        : obj.type === 'box' ? 'bg-blue-100 text-blue-700'
+                        : 'bg-green-100 text-green-700'
                   }`}
                 >
                   {obj.type === 'cup' ? '🥤' : obj.type === 'box' ? '📦' : '🛢️'}
                 </div>
               ))}
             </div>
-            <span className="text-xs font-bold text-orange-300">{pushedOutCount}/{totalPushables} fuera</span>
+            <span className="text-xs font-bold text-orange-700">{pushedOutCount}/{totalPushables} fuera</span>
           </div>
         </div>
       )}
 
       {/* Mensaje de victoria con botón de enviar */}
       {goalReached && (
-        <div className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border-b border-yellow-500/30 p-3 flex-shrink-0">
+        <div className="bg-gradient-to-r from-yellow-100 to-orange-100 border-b border-yellow-300 p-3 flex-shrink-0">
           <div className="flex items-center justify-center gap-3">
-            <Trophy className="w-5 h-5 text-yellow-400" />
-            <span className="text-sm font-bold text-yellow-300">¡Reto completado!</span>
+            <Trophy className="w-5 h-5 text-yellow-700" />
+            <span className="text-sm font-bold text-yellow-700">¡Reto completado!</span>
             <button
               onClick={() => setShowSubmitModal(true)}
-              className="flex items-center gap-1 px-3 py-1 bg-green-500/30 hover:bg-green-500/50 text-green-300 rounded-lg text-xs font-medium transition-colors border border-green-500/30"
+              className="flex items-center gap-1 px-3 py-1 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-xs font-medium transition-colors border border-green-300"
             >
               <Send className="w-3 h-3" />
               Enviar Reto
@@ -2234,7 +2234,7 @@ export default function RobotSimulator3D({
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]">
           <div className="bg-gray-50 rounded-xl border border-gray-200 p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-yellow-400" />
+              <Trophy className="w-5 h-5 text-yellow-700" />
               Enviar Reto Completado
             </h3>
             <div className="bg-gray-100 rounded-lg p-4 mb-4">
@@ -2245,9 +2245,9 @@ export default function RobotSimulator3D({
               <p className="text-sm text-gray-600">{currentChallenge.description}</p>
               <div className="flex items-center gap-2 mt-2">
                 <span className={`text-[10px] px-2 py-0.5 rounded-full ${
-                  currentChallenge.difficulty === 'easy' ? 'bg-green-500/20 text-green-400' :
-                  currentChallenge.difficulty === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                  'bg-red-500/20 text-red-400'
+                  currentChallenge.difficulty === 'easy' ? 'bg-green-100 text-green-700' :
+                  currentChallenge.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                  'bg-red-100 text-red-700'
                 }`}>
                   {currentChallenge.difficulty === 'easy' ? 'Fácil' : 
                    currentChallenge.difficulty === 'medium' ? 'Medio' : 'Difícil'}
@@ -2261,14 +2261,14 @@ export default function RobotSimulator3D({
             <div className="flex gap-3">
               <button
                 onClick={() => setShowSubmitModal(false)}
-                className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-300 rounded-lg text-sm font-medium transition-colors"
+                className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-sm font-medium transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={submitChallenge}
                 disabled={submitting}
-                className="flex-1 px-4 py-2 bg-green-500/30 hover:bg-green-500/50 text-green-300 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 px-4 py-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {submitting ? (
                   <>
@@ -2289,7 +2289,7 @@ export default function RobotSimulator3D({
 
       <div className={`flex ${isExpanded ? 'flex-1 min-h-0 overflow-hidden' : ''}`}>
         {/* Canvas 3D */}
-        <div className={`flex-1 bg-white relative ${isExpanded ? 'h-full' : 'h-[400px]'}`}>
+        <div className={`flex-1 min-w-0 bg-white relative ${isExpanded ? 'h-full' : 'h-[400px]'}`}>
           <Canvas shadows className="w-full h-full">
             <Scene 
               robotState={robotState} 
@@ -2313,38 +2313,38 @@ export default function RobotSimulator3D({
               <button
                 onMouseDown={() => handleManualControl('up')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowUp className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowUp className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <div></div>
               <button
                 onMouseDown={() => handleManualControl('left')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowLeft className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowLeft className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <button
                 onClick={() => handleManualControl('stop')}
-                className="p-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg transition-colors"
+                className="p-2 bg-red-100 hover:bg-red-200 rounded-lg transition-colors"
               >
-                <Square className="w-4 h-4 text-red-400 mx-auto" />
+                <Square className="w-4 h-4 text-red-700 mx-auto" />
               </button>
               <button
                 onMouseDown={() => handleManualControl('right')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowRight className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowRight className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <div></div>
               <button
                 onMouseDown={() => handleManualControl('down')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowDown className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowDown className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <div></div>
             </div>
@@ -2396,11 +2396,11 @@ export default function RobotSimulator3D({
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
                 <span className="text-gray-600">Ultrasónico</span>
-                <span className="text-purple-400 font-mono">{Math.round(robotState.ultrasonicDistance)} cm</span>
+                <span className="text-purple-700 font-mono">{Math.round(robotState.ultrasonicDistance)} cm</span>
               </div>
               <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
                 <span className="text-gray-600">IR</span>
-                <span className={robotState.irSensor ? 'text-red-400' : 'text-green-400'}>
+                <span className={robotState.irSensor ? 'text-red-700' : 'text-green-700'}>
                   {robotState.irSensor ? 'Obstáculo' : 'Libre'}
                 </span>
               </div>

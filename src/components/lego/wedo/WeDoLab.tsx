@@ -9,9 +9,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import {
   Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight,
-  Bluetooth, BluetoothOff, Hammer, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Vibrate, Hand, BatteryMedium,
+  Bluetooth, BluetoothOff, Hammer, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Vibrate, Hand, BatteryMedium, LayoutGrid, Type,
 } from 'lucide-react'
 import { useExpand } from '@/hooks/useExpand'
+import { useRanuraSimulador } from '@/hooks/useRanuraSimulador'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { WeDoMotor, LUCES, type Inclinacion } from './engineWeDo'
 import { crearApiWeDo, SONIDOS } from './apiWeDo'
@@ -19,6 +20,10 @@ import { definirBloquesWeDo, crearTemaWeDo, crearGeneradorWeDo, TOOLBOX_WEDO } f
 import { CURSOS_W, MISIONES_W, MODELOS } from './misionesWeDo'
 import { HubWeDo, bluetoothDisponible, motivoSinBluetooth, type EstadoHub, type PiezaPuerto } from './bluetoothWeDo'
 import { tocarSonido, tocarTono } from './sonidoWeDo'
+import EditorIconos from '../iconos/EditorIconos'
+import type { Icono } from '../iconos/nucleo'
+import { cambiarProyecto, listarProyectos } from '../iconos/proyectos'
+import { KIT_WEDO, codigoIconos, desdeBloques } from './iconosWeDo'
 
 const EscenaWeDo = dynamic(() => import('./EscenaWeDo'), { ssr: false })
 
@@ -27,6 +32,9 @@ const PROGRAMA_INICIAL = { blocks: { languageVersion: 0, blocks: [{ type: 'wedo_
 const VELOCIDADES = [1, 2, 4]
 const CLAVE_LOGROS = 'wedo-logros'
 const clavePrograma = (id: string) => 'wedo-programa-' + id
+const claveIconos = (id: string) => 'wedo-iconos-' + id
+const CLAVE_MODO = 'wedo-modo'
+type Modo = 'iconos' | 'texto'
 const leer = (clave: string): any => { try { return JSON.parse(localStorage.getItem(clave) || 'null') } catch { return null } }
 const guardar = (clave: string, valor: unknown) => { try { localStorage.setItem(clave, JSON.stringify(valor)) } catch { /* sin almacenamiento */ } }
 
@@ -35,7 +43,13 @@ const TEXTO_INCLINACION: Record<Inclinacion, string> = { ninguna: 'sin inclinar'
 /** El motor real no arranca con muy poca energía: la potencia 1–10 se reparte entre 30 % y 100 %. */
 const potenciaReal = (v: number) => (v === 0 ? 0 : Math.sign(v) * Math.round(30 + (Math.abs(v) * 10 - 1) * 70 / 9))
 
-export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: string; onArmar?: (modeloId: string) => void } = {}) {
+export const CLAVE_PROYECTOS_WEDO = 'wedo-proyectos'
+const CLAVE_PROYECTOS = CLAVE_PROYECTOS_WEDO
+const MISION_PROYECTO = 'libre-milo'
+
+interface Props { modeloInicial?: string; misionInicial?: string; /** Proyecto guardado que se abre (modo libre). */ proyecto?: string; onArmar?: (modeloId: string) => void }
+
+export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArmar }: Props = {}) {
   const divBloques = useRef<HTMLDivElement>(null)
   const ws = useRef<any>(null)
   const libs = useRef<any>(null)
@@ -47,8 +61,10 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
   const hub = hubRef.current
 
   const { expanded, toggle } = useExpand()
+  // abierto a pantalla completa desde la lista de simuladores: el nombre y el botón de ampliar ya están en la barra de arriba
+  const enBarra = !!useRanuraSimulador()
   const [listo, setListo] = useState(false)
-  const [misionIdx, setMisionIdx] = useState(() => Math.max(0, modeloInicial ? MISIONES_W.findIndex(m => m.mundo.modelo === modeloInicial) : 0))
+  const [misionIdx, setMisionIdx] = useState(() => Math.max(0, proyecto ? MISIONES_W.findIndex(m => m.id === MISION_PROYECTO) : misionInicial ? MISIONES_W.findIndex(m => m.id === misionInicial) : modeloInicial ? MISIONES_W.findIndex(m => m.mundo.modelo === modeloInicial) : 0))
   const mision = MISIONES_W[misionIdx]
   const modelo = MODELOS.find(m => m.id === mision.mundo.modelo)!
   const [version, setVersion] = useState(0)
@@ -65,6 +81,29 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
   const [conectando, setConectando] = useState(false)
   const misionRef = useRef(mision)
   misionRef.current = mision
+  // Dos formas de programar: bloques grandes con íconos (como la app de WeDo) o bloques con texto.
+  const [modo, setModo] = useState<Modo>('iconos')
+  const [iconos, setIconos] = useState<Icono[]>([])
+  const iconosRef = useRef(iconos)
+  iconosRef.current = iconos
+  const modoRef = useRef(modo)
+  modoRef.current = modo
+  // proyecto guardado («Mis proyectos») que se está editando; al elegir otra clase se suelta
+  const proyectoRef = useRef(proyecto || '')
+  const [nombreProyecto, setNombreProyecto] = useState('')
+  useEffect(() => {
+    const pr = proyectoRef.current ? listarProyectos(CLAVE_PROYECTOS).find(x => x.id === proyectoRef.current) : undefined
+    if (pr) { setIconos(pr.iconos); setNombreProyecto(pr.nombre); return }
+    proyectoRef.current = ''
+    if (leer(CLAVE_MODO) === 'texto') setModo('texto')
+    const g = leer(claveIconos(misionRef.current.id))
+    if (Array.isArray(g)) setIconos(g)
+  }, [])
+  const cambiarIconos = (p: Icono[]) => {
+    setIconos(p)
+    if (proyectoRef.current) cambiarProyecto(CLAVE_PROYECTOS, proyectoRef.current, { iconos: p }); else guardar(claveIconos(misionRef.current.id), p)
+  }
+  const cambiarModo = (m: Modo) => { setModo(m); guardar(CLAVE_MODO, m); setConfirma(''); setAviso('') }
 
   useEffect(() => { const l = leer(CLAVE_LOGROS); if (Array.isArray(l)) setLogros(l) }, [])
 
@@ -159,7 +198,7 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
     return () => ro.disconnect()
   }, [])
 
-  const compilar = (): string => libs.current.gen.workspaceToCode(ws.current)
+  const compilar = (): string => (modoRef.current === 'iconos' ? codigoIconos(iconosRef.current) : libs.current.gen.workspaceToCode(ws.current))
 
   const marcarLogro = useCallback((id: string) => {
     setLogrado(true)
@@ -172,7 +211,7 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
     motor.detener(); motor.reiniciar(); motor.mano = mano
     let codigo = ''
     try { codigo = compilar() } catch (e: any) { setAviso('No pude leer el programa: ' + (e?.message || e)); return }
-    if (!codigo.trim()) { setAviso('Arrastra bloques debajo de «▶ al empezar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».'); return }
+    if (!codigo.trim()) { setAviso(modoRef.current === 'iconos' ? 'Toca un bloque de la paleta de abajo para ponerlo después de «Al iniciar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».' : 'Arrastra bloques debajo de «▶ al empezar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».'); return }
     setCorriendo(true)
     const token = motor.nuevaEjecucion()
     const api = crearApiWeDo(motor, token)
@@ -201,19 +240,29 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
     if (ws.current && libs.current) guardar(clavePrograma(mision.id), libs.current.Blockly.serialization.workspaces.save(ws.current))
     const m = MISIONES_W[i]
     misionRef.current = m
+    proyectoRef.current = ''; setNombreProyecto('')
     setMano(null)
     setMisionIdx(i); setVersion(v => v + 1); setCorriendo(false); setLogrado(false); setAviso(''); setConfirma(''); setGuiaAbierta(true)
     cargarPrograma(leer(clavePrograma(m.id)) || PROGRAMA_INICIAL)
+    const g = leer(claveIconos(m.id))
+    setIconos(Array.isArray(g) ? g : [])
   }
 
   const verSolucion = () => {
     if (confirma !== 'solucion') { setConfirma('solucion'); return }
     setConfirma('')
-    if (mision.solucion) { reiniciar(); cargarPrograma(mision.solucion); setAviso('Cargué un programa que funciona. Pulsa ▶ Ejecutar, míralo y luego cámbiale números para ver qué pasa.') }
+    if (!mision.solucion) return
+    reiniciar()
+    const enIconos = modo === 'iconos' ? desdeBloques(mision.solucion) : null
+    if (enIconos) { cambiarIconos(enIconos); setAviso('Cargué un programa que funciona. Pulsa ▶ Ejecutar, míralo y luego cámbiale números para ver qué pasa.'); return }
+    cargarPrograma(mision.solucion)
+    if (modo === 'iconos') { cambiarModo('texto'); setAviso('Esta solución usa decisiones («si…») que solo existen en los bloques con texto: te la muestro ahí. Pulsa ▶ Ejecutar y mírala.') }
+    else setAviso('Cargué un programa que funciona. Pulsa ▶ Ejecutar, míralo y luego cámbiale números para ver qué pasa.')
   }
   const borrar = () => {
     if (confirma !== 'borrar') { setConfirma('borrar'); return }
-    setConfirma(''); reiniciar(); cargarPrograma(PROGRAMA_INICIAL)
+    setConfirma(''); reiniciar()
+    if (modo === 'iconos') cambiarIconos([]); else cargarPrograma(PROGRAMA_INICIAL)
   }
 
   const ponerMano = (v: number | null) => { setMano(v); motor.mano = v }
@@ -235,10 +284,10 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
   return (
     <div className={`flex flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-slate-900 ${expanded ? 'fixed inset-0 z-[200] rounded-none' : 'relative h-full min-h-[560px]'}`}>
       {/* Barra superior */}
-      <div className="flex flex-wrap items-center gap-2 bg-[#0e86d4] px-3 py-1.5 text-white">
-        <span className="text-sm font-extrabold tracking-tight">🧱 LEGO WeDo 2.0</span>
+      <div className="flex flex-wrap items-center gap-2 bg-[#0e86d4] px-3 py-2 text-white">
+        {!enBarra && <span className="text-sm font-extrabold tracking-tight">🧱 LEGO WeDo 2.0</span>}
         <select value={misionIdx} onChange={e => elegirMision(Number(e.target.value))} title="Elige una clase"
-          className="max-w-[55vw] rounded-md border border-white/40 bg-white/15 px-2 py-1 text-xs font-semibold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
+          className="max-w-[55vw] rounded-md border border-white/40 bg-white/15 px-2.5 py-1.5 text-sm font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
           {CURSOS_W.map(c => (
             <optgroup key={c.id} label={`${c.emoji} ${c.nombre}`} className="text-slate-900">
               {MISIONES_W.map((m, i) => m.curso === c.id && (
@@ -247,7 +296,9 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
             </optgroup>
           ))}
         </select>
-        <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>
+        {nombreProyecto
+          ? <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800" title="Estás editando este proyecto: se guarda solo">📁 {nombreProyecto}</span>
+          : <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>}
         {mision.curso !== 'libre' && <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso">🏆 {hechasCurso}/{totalCurso}</span>}
         <div className="ml-auto flex items-center gap-1.5">
           <button onClick={conectar} disabled={conectando} title={estadoHub.conectado ? 'Desconectar el hub' : 'Conecta un Smart Hub real por Bluetooth'}
@@ -270,7 +321,7 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
               }
             }}
           />
-          <button onClick={toggle} title={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'} className="rounded-md p-1.5 hover:bg-white/20">
+          <button onClick={toggle} title={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'} className={`rounded-md p-1.5 hover:bg-white/20 ${enBarra ? 'hidden' : ''}`}>
             {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </div>
@@ -278,10 +329,15 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Editor de bloques */}
-        <div className="relative min-h-[320px] flex-1 border-slate-300 lg:border-r">
-          <div ref={divBloques} className="absolute inset-0" />
+        <div className="relative min-h-[520px] flex-1 border-slate-300 bg-white lg:min-h-[320px] lg:border-r">
+          <div ref={divBloques} className={`absolute inset-x-0 bottom-0 top-12 lg:top-0 ${modo === 'texto' ? '' : 'invisible'}`} />
+          {modo === 'iconos' && <div className="absolute inset-x-0 bottom-0 top-12 lg:top-0"><EditorIconos kit={KIT_WEDO} programa={iconos} onCambio={cambiarIconos} bloqueado={corriendo} onEjecutar={ejecutar} onParar={parar} /></div>}
           {!listo && <div className="absolute inset-0 grid place-items-center bg-white text-sm text-slate-500"><Loader2 className="h-6 w-6 animate-spin" /></div>}
-          <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+          <div className="absolute inset-x-2 top-2 z-10 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [&>*]:shrink-0 lg:left-auto">
+            <div className="flex overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-300" title="Cómo quieres programar">
+              <button onClick={() => cambiarModo('iconos')} className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold ${modo === 'iconos' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}><LayoutGrid className="h-3.5 w-3.5" /> Íconos</button>
+              <button onClick={() => cambiarModo('texto')} className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold ${modo === 'texto' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}><Type className="h-3.5 w-3.5" /> Bloques clásicos</button>
+            </div>
             {mision.solucion && (
               <button onClick={verSolucion} title="Carga un programa que resuelve esta actividad"
                 className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-sm transition ${confirma === 'solucion' ? 'bg-amber-500 text-white' : 'bg-white text-amber-700 ring-1 ring-amber-300 hover:bg-amber-50'}`}>
@@ -300,8 +356,8 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
         <div className={`flex w-full shrink-0 flex-col gap-2 overflow-y-auto bg-slate-100 p-2 ${expanded ? 'lg:w-[540px]' : 'lg:w-[440px]'}`}>
           {/* Controles */}
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            <button onClick={ejecutar} disabled={!listo || corriendo} title="Ejecutar" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-green-300' : 'bg-green-600 hover:bg-green-700'}`}><Play className="h-4 w-4" /> Ejecutar</button>
-            <button onClick={parar} title="Detener" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300'}`}><Square className="h-4 w-4" /> Detener</button>
+            <button onClick={ejecutar} disabled={!listo || corriendo} title="Ejecutar" className={`${modo === 'iconos' ? 'hidden' : 'flex'} items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-green-300' : 'bg-green-600 hover:bg-green-700'}`}><Play className="h-4 w-4" /> Ejecutar</button>
+            <button onClick={parar} title="Detener" className={`${modo === 'iconos' ? 'hidden' : 'flex'} items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300'}`}><Square className="h-4 w-4" /> Detener</button>
             <div className={`flex overflow-hidden rounded-lg ring-1 ring-slate-300 ${estadoHub.conectado ? 'opacity-40' : ''}`} title={estadoHub.conectado ? 'Con el hub real la simulación va a velocidad normal' : 'Velocidad de la simulación'}>
               {VELOCIDADES.map(v => (
                 <button key={v} disabled={estadoHub.conectado} onClick={() => setVelocidad(v)} className={`px-2 py-1.5 text-xs font-bold ${velocidad === v ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>×{v}</button>
@@ -393,9 +449,9 @@ export default function WeDoLab({ modeloInicial, onArmar }: { modeloInicial?: st
             </button>
             {guiaAbierta && (
               <div className="border-t border-slate-200 px-3 py-2">
-                <p className="mb-2 text-[13px] text-slate-800"><b className="text-sky-700">Objetivo:</b> {mision.objetivo}</p>
+                <p className="mb-2 text-[15px] leading-snug text-slate-800"><b className="text-sky-700">Objetivo:</b> {mision.objetivo}</p>
                 {mision.pista.length > 0 && (
-                  <ol className="space-y-1 text-[12px] text-slate-700">
+                  <ol className="space-y-1.5 text-[13.5px] leading-snug text-slate-700">
                     {mision.pista.map((p, i) => (
                       <li key={i} className="flex gap-1.5"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" /><span>{p}</span></li>
                     ))}

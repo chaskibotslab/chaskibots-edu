@@ -229,7 +229,7 @@ export default function MicrobitLab() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Editor */}
         <div className="relative min-h-[340px] flex-1 border-slate-300 lg:border-r">
-          <div ref={divBloques} className="absolute inset-0" />
+          <div ref={divBloques} className="absolute inset-x-0 bottom-0 top-12 lg:top-0" />
           {!listo && <div className="absolute inset-0 grid place-items-center bg-white text-sm text-slate-500"><Loader2 className="h-6 w-6 animate-spin" /></div>}
           {vista === 'python' && (
             <div className="absolute inset-0 z-[80] flex flex-col bg-white">
@@ -242,7 +242,7 @@ export default function MicrobitLab() {
               </button>
             </div>
           )}
-          <div className="absolute right-2 top-2 z-[90] flex flex-wrap items-center justify-end gap-1.5">
+          <div className="absolute inset-x-2 top-2 z-[90] flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [&>*]:shrink-0 lg:left-auto lg:flex-wrap lg:justify-end">
             <div className="flex overflow-hidden rounded-lg shadow-sm ring-1 ring-slate-300">
               {(['bloques', 'python'] as const).map(v => (
                 <button key={v} onClick={() => verVista(v)} className={`px-2.5 py-1.5 text-xs font-bold ${vista === v ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>{v === 'bloques' ? 'Bloques' : 'Python'}</button>

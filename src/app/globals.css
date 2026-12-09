@@ -573,17 +573,18 @@ body {
 
 /* Toolbox de Blockly */
 .blocklyToolboxDiv {
-  background: #1a1a25 !important;
-  border-right: 1px solid #252532 !important;
+  background: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
 }
 
 .blocklyTreeRow {
-  padding: 6px 12px !important;
+  padding: 8px 12px !important;
 }
 
 .blocklyTreeLabel {
-  color: #e0e0e0 !important;
-  font-size: 13px !important;
+  color: #1e293b !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
 }
 
 .blocklyTreeRow:hover {
@@ -596,8 +597,8 @@ body {
 
 /* Flyout de Blockly */
 .blocklyFlyoutBackground {
-  fill: #12121a !important;
-  fill-opacity: 0.95 !important;
+  fill: #eef2f7 !important;
+  fill-opacity: 0.97 !important;
 }
 
 .blocklyFlyoutScrollbar {

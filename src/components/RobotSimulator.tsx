@@ -546,11 +546,11 @@ export default function RobotSimulator({ commands = [], onStateChange }: RobotSi
   return (
     <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 border-b border-gray-200 p-3">
+      <div className="bg-gradient-to-r from-purple-100 to-pink-100 border-b border-gray-200 p-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
-              <Activity className="w-5 h-5 text-purple-400" />
+            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+              <Activity className="w-5 h-5 text-purple-700" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-gray-900">Simulador de Robot</h3>
@@ -563,8 +563,8 @@ export default function RobotSimulator({ commands = [], onStateChange }: RobotSi
               disabled={isRunning}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 isRunning 
-                  ? 'bg-yellow-500/20 text-yellow-400' 
-                  : 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
+                  ? 'bg-yellow-100 text-yellow-700' 
+                  : 'bg-green-100 text-green-700 hover:bg-green-200'
               }`}
             >
               {isRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -572,7 +572,7 @@ export default function RobotSimulator({ commands = [], onStateChange }: RobotSi
             </button>
             <button
               onClick={resetRobot}
-              className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-300 rounded-lg text-xs font-medium transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-xs font-medium transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               Reset
@@ -603,38 +603,38 @@ export default function RobotSimulator({ commands = [], onStateChange }: RobotSi
               <button
                 onMouseDown={() => handleManualControl('up')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowUp className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowUp className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <div></div>
               <button
                 onMouseDown={() => handleManualControl('left')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowLeft className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowLeft className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <button
                 onClick={() => handleManualControl('stop')}
-                className="p-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg transition-colors"
+                className="p-2 bg-red-100 hover:bg-red-200 rounded-lg transition-colors"
               >
-                <Square className="w-4 h-4 text-red-400 mx-auto" />
+                <Square className="w-4 h-4 text-red-700 mx-auto" />
               </button>
               <button
                 onMouseDown={() => handleManualControl('right')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowRight className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowRight className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <div></div>
               <button
                 onMouseDown={() => handleManualControl('down')}
                 onMouseUp={() => handleManualControl('stop')}
-                className="p-2 bg-gray-100 hover:bg-brand-purple/20 rounded-lg transition-colors"
+                className="p-2 bg-gray-100 hover:bg-violet-200 rounded-lg transition-colors"
               >
-                <ArrowDown className="w-4 h-4 text-brand-purple mx-auto" />
+                <ArrowDown className="w-4 h-4 text-violet-700 mx-auto" />
               </button>
               <div></div>
             </div>
@@ -686,11 +686,11 @@ export default function RobotSimulator({ commands = [], onStateChange }: RobotSi
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
                 <span className="text-gray-600">Ultrasónico</span>
-                <span className="text-purple-400 font-mono">{Math.round(robotState.ultrasonicDistance)} cm</span>
+                <span className="text-purple-700 font-mono">{Math.round(robotState.ultrasonicDistance)} cm</span>
               </div>
               <div className="flex items-center justify-between bg-gray-100 rounded-lg px-2 py-1.5">
                 <span className="text-gray-600">IR</span>
-                <span className={robotState.irSensor ? 'text-red-400' : 'text-green-400'}>
+                <span className={robotState.irSensor ? 'text-red-700' : 'text-green-700'}>
                   {robotState.irSensor ? 'Obstáculo' : 'Libre'}
                 </span>
               </div>
