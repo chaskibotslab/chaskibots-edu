@@ -71,7 +71,7 @@ export default function EnviarTarea({
         body: JSON.stringify({
           taskId: tarea ? tarea.id : `${sigla}-${Date.now().toString(36).toUpperCase()}`,
           lessonId: tarea?.id,
-          output: [nota && `📝 ${nota}`, tarea && `Tarea: ${tarea.title} (${tarea.points} pts)`, e.output].filter(Boolean).join('\n\n'),
+          output: [nota && `Nota: ${nota}`, tarea && `Tarea: ${tarea.title} (${tarea.points} pts)`, e.output].filter(Boolean).join('\n\n'),
           code: e.code,
           files: e.files,
         }),

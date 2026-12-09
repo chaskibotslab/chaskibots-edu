@@ -168,7 +168,7 @@ export default function GuiaArmado({ marca, sigla, guia, color, camara, onSalir,
               sigla={sigla}
               botonClassName="flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-sm font-bold text-green-700 hover:bg-green-100 disabled:opacity-80"
               obtenerEntrega={() => ({
-                output: `${marca} — armado de «${guia.nombre}»: ${hechos}/${total} pasos. ${terminado ? '✅ ¡Modelo terminado!' : '⏳ En progreso'}`,
+                output: `${marca} — armado de «${guia.nombre}»: ${hechos}/${total} pasos. ${terminado ? '¡Modelo terminado!' : 'En progreso'}`,
                 files: { armado: { modelo: guia.id, pasos: hechos, total, terminado } },
               })}
             />

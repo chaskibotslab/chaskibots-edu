@@ -9,8 +9,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import {
   Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight,
-  Bluetooth, BluetoothOff, Hammer, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Vibrate, Hand, BatteryMedium, LayoutGrid, Type,
+  Bluetooth, BluetoothOff, Hammer, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Vibrate, Hand, BatteryMedium, LayoutGrid, Type, Folder, Cog, TriangleRight, Package, RefreshCw, MapPin, Timer,
 } from 'lucide-react'
+
+import { IconoEmoji } from '@/components/IconoEmoji'
 import { useExpand } from '@/hooks/useExpand'
 import { useRanuraSimulador } from '@/hooks/useRanuraSimulador'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
@@ -285,21 +287,21 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
     <div className={`flex flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-slate-900 ${expanded ? 'fixed inset-0 z-[200] rounded-none' : 'relative h-full min-h-[560px]'}`}>
       {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 bg-[#0e86d4] px-3 py-2 text-white">
-        {!enBarra && <span className="text-sm font-extrabold tracking-tight">🧱 LEGO WeDo 2.0</span>}
+        {!enBarra && <span className="text-sm font-extrabold tracking-tight">LEGO WeDo 2.0</span>}
         <select value={misionIdx} onChange={e => elegirMision(Number(e.target.value))} title="Elige una clase"
           className="max-w-[55vw] rounded-md border border-white/40 bg-white/15 px-2.5 py-1.5 text-sm font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
           {CURSOS_W.map(c => (
-            <optgroup key={c.id} label={`${c.emoji} ${c.nombre}`} className="text-slate-900">
+            <optgroup key={c.id} label={c.nombre} className="text-slate-900">
               {MISIONES_W.map((m, i) => m.curso === c.id && (
-                <option key={m.id} value={i} className="text-slate-900">{logros.includes(m.id) ? '✅' : m.emoji} {m.titulo}</option>
+                <option key={m.id} value={i} className="text-slate-900">{logros.includes(m.id) ? '✓ ' : ''}{m.titulo}</option>
               ))}
             </optgroup>
           ))}
         </select>
         {nombreProyecto
-          ? <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800" title="Estás editando este proyecto: se guarda solo">📁 {nombreProyecto}</span>
+          ? <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800" title="Estás editando este proyecto: se guarda solo"><Folder className="mr-1 inline h-3 w-3" />{nombreProyecto}</span>
           : <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>}
-        {mision.curso !== 'libre' && <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso">🏆 {hechasCurso}/{totalCurso}</span>}
+        {mision.curso !== 'libre' && <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso"><Trophy className="mr-1 inline h-3 w-3" />{hechasCurso}/{totalCurso}</span>}
         <div className="ml-auto flex items-center gap-1.5">
           <button onClick={conectar} disabled={conectando} title={estadoHub.conectado ? 'Desconectar el hub' : 'Conecta un Smart Hub real por Bluetooth'}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition ${estadoHub.conectado ? 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300' : 'bg-white/90 text-sky-800 hover:bg-white'} disabled:opacity-70`}>
@@ -315,7 +317,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
               try { codigo = compilar() } catch { /* sin bloques */ }
               const ok = logrado || logros.includes(mision.id)
               return {
-                output: `LEGO WeDo 2.0 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${modelo.nombre}. ${ok ? '✅ Lograda' : '⏳ En progreso'}.${estadoHub.conectado ? ' Probado con un hub real.' : ''}`,
+                output: `LEGO WeDo 2.0 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${modelo.nombre}. ${ok ? 'Lograda' : 'En progreso'}.${estadoHub.conectado ? ' Probado con un hub real.' : ''}`,
                 code: codigo || '(sin bloques)',
                 files: { wedo: { mision: mision.id, curso: mision.curso, logrado: ok, modelo: modelo.id, logros } },
               }
@@ -374,13 +376,13 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
               <span className="flex items-center gap-1.5 rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">
                 <span className="h-3 w-3 rounded-full ring-1 ring-black/20" style={{ background: luz.css, boxShadow: hud.luz ? `0 0 8px ${luz.css}` : 'none' }} /> luz {hud.luz} · {luz.nombre}
               </span>
-              {modelo.motor && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">⚙️ {hud.encendido ? `${hud.sentido === 1 ? '↻' : '↺'} potencia ${hud.potencia}` : 'apagado'}</span>}
-              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">👋 {hud.distancia}{sensorRealMov ? ' (hub)' : ''}</span>
-              {usaInclinacion && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📐 {TEXTO_INCLINACION[hud.inclinacion]}{sensorRealInc ? ' (hub)' : ''}</span>}
-              {modelo.id === 'grua' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📦 altura {hud.altura.toFixed(1)} cm</span>}
-              {modelo.id === 'condor' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">🦅 giro {Math.round(Math.abs(hud.brazo))}°</span>}
-              {modelo.id === 'bolido' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">📍 {Math.round(hud.x)} cm</span>}
-              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm">⏱️ {hud.tiempo.toFixed(1)} s</span>
+              {modelo.motor && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Cog className="mr-1 inline h-3 w-3 text-slate-500" />{hud.encendido ? `${hud.sentido === 1 ? '↻' : '↺'} potencia ${hud.potencia}` : 'apagado'}</span>}
+              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Hand className="mr-1 inline h-3 w-3 text-slate-500" />{hud.distancia}{sensorRealMov ? ' (hub)' : ''}</span>
+              {usaInclinacion && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><TriangleRight className="mr-1 inline h-3 w-3 text-slate-500" />{TEXTO_INCLINACION[hud.inclinacion]}{sensorRealInc ? ' (hub)' : ''}</span>}
+              {modelo.id === 'grua' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Package className="mr-1 inline h-3 w-3 text-slate-500" />altura {hud.altura.toFixed(1)} cm</span>}
+              {modelo.id === 'condor' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><RefreshCw className="mr-1 inline h-3 w-3 text-slate-500" />giro {Math.round(Math.abs(hud.brazo))}°</span>}
+              {modelo.id === 'bolido' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><MapPin className="mr-1 inline h-3 w-3 text-slate-500" />{Math.round(hud.x)} cm</span>}
+              <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Timer className="mr-1 inline h-3 w-3 text-slate-500" />{hud.tiempo.toFixed(1)} s</span>
             </div>
             {hud.pantalla !== '' && (
               <div className="pointer-events-none absolute right-2 top-2 min-w-[3rem] rounded-lg border-2 border-slate-700 bg-slate-900 px-3 py-1 text-center font-mono text-lg font-bold text-emerald-300 shadow">{hud.pantalla}</div>
@@ -408,7 +410,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
             </div>
             {usaInclinacion && (
               <div className="mt-2 flex items-center gap-2 border-t border-slate-200 pt-2">
-                <span className="font-bold text-slate-700">📐 Inclinar el sensor</span>
+                <span className="font-bold text-slate-700">Inclinar el sensor</span>
                 {sensorRealInc ? <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800">lo lee el hub real: {TEXTO_INCLINACION[estadoHub.inclinacion!]}</span> : (
                   <div className="ml-auto flex items-center gap-1">
                     <button {...sostener('izquierda')} title="Mantén presionado: inclinar a la izquierda" className={btnTilt}><ArrowLeft className="h-4 w-4" /></button>
@@ -440,7 +442,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
           {/* Guía de la actividad */}
           <div className="shrink-0 rounded-xl border border-slate-300 bg-white">
             <button onClick={() => setGuiaAbierta(a => !a)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-              <span className="text-lg">{mision.emoji}</span>
+              <IconoEmoji emoji={mision.emoji} className="h-5 w-5 shrink-0 text-slate-600" />
               <span className="flex-1">
                 <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">{curso?.nombre}</span>
                 <span className="block text-sm font-bold text-slate-900">{mision.titulo}</span>
@@ -464,7 +466,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
           {/* Modelo */}
           <div className="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Modelo</p>
-            <p className="text-sm font-bold text-slate-900">{modelo.emoji} {modelo.nombre}</p>
+            <p className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><IconoEmoji emoji={modelo.emoji} className="h-4 w-4 text-slate-600" />{modelo.nombre}</p>
             <p className="mt-0.5 text-[12px] text-slate-600">{modelo.descripcion}</p>
             <p className="mt-1 text-[11px] text-slate-500">Lleva: {modelo.equipo}.</p>
             {onArmar && (

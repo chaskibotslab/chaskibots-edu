@@ -119,7 +119,7 @@ export const MISIONES_EV3: Mision[] = [
   {
     id: 'libre', curso: 'inicio', emoji: '🧪', titulo: 'Modo libre', nivel: 'Fácil', robot: 'explorador',
     objetivo: 'Experimenta: programa el robot y míralo moverse por el campo.',
-    pista: ['Arrastra bloques desde «Motores» debajo de «▶ al empezar».', 'Pulsa ▶ Ejecutar y observa el robot.', 'Prueba los sensores y los bucles.'],
+    pista: ['Arrastra bloques desde «Motores» debajo de «al empezar».', 'Pulsa Ejecutar y observa el robot.', 'Prueba los sensores y los bucles.'],
     tapete: campo({ x: 0, z: 0, ang: 0 }),
     logro: () => false,
     solucion: programa([avanzar(50, 2), girar('der', 90), avanzar(50, 2), decir('¡Hola!', 2)]),
