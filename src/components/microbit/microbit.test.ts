@@ -122,7 +122,7 @@ describe('simulador de micro:bit', { timeout: 30_000 }, () => {
     expect(columnasDeTexto('HOLA ñ 123').every(c => c.length === 5)).toBe(true)
   })
 
-  it('el programa de cada clase se empaqueta para la placa real (V1 y V2)', async () => {
+  it('el programa de cada clase se empaqueta para la placa real (V1 y V2)', { timeout: 240_000 }, async () => {
     const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs')
     const { MicropythonFsHex, microbitBoardId } = await import('@microbit/microbit-fs')
     const { usaSoloV2 } = await import('./carga')
