@@ -62,6 +62,11 @@ export const escribirPin = (pin: number, valor: 0 | 1): Bloque => ({ type: 'mb_e
 export const repetir = (veces: Valor, ...b: Bloque[]): Bloque => ({ type: 'mb_repetir', inputs: { NUM: entrada(veces), ...cuerpo(b) } })
 export const comparar = (a: Valor, op: 'EQ' | 'NEQ' | 'LT' | 'LTE' | 'GT' | 'GTE', b: Valor): Bloque => ({ type: 'logic_compare', fields: { OP: op }, inputs: { A: entrada(a), B: entrada(b) } })
 export const o = (a: Bloque, b: Bloque): Bloque => ({ type: 'logic_operation', fields: { OP: 'OR' }, inputs: { A: { block: a }, B: { block: b } } })
+export const y = (a: Bloque, b: Bloque): Bloque => ({ type: 'logic_operation', fields: { OP: 'AND' }, inputs: { A: { block: a }, B: { block: b } } })
+export const aritmetica = (a: Valor, op: 'ADD' | 'MINUS' | 'MULTIPLY' | 'DIVIDE', b: Valor): Bloque => ({ type: 'math_arithmetic', fields: { OP: op }, inputs: { A: entrada(a), B: entrada(b) } })
+/** Resto de dividir `a` entre `b` (sirve para saber si un número es par). */
+export const resto = (a: Valor, b: Valor): Bloque => ({ type: 'math_modulo', inputs: { DIVIDEND: entrada(a), DIVISOR: entrada(b) } })
+export const tiempo = (): Bloque => ({ type: 'mb_tiempo' })
 /** si … / si no, si … / si no …: pares [condición, bloques] y, opcionalmente, los bloques del «si no». */
 export const si = (ramas: [Bloque, Bloque[]][], siNo?: Bloque[]): Bloque => {
   const inputs: Record<string, unknown> = {}
