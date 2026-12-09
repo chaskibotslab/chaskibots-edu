@@ -12,5 +12,5 @@ export function laboratorioActivo(): boolean {
 }
 
 export async function sesionLaboratorio(): Promise<SessionPayload | null> {
-  return cuentaVigente(await verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value))
+  return cuentaVigente(await verifySessionCookie((await cookies()).get(SESSION_COOKIE_NAME)?.value))
 }

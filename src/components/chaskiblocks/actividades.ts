@@ -142,7 +142,7 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'La IA aprende con ejemplos. Tú le muestras muchas fotos de «verde» y de «rojo», y ella encuentra sola en qué se parecen. Así aprenden a ver los carros autónomos.',
     necesita: 'Cámara y dos objetos: uno verde y uno rojo (papel, tapa, cuaderno).',
     pasos: [
-      'Presiona «Entrenar IA». Ya hay dos clases: «Verde» y «Rojo». Enciende la cámara.',
+      'Presiona «Entrenar modelo». Ya hay dos clases: «Verde» y «Rojo». Enciende la cámara.',
       'Muestra el objeto verde y mantén presionado «Grabar ejemplos» de la clase Verde hasta tener unos 20. Muévelo un poco mientras grabas.',
       'Haz lo mismo con el objeto rojo en la clase Rojo. Mira las barras: ¿la IA acierta? Cierra el panel.',
       'Con el Carro seleccionado: «al presionar 🚩», «por siempre» y dentro «si ¿la IA ve Verde? entonces» (IA · Imagen): «mover 4 pasos».',
@@ -164,7 +164,7 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'Clasificar es poner cada cosa en su grupo. Tu modelo tiene tres grupos (piedra, papel, tijera) y decide a cuál se parece más lo que ve. Con más ejemplos y más variados, se equivoca menos.',
     necesita: 'Cámara y tu mano.',
     pasos: [
-      'Abre «Entrenar IA». Graba unos 25 ejemplos de tu mano en cada clase: Piedra (puño), Papel (mano abierta) y Tijera (dos dedos). Cambia la posición y la distancia.',
+      'Abre «Entrenar modelo». Graba unos 25 ejemplos de tu mano en cada clase: Piedra (puño), Papel (mano abierta) y Tijera (dos dedos). Cambia la posición y la distancia.',
       'Crea tres variables: «yo», «robot» y «puntos».',
       'Chaski cuenta: «decir Piedra, papel o… durante 1.5 segundos» y «decir ¡tijera! durante 0.8 segundos».',
       'Guarda tu jugada como número: «si ¿la IA ve Piedra?»: fijar yo a 1; Papel: 2; Tijera: 3.',
@@ -195,7 +195,7 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'La IA puede ayudar a cuidar el planeta. En las plantas de reciclaje hay cámaras con IA que separan los residuos. Tu modelo hace lo mismo en pequeño.',
     necesita: 'Cámara y residuos limpios: una botella plástica, una hoja de papel y una cáscara de fruta.',
     pasos: [
-      'Abre «Entrenar IA» y graba unos 20 ejemplos por clase: Plástico (botella), Papel (hoja) y Orgánico (cáscara). Gira cada objeto mientras grabas.',
+      'Abre «Entrenar modelo» y graba unos 20 ejemplos por clase: Plástico (botella), Papel (hoja) y Orgánico (cáscara). Gira cada objeto mientras grabas.',
       'Con Chaski: «cuando la IA vea Plástico» → «enviar el mensaje plastico» y «decir en voz alta Plástico: va al tacho azul».',
       'Haz lo mismo para Papel (mensaje «papel», tacho gris) y Orgánico (mensaje «organico», tacho verde).',
       'Selecciona el Tacho. «al recibir el mensaje plastico» → «cambiar al disfraz número 2» (azul).',

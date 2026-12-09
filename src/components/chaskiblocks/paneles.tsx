@@ -2,10 +2,14 @@
 
 /** ChaskiBlocks IA: ventanas de actividades, entrenamiento de la IA y biblioteca de personajes. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { X, Camera, Loader2, Trash2, Plus, Upload, Clock, ChevronLeft, PlayCircle, Eye, Lightbulb, Package, Circle } from 'lucide-react'
+import { X, Camera, Loader2, Trash2, Plus, Upload, Clock, ChevronLeft, PlayCircle, Eye, Lightbulb, Package, Circle, Code2, Hand, Mic, Box, type LucideIcon } from 'lucide-react'
 import { ACTIVIDADES, type Actividad } from './actividades'
 import { COLORES } from './bloques'
 import type { MotorIA } from './ia'
+import { BIBLIOTECA, Dibujo } from './dibujos'
+
+const ICONO_TIPO: Record<Actividad['tipo'], LucideIcon> = { 'Programación': Code2, 'IA · Imagen': Camera, 'IA · Objetos': Box, 'IA · Cuerpo': Hand, 'IA · Voz': Mic }
+function IconoTipo({ tipo, className }: { tipo: Actividad['tipo']; className: string }) { const I = ICONO_TIPO[tipo]; return <I className={className} style={{ color: COLOR_TIPO[tipo] }} strokeWidth={1.8} /> }
 
 export function Ventana({ titulo, alCerrar, ancho = 'max-w-3xl', children }: { titulo: string; alCerrar: () => void; ancho?: string; children: ReactNode }) {
   useEffect(() => {
@@ -54,7 +58,7 @@ export function PanelActividades({ alElegir, alCerrar }: { alElegir: (a: Activid
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {lista.map(a => (
               <button key={a.id} onClick={() => setVista(a)} className="group flex flex-col rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md">
-                <div className="mb-2 flex h-20 items-center justify-center rounded-lg text-5xl" style={{ background: COLOR_TIPO[a.tipo] + '22' }}>{a.emoji}</div>
+                <div className="mb-2 flex h-20 items-center justify-center rounded-lg" style={{ background: COLOR_TIPO[a.tipo] + '14' }}><IconoTipo tipo={a.tipo} className="h-10 w-10" /></div>
                 <div className="mb-1 flex flex-wrap items-center gap-1.5">
                   <Etiqueta tipo={a.tipo} />
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{a.nivel}</span>
@@ -70,7 +74,7 @@ export function PanelActividades({ alElegir, alCerrar }: { alElegir: (a: Activid
         <div className="p-4">
           <button onClick={() => setVista(null)} className="mb-3 flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"><ChevronLeft className="h-4 w-4" /> Todas las actividades</button>
           <div className="flex flex-col gap-4 md:flex-row">
-            <div className="flex h-32 w-full shrink-0 items-center justify-center rounded-xl text-7xl md:w-40" style={{ background: COLOR_TIPO[vista.tipo] + '22' }}>{vista.emoji}</div>
+            <div className="flex h-32 w-full shrink-0 items-center justify-center rounded-xl md:w-40" style={{ background: COLOR_TIPO[vista.tipo] + '14' }}><IconoTipo tipo={vista.tipo} className="h-16 w-16" /></div>
             <div className="min-w-0 flex-1">
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 <Etiqueta tipo={vista.tipo} />
@@ -96,7 +100,7 @@ export function PanelActividades({ alElegir, alCerrar }: { alElegir: (a: Activid
             ))}
           </ol>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button onClick={() => alElegir(vista, 'guiada')} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700"><PlayCircle className="h-4 w-4" /> Empezar paso a paso</button>
+            <button onClick={() => alElegir(vista, 'guiada')} className="flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-700"><PlayCircle className="h-4 w-4" /> Empezar paso a paso</button>
             <button onClick={() => alElegir(vista, 'solucion')} className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Eye className="h-4 w-4" /> Abrir el proyecto terminado</button>
             <span className="text-[11px] text-slate-500">Reemplaza tu proyecto actual. Guárdalo antes si quieres conservarlo.</span>
           </div>
@@ -149,7 +153,7 @@ export function PanelEntrenar({ ia, clases, miniaturas, alGrabar, alRenombrar, a
   const total = ia.totalEjemplos()
 
   return (
-    <Ventana titulo="Entrenar IA: tu clasificador de imágenes" alCerrar={alCerrar} ancho="max-w-4xl">
+    <Ventana titulo="Entrenar modelo: tu clasificador de imágenes" alCerrar={alCerrar} ancho="max-w-4xl">
       <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
           <div className="relative overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: '4 / 3' }}>
@@ -215,14 +219,6 @@ export function PanelEntrenar({ ia, clases, miniaturas, alGrabar, alRenombrar, a
 }
 
 // ------------------------------------------------------------------ biblioteca
-export const BIBLIOTECA: { grupo: string; items: [string, string][] }[] = [
-  { grupo: 'Personajes', items: [['🤖', 'Robot'], ['🧒', 'Niño'], ['👧', 'Niña'], ['🧑‍🚀', 'Astronauta'], ['🧙', 'Mago'], ['🦸', 'Héroe'], ['👻', 'Fantasma'], ['👽', 'Alien'], ['🤡', 'Payaso'], ['😀', 'Feliz'], ['😠', 'Enojado'], ['😴', 'Dormido']] },
-  { grupo: 'Animales', items: [['🐶', 'Perro'], ['🐱', 'Gato'], ['🦊', 'Zorro'], ['🐸', 'Rana'], ['🐵', 'Mono'], ['🐼', 'Panda'], ['🦁', 'León'], ['🐰', 'Conejo'], ['🐧', 'Pingüino'], ['🦉', 'Búho'], ['🦋', 'Mariposa'], ['🐝', 'Abeja'], ['🐢', 'Tortuga'], ['🐟', 'Pez'], ['🐙', 'Pulpo'], ['🦖', 'Dinosaurio'], ['🦄', 'Unicornio'], ['🦙', 'Llama'], ['🦅', 'Cóndor'], ['🐛', 'Oruga']] },
-  { grupo: 'Transporte', items: [['🚗', 'Carro'], ['🚌', 'Bus'], ['🚀', 'Cohete'], ['✈️', 'Avión'], ['🚁', 'Helicóptero'], ['🚲', 'Bicicleta'], ['🚂', 'Tren'], ['⛵', 'Velero'], ['🛸', 'Platillo'], ['🚜', 'Tractor']] },
-  { grupo: 'Cosas', items: [['⚽', 'Balón'], ['🏀', 'Pelota'], ['🎈', 'Globo'], ['⭐', 'Estrella'], ['💎', 'Diamante'], ['🍎', 'Manzana'], ['🍌', 'Banana'], ['🍕', 'Pizza'], ['🎁', 'Regalo'], ['🔑', 'Llave'], ['💡', 'Foco'], ['🔥', 'Fuego'], ['☁️', 'Nube'], ['🌙', 'Luna'], ['☀️', 'Sol'], ['🌳', 'Árbol'], ['🌵', 'Cactus'], ['🍄', 'Hongo'], ['🏠', 'Casa'], ['🏰', 'Castillo'], ['🎩', 'Sombrero'], ['🕶️', 'Gafas'], ['👑', 'Corona'], ['✏️', 'Lápiz']] },
-  { grupo: 'Señales', items: [['🟢', 'Verde'], ['🔴', 'Rojo'], ['🟡', 'Amarillo'], ['🔵', 'Azul'], ['❤️', 'Corazón'], ['✅', 'Correcto'], ['❌', 'Incorrecto'], ['❓', 'Pregunta'], ['🗑️', 'Tacho'], ['♻️', 'Reciclar'], ['✊', 'Piedra'], ['✋', 'Papel'], ['✌️', 'Tijera'], ['🖐️', 'Mano'], ['👍', 'Bien'], ['👎', 'Mal']] },
-]
-
 export function PanelBiblioteca({ titulo, alElegir, alSubir, alCerrar }: { titulo: string; alElegir: (emoji: string, nombre: string) => void; alSubir: (dataUrl: string, nombre: string) => void; alCerrar: () => void }) {
   const archivo = useRef<HTMLInputElement>(null)
   const subir = (f: File | undefined) => {
@@ -248,9 +244,9 @@ export function PanelBiblioteca({ titulo, alElegir, alSubir, alCerrar }: { titul
         {BIBLIOTECA.map(g => (
           <div key={g.grupo} className="mb-3">
             <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">{g.grupo}</p>
-            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 md:grid-cols-10">
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8">
               {g.items.map(([e, nombre]) => (
-                <button key={e} onClick={() => alElegir(e, nombre)} title={nombre} aria-label={nombre} className="flex aspect-square items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-3xl transition hover:scale-105 hover:border-slate-400 hover:bg-white">{e}</button>
+                                <button key={e} onClick={() => alElegir(e, nombre)} title={nombre} aria-label={nombre} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white p-1 transition hover:border-slate-900 hover:shadow-sm"><Dibujo valor={e} px={26} /><span className="w-full truncate text-center text-[10px] font-semibold text-slate-600">{nombre}</span></button>
               ))}
             </div>
           </div>

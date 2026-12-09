@@ -4,10 +4,11 @@ import { docValido, errorBase, exigirSesion, guardarVersion, supabaseAdmin } fro
 
 export const dynamic = 'force-dynamic'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 const uuid = /^[0-9a-f-]{36}$/i
 
-export async function GET(req: Request, { params }: Ctx) {
+export async function GET(req: Request, ctx: Ctx) {
+  const params = await ctx.params
   const { sesion, error } = await exigirSesion()
   if (error) return error
   if (!uuid.test(params.id)) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
@@ -32,7 +33,8 @@ export async function GET(req: Request, { params }: Ctx) {
   return NextResponse.json(data)
 }
 
-export async function PUT(req: Request, { params }: Ctx) {
+export async function PUT(req: Request, ctx: Ctx) {
+  const params = await ctx.params
   const { sesion, error } = await exigirSesion()
   if (error) return error
   if (!uuid.test(params.id)) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
@@ -49,7 +51,8 @@ export async function PUT(req: Request, { params }: Ctx) {
   return NextResponse.json({ id: params.id })
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, ctx: Ctx) {
+  const params = await ctx.params
   const { sesion, error } = await exigirSesion()
   if (error) return error
   if (!uuid.test(params.id)) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })

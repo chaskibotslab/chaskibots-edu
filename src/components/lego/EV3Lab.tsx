@@ -49,10 +49,10 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
   const divBloques = useRef<HTMLDivElement>(null)
   const ws = useRef<any>(null)
   const libs = useRef<any>(null)
-  const motorRef = useRef<LegoMotor>()
+  const motorRef = useRef<LegoMotor | undefined>(undefined)
   if (!motorRef.current) motorRef.current = new LegoMotor()
   const motor = motorRef.current
-  const ladrilloRef = useRef<LadrilloEV3>()
+  const ladrilloRef = useRef<LadrilloEV3 | undefined>(undefined)
   if (!ladrilloRef.current) ladrilloRef.current = new LadrilloEV3()
   const ladrillo = ladrilloRef.current
 

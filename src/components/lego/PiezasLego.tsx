@@ -117,7 +117,7 @@ function SensorUltra({ ghost, nuevo }: { ghost?: boolean; nuevo?: boolean }) {
 export function PiezaLego({ p, ghost, nuevo }: { p: Pieza; ghost?: boolean; nuevo?: boolean }) {
   const pos = p.pos
   const rot: [number, number, number] = p.rot ? [rad(p.rot[0]), rad(p.rot[1]), rad(p.rot[2])] : [0, 0, 0]
-  let cuerpo: JSX.Element
+  let cuerpo: React.JSX.Element
   switch (p.tipo) {
     case 'viga': cuerpo = <Viga args={p.args} color={p.color} ghost={ghost} nuevo={nuevo} />; break
     case 'brick': cuerpo = <Brick ghost={ghost} nuevo={nuevo} />; break

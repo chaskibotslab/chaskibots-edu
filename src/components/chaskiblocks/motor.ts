@@ -93,6 +93,9 @@ export class Motor {
   alError: (mensaje: string) => void = () => {}
   /** Se llama cuando un programa pide la cámara o un modelo de IA. */
   alPedirCamara: () => void = () => {}
+  /** Avisos para la consola: lo que dice un personaje y lo que reconoce la IA. */
+  alDecir: (personaje: string, texto: string) => void = () => {}
+  alClase: (clase: string) => void = () => {}
 
   private ficha = 0
   private hilos: Hilo[] = []
@@ -125,6 +128,7 @@ export class Motor {
     // Bloques «cuando la IA vea…»: se disparan al cambiar la clase reconocida
     this.reloj = setInterval(() => {
       const c = this.ia.clase
+      if (c && c !== this.claseAnterior) this.alClase(c)
       if (c && c !== this.claseAnterior) for (const h of this.hilos) if (h.tipo === 'ia_cuando_ve' && h.arg === c) this.lanzar(h)
       this.claseAnterior = c
     }, 100)
@@ -244,6 +248,7 @@ export class Motor {
       decir: async (texto: unknown, seg?: unknown, piensa = false) => {
         const txt = typeof texto === 'number' ? String(Math.round(texto * 100) / 100) : String(texto ?? '')
         e.dice = txt; e.piensa = piensa; m.sucio = true
+        if (txt) m.alDecir(s.nombre, txt)
         if (seg === undefined) return
         await pausa(Math.max(0.1, numero(seg)) * 1000)
         if (e.dice === txt) { e.dice = ''; m.sucio = true }

@@ -53,10 +53,10 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
   const divBloques = useRef<HTMLDivElement>(null)
   const ws = useRef<any>(null)
   const libs = useRef<any>(null)
-  const motorRef = useRef<WeDoMotor>()
+  const motorRef = useRef<WeDoMotor | undefined>(undefined)
   if (!motorRef.current) motorRef.current = new WeDoMotor()
   const motor = motorRef.current
-  const hubRef = useRef<HubWeDo>()
+  const hubRef = useRef<HubWeDo | undefined>(undefined)
   if (!hubRef.current) hubRef.current = new HubWeDo()
   const hub = hubRef.current
 

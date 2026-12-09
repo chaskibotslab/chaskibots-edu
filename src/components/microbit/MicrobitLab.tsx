@@ -37,7 +37,7 @@ export default function MicrobitLab() {
   const divBloques = useRef<HTMLDivElement>(null)
   const ws = useRef<any>(null)
   const libs = useRef<any>(null)
-  const motorRef = useRef<MicrobitMotor>()
+  const motorRef = useRef<MicrobitMotor | undefined>(undefined)
   if (!motorRef.current) motorRef.current = new MicrobitMotor()
   const motor = motorRef.current
 

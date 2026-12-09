@@ -27,10 +27,14 @@ export async function GET(request: NextRequest) {
     const userName = searchParams.get('userName')
     const levelId = searchParams.get('levelId')
     const publicOnly = searchParams.get('public') === 'true'
+    const soloPropios = auth.session.role === 'student' && !publicOnly
 
     let query = supabaseAdmin.from('blockly_projects').select('*').order('updated_at', { ascending: false })
-    if (userId) query = query.eq('user_id', userId)
-    if (userName) query = query.eq('user_name', userName)
+    if (soloPropios) query = query.eq('user_id', auth.session.id)
+    else {
+      if (userId) query = query.eq('user_id', userId)
+      if (userName) query = query.eq('user_name', userName)
+    }
     if (levelId) query = query.eq('level_id', levelId)
     if (publicOnly) query = query.eq('is_public', true)
 
@@ -51,7 +55,7 @@ export async function POST(request: NextRequest) {
     if (!projectName) return NextResponse.json({ error: 'projectName requerido' }, { status: 400 })
 
     const { data, error } = await supabaseAdmin.from('blockly_projects').insert({
-      user_id: userId || null, user_name: userName || null,
+      user_id: auth.session.role === 'student' ? auth.session.id : (userId || auth.session.id), user_name: userName || null,
       project_name: projectName, project_data: projectData || {},
       level_id: levelId || null, is_public: Boolean(isPublic),
     }).select().single()
@@ -75,9 +79,13 @@ export async function PATCH(request: NextRequest) {
     if (projectName !== undefined) fields.project_name = projectName
     if (projectData !== undefined) fields.project_data = projectData
     if (isPublic !== undefined) fields.is_public = Boolean(isPublic)
+    fields.updated_at = new Date().toISOString()
 
-    const { error } = await supabaseAdmin.from('blockly_projects').update(fields).eq('id', id)
+    let cambio = supabaseAdmin.from('blockly_projects').update(fields).eq('id', id)
+    if (auth.session.role === 'student') cambio = cambio.eq('user_id', auth.session.id)
+    const { data, error } = await cambio.select('id')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (!data?.length) return NextResponse.json({ error: 'Proyecto no encontrado' }, { status: 404 })
     return NextResponse.json({ success: true })
   } catch (error) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
@@ -89,10 +97,12 @@ export async function DELETE(request: NextRequest) {
   if (!auth.ok) return auth.response
   try {
     const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
+    const id = searchParams.get('id') || searchParams.get('projectId')
     if (!id) return NextResponse.json({ error: 'id requerido' }, { status: 400 })
 
-    const { error } = await supabaseAdmin.from('blockly_projects').delete().eq('id', id)
+    let borrado = supabaseAdmin.from('blockly_projects').delete().eq('id', id)
+    if (auth.session.role === 'student') borrado = borrado.eq('user_id', auth.session.id)
+    const { error } = await borrado
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })
   } catch (error) {
