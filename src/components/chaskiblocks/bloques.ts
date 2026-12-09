@@ -57,12 +57,17 @@ export const OBJETOS: [string, string][] = [
 export const PARTES: [string, string][] = [
   ['nariz', 'nose'], ['mano derecha', 'right_wrist'], ['mano izquierda', 'left_wrist'], ['ojo derecho', 'right_eye'], ['ojo izquierdo', 'left_eye'],
   ['hombro derecho', 'right_shoulder'], ['hombro izquierdo', 'left_shoulder'], ['codo derecho', 'right_elbow'], ['codo izquierdo', 'left_elbow'],
+  ['cadera derecha', 'right_hip'], ['cadera izquierda', 'left_hip'], ['rodilla derecha', 'right_knee'], ['rodilla izquierda', 'left_knee'],
+  ['tobillo derecho', 'right_ankle'], ['tobillo izquierdo', 'left_ankle'], ['oreja derecha', 'right_ear'], ['oreja izquierda', 'left_ear'],
 ]
+
+/** Gestos que reconoce el detector de manos. */
+export const GESTOS: [string, string][] = [['puño', 'puno'], ['mano abierta', 'abierta'], ['paz (dos dedos)', 'paz'], ['señalar (un dedo)', 'senalar'], ['pulgar arriba', 'pulgar']]
 
 /** Listas que cambian mientras se usa el editor; las leen los menús desplegables. */
 export const dinamicos = { sprites: ['Chaski'] as string[], clases: ['Clase 1', 'Clase 2'] as string[] }
 
-export const BLOQUES_SOMBRERO = ['ev_bandera', 'ev_tecla', 'ev_clic', 'ev_recibir', 'ia_cuando_ve']
+export const BLOQUES_SOMBRERO = ['ev_bandera', 'ev_tecla', 'ev_clic', 'ev_recibir', 'ia_cuando_ve', 'ctl_al_clonar']
 
 const V = (name: string, check?: string) => ({ type: 'input_value', name, ...(check ? { check } : {}) })
 const D = (name: string, options: [string, string][]) => ({ type: 'field_dropdown', name, options })
@@ -183,6 +188,33 @@ export function definirBloques(Blockly: any) {
     orden('ia_escuchar', 'ia_voz', 'escuchar y esperar', [], { tooltip: 'Espera a que digas algo por el micrófono y lo recuerda' }),
     valor('ia_oyo', 'ia_voz', '¿escuché %1 ?', [T('P', 'hola')], 'Boolean'),
     valor('ia_lo_oido', 'ia_voz', 'lo que escuché'),
+
+    // Clones: copias de un personaje que nacen mientras el programa corre
+    sombrero('ctl_al_clonar', 'control_sombrero', 'al comenzar como clon', [], { tooltip: 'Lo que hace cada copia apenas nace' }),
+    orden('ctl_clonar', 'control', 'crear un clon de mí', [], { tooltip: 'Nace una copia de este personaje, en el mismo lugar' }),
+    { type: 'ctl_borrar_clon', style: 'control', message0: 'eliminar este clon', previousStatement: null },
+
+    orden('ap_efecto', 'apariencia', 'fijar el efecto %1 a %2', [D('E', [['transparencia', 'transp'], ['color', 'color'], ['brillo', 'brillo']]), V('N')], { tooltip: 'De 0 a 100' }),
+    orden('ap_quitar_efectos', 'apariencia', 'quitar los efectos'),
+    orden('ap_capa', 'apariencia', 'ir %1', [D('C', [['al frente', 'frente'], ['al fondo', 'fondo']])]),
+
+    valor('op_letra', 'operadores', 'letra %1 de %2', [V('N'), V('T')]),
+    valor('op_longitud', 'operadores', 'largo de %1', [V('T')]),
+    valor('op_resto', 'operadores', 'resto de %1 ÷ %2', [V('A'), V('B')]),
+    valor('op_funcion', 'operadores', '%1 de %2', [D('F', [['valor absoluto', 'abs'], ['raíz cuadrada', 'sqrt'], ['piso', 'floor'], ['techo', 'ceil'], ['seno', 'sin'], ['coseno', 'cos']]), V('N')]),
+
+    // Listas: muchos datos con un solo nombre
+    orden('ls_agregar', 'variable_blocks', 'añadir %1 a la lista %2', [V('V'), T('L', 'lista')]),
+    orden('ls_quitar', 'variable_blocks', 'quitar el elemento %1 de la lista %2', [V('N'), T('L', 'lista')]),
+    orden('ls_vaciar', 'variable_blocks', 'vaciar la lista %1', [T('L', 'lista')]),
+    valor('ls_elemento', 'variable_blocks', 'elemento %1 de la lista %2', [V('N'), T('L', 'lista')]),
+    valor('ls_azar', 'variable_blocks', 'elemento al azar de la lista %1', [T('L', 'lista')]),
+    valor('ls_largo', 'variable_blocks', 'largo de la lista %1', [T('L', 'lista')]),
+    valor('ls_contiene', 'variable_blocks', '¿la lista %1 contiene %2 ?', [T('L', 'lista'), V('V')], 'Boolean'),
+
+    valor('ia_dedos', 'ia_cuerpo', 'dedos levantados', [], null, { tooltip: 'Cuántos dedos de tu mano ve levantados la IA (0 a 5)' }),
+    valor('ia_gesto', 'ia_cuerpo', '¿mi mano hace %1 ?', [D('G', GESTOS)], 'Boolean'),
+    valor('ia_parte_dist', 'ia_cuerpo', 'distancia entre mi %1 y mi %2', [D('A', PARTES), D('B', PARTES)]),
   ])
 
   // Bloques con menús que dependen del proyecto (personajes y clases entrenadas)
@@ -194,6 +226,15 @@ export function definirBloques(Blockly: any) {
     init(this: any) {
       this.appendDummyInput().appendField('¿tocando').appendField(menu(objetivos), 'O').appendField('?')
       this.setOutput(true, 'Boolean'); this.setStyle('sensores')
+    },
+  }
+  Blockly.Blocks['se_de'] = {
+    init(this: any) {
+      this.appendDummyInput()
+        .appendField(new Blockly.FieldDropdown([['posición en x', 'x'], ['posición en y', 'y'], ['dirección', 'dir'], ['tamaño', 'tam'], ['número de disfraz', 'disfraz']]), 'P')
+        .appendField('de').appendField(menu(() => objetivos().slice(2)), 'O')
+      this.setOutput(true, null); this.setStyle('sensores')
+      this.setTooltip('Un dato de otro personaje')
     },
   }
   Blockly.Blocks['se_distancia'] = {
@@ -229,6 +270,7 @@ export function crearTema(Blockly: any) {
   for (const [k, c] of Object.entries(COLORES)) blockStyles[k] = estilo(c)
   blockStyles.eventos_sombrero = estilo(COLORES.eventos, { hat: 'cap' })
   blockStyles.ia_imagen_sombrero = estilo(COLORES.ia_imagen, { hat: 'cap' })
+  blockStyles.control_sombrero = estilo(COLORES.control, { hat: 'cap' })
   // Bloques de fábrica de Blockly que usamos en Operadores y Variables
   blockStyles.math_blocks = estilo(COLORES.operadores)
   blockStyles.logic_blocks = estilo(COLORES.operadores)
@@ -346,6 +388,27 @@ export function crearGenerador(jsMod: any) {
   R('ia_parte_visible', b => `api.parteVisible(${campo(b, 'P')})`)
   R('ia_parte_x', b => `api.parteX(${campo(b, 'P')})`)
   R('ia_parte_y', b => `api.parteY(${campo(b, 'P')})`)
+  R('ia_dedos', () => 'api.dedos()')
+  R('ia_gesto', b => `api.gesto(${campo(b, 'G')})`)
+  R('ia_parte_dist', b => `api.parteDist(${campo(b, 'A')}, ${campo(b, 'B')})`)
+
+  O('ctl_clonar', () => 'api.clonar();')
+  O('ctl_borrar_clon', () => 'api.borrarClon();')
+  O('ap_efecto', b => `api.efecto(${campo(b, 'E')}, ${val(b, 'N', '0')});`)
+  O('ap_quitar_efectos', () => 'api.quitarEfectos();')
+  O('ap_capa', b => `api.capa(${campo(b, 'C')});`)
+  R('se_de', b => `api.de(${campo(b, 'P')}, ${campo(b, 'O')})`)
+  R('op_letra', b => `api.letra(${val(b, 'N', '1')}, ${val(b, 'T', "''")})`)
+  R('op_longitud', b => `String(${val(b, 'T', "''")}).length`)
+  R('op_resto', b => `api.resto(${val(b, 'A', '0')}, ${val(b, 'B', '1')})`)
+  R('op_funcion', b => `api.funcion(${campo(b, 'F')}, ${val(b, 'N', '0')})`)
+  O('ls_agregar', b => `api.lista(${campo(b, 'L')}).push(${val(b, 'V', "''")}); api.cambio();`)
+  O('ls_quitar', b => `api.lista(${campo(b, 'L')}).splice(Math.round(Number(${val(b, 'N', '1')})) - 1, 1); api.cambio();`)
+  O('ls_vaciar', b => `api.lista(${campo(b, 'L')}).length = 0; api.cambio();`)
+  R('ls_elemento', b => `api.elemento(${campo(b, 'L')}, ${val(b, 'N', '1')})`)
+  R('ls_azar', b => `api.elemento(${campo(b, 'L')}, 1 + Math.floor(Math.random() * api.lista(${campo(b, 'L')}).length))`)
+  R('ls_largo', b => `api.lista(${campo(b, 'L')}).length`)
+  R('ls_contiene', b => `api.lista(${campo(b, 'L')}).some(x => String(x).toLowerCase() === String(${val(b, 'V', "''")}).toLowerCase())`)
   O('ia_escuchar', () => 'await api.escuchar();')
   R('ia_oyo', b => `api.oyo(${campo(b, 'P')})`)
   R('ia_lo_oido', () => 'api.loOido()')
@@ -368,7 +431,7 @@ const cat = (name: string, estilo: string, contents: any[]) => ({ kind: 'categor
 export const CATEGORIAS: { nombre: string; color: string }[] = [
   { nombre: 'Eventos', color: COLORES.eventos }, { nombre: 'Movimiento', color: COLORES.movimiento }, { nombre: 'Apariencia', color: COLORES.apariencia },
   { nombre: 'Sonido', color: COLORES.sonido }, { nombre: 'Control', color: COLORES.control }, { nombre: 'Sensores', color: COLORES.sensores },
-  { nombre: 'Operadores', color: COLORES.operadores }, { nombre: 'Variables', color: COLORES.variables }, { nombre: 'Lápiz', color: COLORES.lapiz },
+  { nombre: 'Operadores', color: COLORES.operadores }, { nombre: 'Variables', color: COLORES.variables }, { nombre: 'Listas', color: COLORES.variables }, { nombre: 'Lápiz', color: COLORES.lapiz },
   { nombre: 'IA · Imagen', color: COLORES.ia_imagen }, { nombre: 'IA · Objetos', color: COLORES.ia_objetos }, { nombre: 'IA · Cuerpo', color: COLORES.ia_cuerpo }, { nombre: 'IA · Voz', color: COLORES.ia_voz },
 ]
 
@@ -387,14 +450,18 @@ export const TOOLBOX = {
       bl('ap_decir_seg', { T: txt('¡Hola!'), S: num(2) }), bl('ap_decir', { T: txt('¡Hola!') }), bl('ap_pensar_seg', { T: txt('Mmm...'), S: num(2) }),
       bl('ap_disfraz_sig'), bl('ap_disfraz_num', { N: num(1) }), bl('ap_fondo'), bl('ap_fondo_sig'),
       bl('ap_tam_cambiar', { N: num(10) }), bl('ap_tam_fijar', { N: num(100) }), bl('ap_mostrar'), bl('ap_esconder'), bl('ap_tam'), bl('ap_disfraz'),
+      rotulo('Efectos y capas'),
+      bl('ap_efecto', { N: num(50) }), bl('ap_quitar_efectos'), bl('ap_capa'),
     ]),
     cat('Sonido', 'sonido', [bl('sn_sonido'), bl('sn_nota', { S: num(0.4) }), bl('sn_hablar', { T: txt('Hola, soy Chaski') })]),
     cat('Control', 'control', [
       bl('ctl_esperar', { S: num(1) }), bl('ctl_repetir', { N: num(10) }), bl('ctl_por_siempre'), bl('ctl_si'), bl('ctl_si_sino'),
       bl('ctl_esperar_hasta'), bl('ctl_repetir_hasta'), bl('ctl_detener'),
+      rotulo('Clones: copias del personaje'),
+      bl('ctl_clonar'), bl('ctl_al_clonar'), bl('ctl_borrar_clon'),
     ]),
     cat('Sensores', 'sensores', [
-      bl('se_tocando'), bl('se_distancia'), bl('se_preguntar', { T: txt('¿Cómo te llamas?') }), bl('se_respuesta'),
+      bl('se_tocando'), bl('se_distancia'), bl('se_de'), bl('se_preguntar', { T: txt('¿Cómo te llamas?') }), bl('se_respuesta'),
       bl('se_tecla'), bl('se_raton_abajo'), bl('se_raton_x'), bl('se_raton_y'), bl('se_cronometro'), bl('se_reiniciar_crono'),
     ]),
     cat('Operadores', 'operadores', [
@@ -402,8 +469,14 @@ export const TOOLBOX = {
       bl('logic_compare', { A: num(0), B: num(50) }, { fields: { OP: 'GT' } }), bl('logic_compare', { A: num(0), B: num(50) }, { fields: { OP: 'LT' } }), bl('logic_compare', { A: num(0), B: num(50) }),
       bl('logic_operation'), bl('logic_operation', undefined, { fields: { OP: 'OR' } }), bl('logic_negate'),
       bl('op_unir', { A: txt('hola '), B: txt('mundo') }), bl('op_contiene', { A: txt('robot'), B: txt('o') }), bl('op_redondear', { N: num(3.7) }),
+      bl('op_resto', { A: num(7), B: num(2) }), bl('op_funcion', { N: num(-5) }), bl('op_letra', { N: num(1), T: txt('robot') }), bl('op_longitud', { T: txt('robot') }),
     ]),
     { kind: 'category', name: 'Variables', categorystyle: 'variables', custom: 'VARIABLE' },
+    cat('Listas', 'variables', [
+      rotulo('Una lista guarda muchos datos con un nombre'),
+      bl('ls_agregar', { V: txt('dato') }), bl('ls_quitar', { N: num(1) }), bl('ls_vaciar'),
+      bl('ls_elemento', { N: num(1) }), bl('ls_azar'), bl('ls_largo'), bl('ls_contiene', { V: txt('dato') }),
+    ]),
     cat('Lápiz', 'lapiz', [bl('lz_borrar'), bl('lz_bajar'), bl('lz_subir'), bl('lz_color'), bl('lz_grosor', { N: num(3) }), bl('lz_sellar')]),
     cat('IA · Imagen', 'ia_imagen', [
       rotulo('Entrena tu modelo con el botón «Entrenar modelo»'),
@@ -417,7 +490,9 @@ export const TOOLBOX = {
     ]),
     cat('IA · Cuerpo', 'ia_cuerpo', [
       rotulo('La IA sigue tu cuerpo con la cámara'),
-      bl('ia_ir_a_parte'), bl('ia_parte_visible'), bl('ia_parte_x'), bl('ia_parte_y'),
+      bl('ia_ir_a_parte'), bl('ia_parte_visible'), bl('ia_parte_x'), bl('ia_parte_y'), bl('ia_parte_dist'),
+      rotulo('Tu mano frente a la cámara'),
+      bl('ia_dedos'), bl('ia_gesto'),
     ]),
     cat('IA · Voz', 'ia_voz', [
       rotulo('La IA entiende lo que dices'),

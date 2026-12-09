@@ -578,6 +578,111 @@ export const ACTIVIDADES: Actividad[] = [
           si(oyo('alto'), decir('Hasta luego', 1.5), B('ctl_detener', { fields: { Q: 'todo' } }))))), { tam: 70, rot: 'todo' }),
     ]),
   },
+  // ------------------------------------------------ clones, listas y gestos
+  {
+    id: 'meteoritos', emoji: '🚀', titulo: 'Lluvia de meteoritos', nivel: 'Avanzado', tipo: 'Programación', minutos: 50,
+    resumen: 'Un juego de verdad: decenas de meteoritos caen a la vez y tu nave los esquiva. Todos salen de un solo personaje.',
+    idea: 'Un clon es una copia de un personaje que nace mientras el programa corre. Programas uno solo y cada copia sigue las mismas órdenes por su cuenta: así se hacen las lluvias, los disparos y los enemigos de los videojuegos.',
+    necesita: 'Teclado.',
+    pasos: [
+      'Crea las variables «puntos» y «vidas».',
+      'Nave: al iniciar, puntos a 0 y vidas a 3. Luego «repetir hasta que (vidas) < 1» con las flechas izquierda y derecha sumando -8 y 8 a x.',
+      'Después de ese repetir: decir los puntos y «detener todo».',
+      'Meteorito: al iniciar, «esconder» (el original no juega) y «repetir hasta que (vidas) < 1»: «crear un clon de mí» y «esperar 0.6 segundos».',
+      'Meteorito, segundo programa: «al comenzar como clon», «ir a x: (número al azar entre -220 y 220) y: 170» y «mostrar».',
+      'Debajo: «repetir hasta que (posición en y) < -170»: «sumar a y -5». Si toca la Nave: resta 1 a vidas, sonido y «eliminar este clon».',
+      'Al salir del repetir, el meteorito llegó al suelo: suma 1 a puntos y «eliminar este clon».',
+    ],
+    reto: 'Haz que caigan más rápido según los puntos, y agrega estrellas (otro personaje con clones) que den 5 puntos al tocarlas.',
+    solucion: () => proyecto('Lluvia de meteoritos', 'espacio', [
+      personaje('s1', 'Nave', ['🚀'], 0, -140, bloques(guion(40, 40, bandera(), fijar('puntos', n(0)), fijar('vidas', n(3)), irXY(0, -140),
+        B('ctl_repetir_hasta', { inputs: { C: { block: comparar(v(leer('vidas')), 'LT', n(1)) }, DO: { block: pila(
+          si(tecla('ArrowLeft'), sumarX(-8)), si(tecla('ArrowRight'), sumarX(8))) } } }),
+        sonido('alarma'), B('ap_decir', { inputs: { T: con(unir(t('Fin del juego. Puntos: '), con(leer('puntos'), t(''))), t('')) } }), B('ctl_detener', { fields: { Q: 'todo' } }))), { tam: 90, rot: 'no' }),
+      personaje('s2', 'Meteorito', ['🔥'], 0, 170, bloques(
+        guion(40, 40, bandera(), B('ap_esconder'), esperar(0.5),
+          B('ctl_repetir_hasta', { inputs: { C: { block: comparar(v(leer('vidas')), 'LT', n(1)) }, DO: { block: pila(B('ctl_clonar'), esperar(0.6)) } } })),
+        guion(40, 320, B('ctl_al_clonar'), B('mv_ir_xy', { inputs: { X: v(azar(-220, 220)), Y: n(170) } }), B('ap_mostrar'),
+          B('ctl_repetir_hasta', { inputs: { C: { block: comparar(v(B('mv_y')), 'LT', n(-170)) }, DO: { block: pila(
+            sumarY(-5),
+            si(tocando('Nave'), sumar('vidas', -1), sonido('láser'), B('ctl_borrar_clon'))) } } }),
+          sumar('puntos', 1), B('ctl_borrar_clon'))), { tam: 70, rot: 'no' }),
+    ], { variables: variables('puntos', 'vidas') }),
+  },
+  {
+    id: 'compras', emoji: '📦', titulo: 'Lista de compras con memoria', nivel: 'Avanzado', tipo: 'Programación', minutos: 40,
+    resumen: 'Chaski anota todo lo que le dictas, sin límite, y después te lo lee numerado.',
+    idea: 'Una variable guarda un solo dato. Una lista guarda muchos con un solo nombre, y cada uno tiene su número de posición. Con un contador se recorre la lista de principio a fin.',
+    necesita: 'Teclado.',
+    pasos: [
+      'Crea las variables «listo» e «i». Al iniciar: «vaciar la lista compras» y «fijar listo a 0».',
+      'Agrega «repetir hasta que (listo) = 1». Dentro: «preguntar ¿Qué falta comprar? (escribe fin para terminar) y esperar».',
+      'Con un «si … entonces / si no»: si (respuesta) = fin, «fijar listo a 1»; si no, «añadir (respuesta) a la lista compras».',
+      'Para leerla: «fijar i a 1» y «repetir (largo de la lista compras) veces».',
+      'Dentro: «decir (unir (i) con (unir . con (elemento (i) de la lista compras))) durante 1.5 segundos» y «cambiar i por 1».',
+      'Al final: «decir (unir Total: con (largo de la lista compras))».',
+    ],
+    reto: 'No anotes un producto repetido: usa «¿la lista compras contiene …?» antes de añadir.',
+    solucion: () => proyecto('Lista de compras', 'cuadricula', [
+      personaje('s1', 'Chaski', ['🤖', '😀'], 0, -40, bloques(guion(40, 40, bandera(), B('ls_vaciar', { fields: { L: 'compras' } }), fijar('listo', n(0)),
+        B('ctl_repetir_hasta', { inputs: { C: { block: comparar(v(leer('listo')), 'EQ', n(1)) }, DO: { block: pila(
+          B('se_preguntar', { inputs: { T: t('¿Qué falta comprar? (escribe fin para terminar)') } }),
+          siSino(comparar(con(B('se_respuesta'), t('')), 'EQ', t('fin')),
+            [fijar('listo', n(1))],
+            [B('ls_agregar', { fields: { L: 'compras' }, inputs: { V: con(B('se_respuesta'), t('')) } }), sonido('pop')])) } } }),
+        disfraz(2), fijar('i', n(1)),
+        B('ctl_repetir', { inputs: { N: v(B('ls_largo', { fields: { L: 'compras' } }), 1), DO: { block: pila(
+          B('ap_decir_seg', { inputs: { T: con(unir(con(leer('i'), t('')), con(unir(t('. '), con(B('ls_elemento', { fields: { L: 'compras' }, inputs: { N: v(leer('i'), 1) } }), t(''))), t(''))), t('')), S: n(1.5) } }),
+          sumar('i', 1)) } } }),
+        B('ap_decir', { inputs: { T: con(unir(t('Total de productos: '), con(B('ls_largo', { fields: { L: 'compras' } }), t(''))), t('')) } }))), { tam: 150 }),
+    ], { variables: variables('listo', 'i') }),
+  },
+  {
+    id: 'dedos', emoji: '✋', titulo: 'Muéstrame los dedos', nivel: 'Avanzado', tipo: 'IA · Cuerpo', minutos: 35,
+    resumen: 'Chaski pide un número y tú respondes mostrando esa cantidad de dedos a la cámara.',
+    idea: 'La IA encuentra 21 puntos en tu mano. Comparando la punta de cada dedo con su nudillo sabe cuáles están estirados: con eso una computadora puede leer números y gestos sin teclado.',
+    necesita: 'Cámara y tu mano bien iluminada, a unos 50 cm.',
+    pasos: [
+      'Crea las variables «meta» y «puntos». Al iniciar: «encender el video en el escenario» y puntos a 0.',
+      'Agrega «repetir 5 veces». Dentro: «fijar meta a número al azar entre 1 y 5».',
+      '«decir (unir Muéstrame con (unir (meta) con dedos))».',
+      '«esperar hasta que (dedos levantados) = (meta)».',
+      'Cuando acierta: suma 1 a puntos, un sonido y «esperar 1 segundos».',
+      'Al final: «decir ¡Lo lograste!». Prueba también el bloque «¿mi mano hace puño?».',
+    ],
+    reto: 'Mide el tiempo con el cronómetro y guarda el mejor en una variable «récord».',
+    solucion: () => proyecto('Muéstrame los dedos', 'cielo', [
+      personaje('s1', 'Chaski', ['🤖', '😀'], -160, -100, bloques(guion(40, 40, bandera(), video(true), fijar('puntos', n(0)), disfraz(1), decir('Responde con tu mano', 2),
+        repetir(5,
+          fijar('meta', v(azar(1, 5))),
+          B('ap_decir', { inputs: { T: con(unir(t('Muéstrame '), con(unir(con(leer('meta'), t('')), t(' dedos')), t(''))), t('')) } }),
+          esperarHasta(comparar(v(B('ia_dedos')), 'EQ', v(leer('meta')))),
+          disfraz(2), sumar('puntos', 1), sonido('moneda'), esperar(1), disfraz(1)),
+        sonido('campana'), decirFijo('¡Lo lograste!'))), { tam: 130 }),
+    ], { variables: variables('meta', 'puntos') }),
+  },
+  {
+    id: 'sentadillas', emoji: '🧒', titulo: 'Contador de sentadillas', nivel: 'Avanzado', tipo: 'IA · Cuerpo', minutos: 45,
+    resumen: 'Un entrenador que cuenta tus sentadillas mirando cómo sube y baja tu cadera.',
+    idea: 'Para contar repeticiones no basta mirar una posición: hay que recordar el estado. El programa anota «estoy abajo» y solo suma cuando vuelves a subir. Así funcionan las aplicaciones de ejercicio.',
+    necesita: 'Cámara y espacio para que se te vea de la cabeza a las rodillas.',
+    pasos: [
+      'Crea las variables «base», «abajo» y «cuenta». Al iniciar: video encendido, cuenta a 0 y abajo a 0.',
+      'Calibra: «decir Párate derecho durante 3 segundos» y luego «fijar base a (y de mi cadera derecha)».',
+      'Dentro de un «por siempre»: «si (y de mi cadera derecha) < ((base) − 40) y (abajo) = 0»: «fijar abajo a 1».',
+      'Otro «si»: «(y de mi cadera derecha) > ((base) − 15) y (abajo) = 1»: «fijar abajo a 0», suma 1 a cuenta y un sonido.',
+      'Al final del «por siempre»: «decir (unir Sentadillas: con (cuenta))».',
+    ],
+    reto: 'Termina al llegar a 10 y di cuánto tiempo tardaste. Cambia la cadera por la muñeca para contar saltos de brazos.',
+    solucion: () => proyecto('Contador de sentadillas', 'blanco', [
+      personaje('s1', 'Chaski', ['🤖', '😀'], -170, -110, bloques(guion(40, 40, bandera(), video(true), fijar('cuenta', n(0)), fijar('abajo', n(0)),
+        decir('Párate derecho, que te vea completo', 3), fijar('base', v(parteY('right_hip'))), sonido('campana'),
+        siempre(
+          si(y(comparar(v(parteY('right_hip')), 'LT', v(resta(v(leer('base')), n(40)))), comparar(v(leer('abajo')), 'EQ', n(0))), fijar('abajo', n(1)), disfraz(2)),
+          si(y(comparar(v(parteY('right_hip')), 'GT', v(resta(v(leer('base')), n(15)))), comparar(v(leer('abajo')), 'EQ', n(1))), fijar('abajo', n(0)), sumar('cuenta', 1), sonido('pop'), disfraz(1)),
+          B('ap_decir', { inputs: { T: con(unir(t('Sentadillas: '), con(leer('cuenta'), t(''))), t('')) } })))), { tam: 130 }),
+    ], { variables: variables('base', 'abajo', 'cuenta') }),
+  },
 ]
 
 /** Proyecto para empezar una actividad paso a paso: los personajes listos y los bloques por armar. */

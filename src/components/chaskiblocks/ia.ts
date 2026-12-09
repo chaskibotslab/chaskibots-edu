@@ -32,6 +32,9 @@ export class MotorIA {
   cuerpo: Record<string, PuntoCuerpo> = {}
   oido = ''
   escuchando = false
+  /** Mano frente a la cámara: dedos levantados (0–5) y gesto reconocido. */
+  dedos = 0
+  gesto = ''
 
   // Qué modelos necesita el programa que está corriendo
   usar = { objetos: false, cuerpo: false, mano: false }
@@ -315,9 +318,24 @@ export class MotorIA {
     this.cuerpo = cuerpo
   }
 
+  /** Cuenta los dedos estirados comparando la punta de cada dedo con su nudillo, medidos desde la muñeca. */
+  private leerDedos(lm?: { x: number; y: number }[]) {
+    if (!lm || lm.length < 21) { this.dedos = 0; this.gesto = ''; return }
+    const d = (a: number, b: number) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y)
+    const pulgar = d(4, 17) > d(2, 17) * 1.15
+    const [indice, medio, anular, menique] = [8, 12, 16, 20].map(punta => d(punta, 0) > d(punta - 2, 0) * 1.12)
+    const n = [pulgar, indice, medio, anular, menique].filter(Boolean).length
+    this.dedos = n
+    this.gesto = n === 0 ? 'puno' : n === 5 ? 'abierta'
+      : indice && medio && !anular && !menique ? 'paz'
+        : indice && !medio && !anular && !menique ? 'senalar'
+          : pulgar && !indice && !medio && !anular && !menique ? 'pulgar' : ''
+  }
+
   private async verMano(c: HTMLCanvasElement) {
     const hands = await this.manos.estimateHands(c, { flipHorizontal: false })
     const nuevo: Record<string, PuntoCuerpo> = {}
+    this.leerDedos(hands[0]?.keypoints)
     for (const h of hands) {
       const lm = h.keypoints || []
       const palma = lm[9] || lm[0] // centro de la palma (más estable que la muñeca)
