@@ -5,7 +5,6 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useAuth } from '@/components/AuthProvider'
-import CourseAuthGuard from '@/components/CourseAuthGuard'
 import {
   ArrowLeft, Printer, Loader2, AlertCircle, BookOpen, Package, Calendar,
   Brain, Cpu, FileText, Menu, X, Home, GraduationCap, Settings,
@@ -261,18 +260,7 @@ export default function AcademiaKitPage() {
   const params = useParams<{ schoolId: string; kitId: string }>()
   const kitId = params?.kitId as string
 
-  // CourseAuthGuard necesita el levelId para decidir el acceso -- lo
-  // sacamos del propio kitId (ej. "kit-lv-octavo-egb" -> "octavo-egb")
-  // de forma best-effort; si no calza, el guard igual deja pasar a
-  // admin/teacher y pide clave a los demas, no rompe el flujo.
-  // El prefijo del colegio cambia ("kit-lv-…", "kit-copol-…"): se toma el
-  // grado del final del id. Con solo quitar "kit-lv-", a los docentes de
-  // otros colegios les quedaba "copol-sexto-egb" y se les pedía clave.
-  const guessedLevelId = /(inicial-\d+|[a-z]+-(?:egb|bgu))$/.exec(kitId || '')?.[1] || kitId?.replace(/^kit-(lv-)?/, '') || ''
-
-  return (
-    <CourseAuthGuard levelId={guessedLevelId} levelName="Curso de Academia">
-      <AcademiaKitPageInner kitId={kitId} />
-    </CourseAuthGuard>
-  )
+  // El acceso lo decide el servidor (/api/academia/kit/[id]): solo abre el
+  // curso quien lo tiene asignado por colegio y nivel. Aquí no se adivina nada.
+  return <AcademiaKitPageInner kitId={kitId} />
 }

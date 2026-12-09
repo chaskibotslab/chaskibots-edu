@@ -4,6 +4,7 @@
 
 import { cookies } from 'next/headers'
 import { verifySessionCookie, SESSION_COOKIE_NAME, type SessionPayload } from '@/lib/session'
+import { cuentaVigente } from '@/lib/requireAdmin'
 
 /** Con LAB_ENABLED distinto de "true", el laboratorio no existe (404). */
 export function laboratorioActivo(): boolean {
@@ -11,5 +12,5 @@ export function laboratorioActivo(): boolean {
 }
 
 export async function sesionLaboratorio(): Promise<SessionPayload | null> {
-  return verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value)
+  return cuentaVigente(await verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value))
 }

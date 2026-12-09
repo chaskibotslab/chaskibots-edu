@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { requireSession } from '@/lib/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
 // GET /api/academy?course=python
 // GET /api/academy?course=python&module=fundamentos
 // GET /api/academy?lesson=uuid
+// Requiere sesión: antes devolvía cursos y lecciones completas a cualquiera
+// que llamara la dirección, sin haber entrado a la plataforma.
 export async function GET(req: NextRequest) {
+  const auth = await requireSession(req)
+  if (!auth.ok) return auth.response
   try {
     const { searchParams } = new URL(req.url)
     const courseSlug = searchParams.get('course')

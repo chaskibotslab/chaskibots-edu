@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuth } from './AuthProvider'
-import { Menu, X, User, LogOut, Settings, ChevronLeft, Home, Bot, Brain, Shield, Box, FlaskConical, Cpu } from 'lucide-react'
+import { Menu, X, User, LogOut, Settings, KeyRound,ChevronLeft, Home, Bot, Brain, Shield, Box, FlaskConical, Cpu } from 'lucide-react'
 
 export default function Header() {
   const { user, logout, isAuthenticated, isAdmin } = useAuth()
@@ -131,6 +131,16 @@ export default function Header() {
                     <User className="w-4 h-4 text-chaski-primary" />
                     <span className="text-sm font-medium text-white">{user?.name}</span>
                   </Link>
+                  {user?.role !== 'student' && (
+                    <Link
+                      href="/cuenta/clave"
+                      className="hidden sm:block p-2 text-slate-400 hover:text-chaski-primary transition-colors"
+                      title="Mi contraseña"
+                      aria-label="Mi contraseña"
+                    >
+                      <KeyRound className="w-5 h-5" />
+                    </Link>
+                  )}
                   <button
                     onClick={logout}
                     className="hidden sm:block p-2 text-slate-400 hover:text-red-400 transition-colors"

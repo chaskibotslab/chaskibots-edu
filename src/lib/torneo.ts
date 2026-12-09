@@ -8,6 +8,7 @@ import { createHmac, createHash, timingSafeEqual } from 'crypto'
 import { NextRequest } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { verifySessionCookie, SESSION_COOKIE_NAME } from '@/lib/session'
+import { cuentaVigente } from '@/lib/requireAdmin'
 import type { Competencia } from '@/lib/torneoCompetencia'
 
 export const COOKIE_JUEZ = 'torneo_juez'
@@ -43,7 +44,7 @@ function cookieJuezValida(valor: string | undefined): boolean {
 // Juez = quien entró con la clave del torneo, o un administrador/docente de la plataforma.
 export async function esJuez(request: NextRequest): Promise<boolean> {
   if (cookieJuezValida(request.cookies.get(COOKIE_JUEZ)?.value)) return true
-  const sesion = await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value)
+  const sesion = await cuentaVigente(await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value))
   return sesion?.role === 'admin' || sesion?.role === 'teacher'
 }
 

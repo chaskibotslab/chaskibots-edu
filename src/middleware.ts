@@ -9,7 +9,7 @@ const ADMIN_ROUTES = ['/admin']
 const PROTECTED_ROUTES = [
   '/dashboard', '/tareas', '/simuladores', '/academy',
   '/diseno', '/hacking', '/ia', '/nivel', '/niveles', '/robotica',
-  '/academia',
+  '/academia', '/cuenta',
 ]
 
 export async function middleware(request: NextRequest) {
@@ -61,5 +61,6 @@ export const config = {
     '/niveles/:path*',
     '/robotica/:path*',
     '/academia/:path*',
+    '/cuenta/:path*',
   ]
 }

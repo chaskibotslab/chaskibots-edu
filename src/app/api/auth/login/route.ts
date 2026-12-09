@@ -53,6 +53,8 @@ export async function POST(request: NextRequest) {
       const response = NextResponse.json({
         success: true,
         user: result.user,
+        // Personal sin contraseña propia: la página lo lleva a ponerla.
+        mustSetPassword: result.user!.role !== 'student' && !result.user!.hasPassword,
         message: 'Login exitoso'
       })
       return await withSessionCookie(response, { id: result.user!.id, role: result.user!.role, email: result.user!.email })
@@ -80,6 +82,8 @@ export async function POST(request: NextRequest) {
       const response = NextResponse.json({
         success: true,
         user: result.user,
+        // Personal sin contraseña propia: la página lo lleva a ponerla.
+        mustSetPassword: result.user!.role !== 'student' && !result.user!.hasPassword,
         message: 'Login exitoso'
       })
       return await withSessionCookie(response, { id: result.user!.id, role: result.user!.role, email: result.user!.email })

@@ -29,9 +29,15 @@ function cleanupStale() {
 }
 
 export function getClientIp(request: { headers: Headers }): string {
+  // x-real-ip lo escribe el borde de Railway con la IP verdadera del cliente.
+  // Antes se tomaba el PRIMER valor de x-forwarded-for, que lo puede mandar
+  // el propio navegador: bastaba cambiarlo en cada intento para saltarse el
+  // bloqueo. Del x-forwarded-for solo es de fiar el último salto.
+  const real = request.headers.get('x-real-ip')
+  if (real) return real.trim()
   const forwarded = request.headers.get('x-forwarded-for')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  return request.headers.get('x-real-ip') || 'unknown'
+  if (forwarded) return forwarded.split(',').pop()!.trim()
+  return 'unknown'
 }
 
 export function checkLoginLock(ip: string): { locked: boolean; retryAfterSeconds?: number } {

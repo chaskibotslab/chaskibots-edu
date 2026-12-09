@@ -2,6 +2,11 @@
 const nextConfig = {
   reactStrictMode: true,
   images: {
+    // Apaga el optimizador de imágenes del servidor (/_next/image responde 404).
+    // Next.js 14 tiene fallos graves conocidos en ese servicio que solo se
+    // corrigen en versiones mayores; mientras no se actualice, las imágenes
+    // se sirven tal cual. Quitar esta línea al pasar a una versión corregida.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
@@ -39,8 +44,15 @@ const nextConfig = {
       {
         source: '/:path*',
         headers: [
-          { key: 'X-Frame-Options', value: 'ALLOWALL' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
+          // Solo el propio sitio y chaskibots.com pueden mostrar la plataforma
+          // dentro de un marco (antes: cualquier página, lo que permite engañar
+          // a un usuario para que haga clic sin saberlo).
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self' https://chaskibots.com https://*.chaskibots.com" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+          // Cámara, micrófono, USB/serie y Bluetooth: solo el propio sitio (IA, carga a placas, LEGO).
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), serial=(self), usb=(self), bluetooth=(self), geolocation=(), payment=()' },
         ],
       },
     ];

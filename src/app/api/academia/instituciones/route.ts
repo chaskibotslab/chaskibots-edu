@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { verifySessionCookie, SESSION_COOKIE_NAME } from '@/lib/session'
+import { cuentaVigente } from '@/lib/requireAdmin'
 import { academiaAccessFor } from '@/lib/academiaAccess'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 // pagina /niveles, pero las rutas de API tienen su propio matcher, asi
 // que el chequeo va tambien aqui.
 export async function GET(request: NextRequest) {
-  const session = await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value)
+  const session = await cuentaVigente(await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value))
   if (!session) {
     return NextResponse.json({ success: false, error: 'No autenticado' }, { status: 401 })
   }
