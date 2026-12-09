@@ -8,6 +8,7 @@
  */
 import type { ReactNode } from 'react'
 import {
+  RectangleVertical,
   Apple, Banana, Battery, Bike, Bird, Bug, Bus, Camera, Castle, Cat, Check, CircleDot, Cloud, Crown, Dog, Dribbble,
   Fish, Flag, Flame, Gem, Gift, Grab, GraduationCap, Hand, HardHat, Heart, HelpCircle, Highlighter, Home, Key, Lightbulb,
   Moon, Package, Pencil, PiggyBank, Pizza, Plane, Rabbit, Radar, Recycle, Rocket, Sailboat, Scissors, Sparkles, Squirrel,
@@ -32,6 +33,7 @@ const FICHAS: Record<string, [LucideIcon, string]> = {
   '🐟': [Fish, '#0284c7'], '🐢': [Turtle, '#15803d'], '🐛': [Bug, '#65a30d'], '🐝': [Bug, '#ca8a04'], '🐿': [Squirrel, '#b45309'],
   '❤': [Heart, '#dc2626'], '✅': [Check, '#16a34a'], '❌': [X, '#dc2626'], '❓': [HelpCircle, '#2563eb'], '🗑': [Trash2, '#475569'], '♻': [Recycle, '#16a34a'],
   // Tachos de colores del «Robot reciclador»
+  '🏓': [RectangleVertical, '#2563eb'], '🥅': [RectangleVertical, '#16a34a'],
   '🟦': [Trash2, '#2563eb'], '⬜': [Trash2, '#64748b'], '🟩': [Trash2, '#16a34a'],
   '🎯': [Target, '#dc2626'], '🚩': [Flag, '#16a34a'], '📦': [Package, '#b45309'], '🔋': [Battery, '#16a34a'], '📷': [Camera, '#1e293b'], '📡': [Radar, '#0f766e'],
 }

@@ -46,6 +46,25 @@ const suma = (a: any, b: any) => B('math_arithmetic', { fields: { OP: 'ADD' }, i
 const unir = (a: any, b: any) => B('op_unir', { inputs: { A: a, B: b } })
 const variables = (...nombres: string[]) => nombres.map(v => ({ name: v, id: v }))
 
+// Ayudas de las actividades avanzadas
+const v = (bloque: any, defecto = 0) => con(bloque, n(defecto))
+const mover = (pasos: any) => B('mv_mover', { inputs: { N: pasos } })
+const apuntar = (grados: any) => B('mv_apuntar', { inputs: { N: grados } })
+const azar = (desde: number, hasta: number) => B('math_random_int', { inputs: { FROM: n(desde), TO: n(hasta) } })
+const dividir = (a: any, b: any) => B('math_arithmetic', { fields: { OP: 'DIVIDE' }, inputs: { A: a, B: b } })
+const y = (a: any, b: any) => B('logic_operation', { fields: { OP: 'AND' }, inputs: { A: { block: a }, B: { block: b } } })
+const o = (a: any, b: any) => B('logic_operation', { fields: { OP: 'OR' }, inputs: { A: { block: a }, B: { block: b } } })
+const esperarHasta = (cond: any) => B('ctl_esperar_hasta', { inputs: { C: { block: cond } } })
+const parteY = (parte: string) => B('ia_parte_y', { fields: { P: parte } })
+const cuenta = (objeto: string) => B('ia_obj_cuenta', { fields: { O: objeto } })
+/** Una pregunta de trivia: suma 10 puntos si la respuesta contiene la clave; si no, quita una vida. */
+const pregunta = (texto: string, clave: string, explicacion: string) => [
+  B('se_preguntar', { inputs: { T: t(texto) } }),
+  siSino(B('op_contiene', { inputs: { A: con(B('se_respuesta'), t('')), B: t(clave) } }),
+    [sumar('puntos', 10), sonido('moneda'), decir('¡Correcto!', 1)],
+    [sumar('vidas', -1), sonido('láser'), decir(explicacion, 2)]),
+]
+
 function personaje(id: string, nombre: string, disfraces: string[], x: number, y: number, bl: any, extra: Partial<SpriteDef> = {}): SpriteDef {
   return { id, nombre, disfraces, disfraz: 0, x, y, dir: 90, tam: 100, visible: true, rot: 'lr', bloques: bl, ...extra }
 }
@@ -84,11 +103,11 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'Un programa es una lista de órdenes. La computadora las cumple una por una, de arriba hacia abajo.',
     necesita: 'Solo la computadora.',
     pasos: [
-      'En Eventos, toma el bloque «al presionar 🚩». Todo programa empieza con un evento.',
+      'En Eventos, toma el bloque «al presionar Iniciar». Todo programa empieza con un evento.',
       'En Movimiento, encaja debajo «ir a x: y:» y escribe x: -150, y: 0. Así Chaski empieza a la izquierda.',
       'En Apariencia, agrega «decir ¡Hola! durante 2 segundos» y cambia el texto por tu saludo.',
       'En Movimiento, agrega «deslizar en 1 seg a x: 100 y: 0».',
-      'En Sonido, agrega «tocar el sonido salto». Presiona la bandera verde y mira qué pasa.',
+      'En Sonido, agrega «tocar el sonido salto». Presiona Iniciar y mira qué pasa.',
     ],
     reto: 'Haz que Chaski cambie de disfraz al llegar y que el fondo cambie a «Noche».',
     solucion: () => proyecto('Hola, Chaski', 'pradera', [
@@ -102,11 +121,11 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'Repetir es un superpoder: en vez de escribir 4 veces lo mismo, le dices a la computadora «repite 4 veces».',
     necesita: 'Solo la computadora.',
     pasos: [
-      'Empieza con «al presionar 🚩». Agrega «borrar todo lo dibujado» (Lápiz) e «ir a x: -60 y: -60».',
+      'Empieza con «al presionar Iniciar». Agrega «borrar todo lo dibujado» (Lápiz) e «ir a x: -60 y: -60».',
       'Agrega «apuntar en dirección 90» y «bajar el lápiz». Desde ahora, al moverse deja una línea.',
       'En Control, toma «repetir 10 veces» y cambia el 10 por 4: un cuadrado tiene 4 lados.',
       'Dentro del repetir pon «mover 120 pasos», «girar ↺ 90 grados» y «esperar 0.3 segundos».',
-      'Presiona la bandera. ¿Salió el cuadrado? Prueba otro color con «usar el color».',
+      'Presiona Iniciar. ¿Salió el cuadrado? Prueba otro color con «usar el color».',
     ],
     reto: 'Dibuja un triángulo (3 lados, giros de 120) y una estrella (5 lados, giros de 144).',
     solucion: () => proyecto('Dibuja con el lápiz', 'cuadricula', [
@@ -121,12 +140,12 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'Los juegos usan condiciones: «si pasa esto, entonces haz aquello». También guardan datos en variables, como los puntos.',
     necesita: 'El teclado.',
     pasos: [
-      'Con Chaski seleccionado: «al presionar 🚩» y debajo un «por siempre» (Control).',
+      'Con Chaski seleccionado: «al presionar Iniciar» y debajo un «por siempre» (Control).',
       'Dentro del por siempre pon un «si … entonces». En el hueco encaja «¿tecla flecha derecha presionada?» (Sensores) y adentro «sumar a x 8».',
       'Repite para las otras flechas: izquierda (sumar a x -8), arriba (sumar a y 8) y abajo (sumar a y -8).',
       'En Variables, crea una variable llamada «puntos». Al inicio del programa de Chaski pon «fijar puntos a 0».',
       'Haz clic en la Estrella, abajo del escenario. Cada personaje tiene sus propios bloques.',
-      'Estrella: «al presionar 🚩», «por siempre», «si ¿tocando Chaski? entonces»: «cambiar puntos por 1», «tocar el sonido moneda» e «ir a una posición al azar».',
+      'Estrella: «al presionar Iniciar», «por siempre», «si ¿tocando Chaski? entonces»: «cambiar puntos por 1», «tocar el sonido moneda» e «ir a una posición al azar».',
     ],
     reto: 'Agrega un enemigo 👻 que rebote por la pantalla. Si toca a Chaski, los puntos vuelven a 0.',
     solucion: () => proyecto('Atrapa la estrella', 'espacio', [
@@ -145,7 +164,7 @@ export const ACTIVIDADES: Actividad[] = [
       'Presiona «Entrenar modelo». Ya hay dos clases: «Verde» y «Rojo». Enciende la cámara.',
       'Muestra el objeto verde y mantén presionado «Grabar ejemplos» de la clase Verde hasta tener unos 20. Muévelo un poco mientras grabas.',
       'Haz lo mismo con el objeto rojo en la clase Rojo. Mira las barras: ¿la IA acierta? Cierra el panel.',
-      'Con el Carro seleccionado: «al presionar 🚩», «por siempre» y dentro «si ¿la IA ve Verde? entonces» (IA · Imagen): «mover 4 pasos».',
+      'Con el Carro seleccionado: «al presionar Iniciar», «por siempre» y dentro «si ¿la IA ve Verde? entonces» (IA · Imagen): «mover 4 pasos».',
       'Para que el carro dé la vuelta: dentro del mismo «si», agrega otro «si posición en x > 220 entonces»: «dar a x el valor -220».',
       'Selecciona el Semáforo. Usa dos bloques «cuando la IA vea»: con Rojo, «cambiar al disfraz número 1»; con Verde, «cambiar al disfraz número 2».',
     ],
@@ -200,7 +219,7 @@ export const ACTIVIDADES: Actividad[] = [
       'Haz lo mismo para Papel (mensaje «papel», tacho gris) y Orgánico (mensaje «organico», tacho verde).',
       'Selecciona el Tacho. «al recibir el mensaje plastico» → «cambiar al disfraz número 2» (azul).',
       'Agrega «al recibir papel» → disfraz 3 (gris) y «al recibir organico» → disfraz 4 (verde).',
-      'Presiona la bandera y muestra cada residuo a la cámara.',
+      'Presiona Iniciar y muestra cada residuo a la cámara.',
     ],
     reto: 'Agrega la clase «Nada» (la mesa vacía) para que Chaski no hable cuando no hay residuo.',
     solucion: () => proyecto('Robot reciclador', 'pradera', [
@@ -222,10 +241,10 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'La IA encuentra puntos de tu cuerpo en la imagen: nariz, ojos, hombros, manos. A eso se le llama estimación de pose. Con esos puntos funcionan los filtros de video.',
     necesita: 'Cámara. Ponte a un metro de la pantalla, con buena luz.',
     pasos: [
-      'Con la Nariz seleccionada: «al presionar 🚩» y «encender el video en el escenario» (IA · Imagen). Te verás en el escenario.',
+      'Con la Nariz seleccionada: «al presionar Iniciar» y «encender el video en el escenario» (IA · Imagen). Te verás en el escenario.',
       'Agrega «fijar la transparencia del video al 0 %» para verte bien.',
-      'Agrega un «por siempre» y dentro «ir a mi nariz» (IA · Cuerpo). Presiona la bandera y mueve la cabeza.',
-      'Selecciona el Sombrero. Programa: «al presionar 🚩», «por siempre», «ir a x: (x de mi nariz) y: (y de mi nariz + 90)».',
+      'Agrega un «por siempre» y dentro «ir a mi nariz» (IA · Cuerpo). Presiona Iniciar y mueve la cabeza.',
+      'Selecciona el Sombrero. Programa: «al presionar Iniciar», «por siempre», «ir a x: (x de mi nariz) y: (y de mi nariz + 90)».',
     ],
     reto: 'Agrega unas gafas 🕶️ que sigan tus ojos y un personaje que siga tu mano derecha.',
     solucion: () => proyecto('Nariz de payaso', 'blanco', [
@@ -241,9 +260,9 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'La cámara puede ser un control de juego. La IA sigue tu muñeca muchas veces por segundo y el programa usa su posición como si fuera un ratón.',
     necesita: 'Cámara y espacio para mover los brazos.',
     pasos: [
-      'Con la Mano seleccionada: «al presionar 🚩», «encender el video en el escenario», «por siempre», «ir a mi mano derecha».',
+      'Con la Mano seleccionada: «al presionar Iniciar», «encender el video en el escenario», «por siempre», «ir a mi mano derecha».',
       'Crea la variable «globos». Selecciona el Globo.',
-      'Globo: «al presionar 🚩», «fijar globos a 0» y «reiniciar cronómetro» (Sensores).',
+      'Globo: «al presionar Iniciar», «fijar globos a 0» y «reiniciar cronómetro» (Sensores).',
       'Agrega «repetir hasta que cronómetro > 30» (usa el bloque > de Operadores).',
       'Dentro: «si ¿tocando Mano? entonces»: «cambiar globos por 1», «tocar el sonido pop» e «ir a una posición al azar».',
       'Después del repetir, agrega «decir (unir ¡Tiempo! Globos: con globos)».',
@@ -263,7 +282,7 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'Detectar objetos es encontrar qué hay en la imagen y dónde está. Este modelo ya viene entrenado con miles de fotos y reconoce unas 80 cosas: personas, celulares, botellas, tazas, mochilas…',
     necesita: 'Cámara y un celular (o una botella, una taza, un libro).',
     pasos: [
-      '«al presionar 🚩» y «encender el video en el escenario». Verás recuadros sobre lo que la IA reconoce.',
+      '«al presionar Iniciar» y «encender el video en el escenario». Verás recuadros sobre lo que la IA reconoce.',
       'Agrega un «por siempre» y dentro un «si … entonces / si no».',
       'En el hueco pon «¿la IA detecta celular?» (IA · Objetos). Adentro: «cambiar al disfraz número 3», «decir ¡Guarda el celular!» y «tocar el sonido alarma».',
       'En el «si no», pon otro «si … entonces / si no» con «¿la IA detecta persona?».',
@@ -285,7 +304,7 @@ export const ACTIVIDADES: Actividad[] = [
     idea: 'El reconocimiento de voz convierte el sonido en texto. Luego el programa busca palabras clave en ese texto. Así funcionan los asistentes de los celulares y los parlantes inteligentes.',
     necesita: 'Micrófono y el navegador Chrome o Edge.',
     pasos: [
-      '«al presionar 🚩» y «decir en voz alta Hola, dime una orden».',
+      '«al presionar Iniciar» y «decir en voz alta Hola, dime una orden».',
       'Agrega un «por siempre» y dentro «escuchar y esperar» (IA · Voz). El programa se detiene hasta que hables.',
       'Agrega «si ¿escuché hola? entonces» → «decir en voz alta Hola, qué gusto escucharte».',
       'Agrega más órdenes: «noche» → cambiar el fondo a Noche; «día» → cambiar el fondo a Cielo.',
@@ -303,6 +322,260 @@ export const ACTIVIDADES: Actividad[] = [
         si(oyo('salta'), sonido('salto'), sumarY(60), esperar(0.2), sumarY(-60)),
         si(oyo('baila'), repetir(4, sumarX(20), esperar(0.1), sumarX(-20), esperar(0.1))),
         si(oyo('adiós'), hablar('Hasta luego'), B('ctl_detener', { fields: { Q: 'todo' } }))))), { tam: 160 }),
+    ]),
+  },
+  // ------------------------------------------------------------ nivel avanzado
+  {
+    id: 'pong', emoji: '⚽', titulo: 'Pong contra la computadora', nivel: 'Avanzado', tipo: 'Programación', minutos: 45,
+    resumen: 'Un juego completo: pelota que rebota, tu paleta con las flechas, un rival automático y marcador.',
+    idea: 'Un rival automático no es magia: es una regla. La paleta rival copia la altura de la pelota usando una variable que comparten los dos personajes.',
+    necesita: 'Teclado.',
+    pasos: [
+      'Crea las variables «puntos» y «altura».',
+      'Jugador: «al presionar Iniciar», «ir a x: -190 y: 0» y un «por siempre» con dos «si»: tecla flecha arriba suma 8 a y; flecha abajo suma -8.',
+      'Pelota: «fijar puntos a 0», «ir a x: 0 y: 0», «usar estilo de giro no girar» y «apuntar en dirección 60».',
+      'Dentro de un «por siempre»: «mover 7 pasos», «fijar altura a (posición en y)» y «si toca un borde, rebotar».',
+      'Rebote en la paleta: «si ¿tocando Jugador?»: «apuntar en dirección (0 − dirección)», «sumar a x 12», sumar 1 a puntos y un sonido.',
+      'Rival: «por siempre», «dar a y el valor (altura)». Así nunca falla. La pelota rebota en él igual que en ti, pero con «sumar a x -12».',
+      'Fin del juego: antes del rebote en el borde, «si (posición en x) < -212»: decir los puntos y «detener todo».',
+    ],
+    reto: 'Haz que el rival pueda fallar: en vez de copiar la altura, que se acerque de 5 en 5 pasos. Sube la velocidad de la pelota cada 5 puntos.',
+    solucion: () => proyecto('Pong', 'noche', [
+      personaje('s1', 'Pelota', ['⚽'], 0, 0, bloques(guion(40, 40, bandera(), fijar('puntos', n(0)), irXY(0, 0), B('mv_rotacion', { fields: { R: 'no' } }), apuntar(n(60)), siempre(
+        mover(n(7)),
+        fijar('altura', v(B('mv_y'))),
+        si(comparar(v(B('mv_x')), 'LT', n(-212)), sonido('alarma'), B('ap_decir', { inputs: { T: con(unir(t('Fin del juego. Puntos: '), con(leer('puntos'), t(''))), t('')) } }), B('ctl_detener', { fields: { Q: 'todo' } })),
+        B('mv_rebotar'),
+        si(tocando('Jugador'), apuntar(v(resta(n(0), v(B('mv_dir'))))), sumarX(12), sumar('puntos', 1), sonido('pop')),
+        si(tocando('Rival'), apuntar(v(resta(n(0), v(B('mv_dir'))))), sumarX(-12), sonido('tambor'))))), { tam: 55, rot: 'no' }),
+      personaje('s2', 'Jugador', ['🏓'], -190, 0, bloques(guion(40, 40, bandera(), irXY(-190, 0), siempre(
+        si(tecla('ArrowUp'), sumarY(8)), si(tecla('ArrowDown'), sumarY(-8))))), { tam: 90, rot: 'no' }),
+      personaje('s3', 'Rival', ['🥅'], 200, 0, bloques(guion(40, 40, bandera(), irXY(200, 0), siempre(
+        B('mv_fijar_y', { inputs: { N: v(leer('altura')) } })))), { tam: 90, rot: 'no' }),
+    ], { variables: variables('puntos', 'altura') }),
+  },
+  {
+    id: 'espiral', emoji: '🌟', titulo: 'Arte matemático: espirales', nivel: 'Avanzado', tipo: 'Programación', minutos: 30,
+    resumen: 'Dibuja figuras que parecen hechas a mano con solo cuatro bloques y una variable que crece.',
+    idea: 'Un patrón aparece cuando repites una regla sencilla y cambias un solo número en cada vuelta. Así se generan muchas imágenes por computadora.',
+    necesita: 'Nada más que la computadora.',
+    pasos: [
+      'Crea la variable «paso».',
+      '«al presionar Iniciar», «borrar todo lo dibujado», «ir a x: 0 y: 0», «fijar paso a 2» y «bajar el lápiz».',
+      'Agrega «repetir 110 veces».',
+      'Dentro: «mover (paso) pasos», «girar ↻ 89 grados» y «cambiar paso por 2».',
+      'Para cambiar de color a mitad del dibujo: «si paso > 110 entonces usar el color morado».',
+      'Prueba otros ángulos: 91, 120, 144, 61. Cada número da una figura distinta.',
+    ],
+    reto: 'Pregunta el ángulo al usuario con «preguntar … y esperar» y úsalo en el giro. ¿Con qué ángulo sale una estrella?',
+    solucion: () => proyecto('Espirales', 'blanco', [
+      personaje('s1', 'Lápiz', ['✏️'], 0, 0, bloques(guion(40, 40, bandera(), B('lz_borrar'), irXY(0, 0), apuntar(n(90)), fijar('paso', n(2)),
+        B('lz_color', { fields: { C: 'azul' } }), B('lz_grosor', { inputs: { N: n(2) } }), B('lz_bajar'),
+        repetir(110, mover(v(leer('paso'))), B('mv_girar_der', { inputs: { N: n(89) } }), sumar('paso', 2),
+          si(comparar(v(leer('paso')), 'GT', n(110)), B('lz_color', { fields: { C: 'morado' } }))),
+        B('lz_subir'))), { tam: 60, rot: 'todo' }),
+    ], { variables: variables('paso') }),
+  },
+  {
+    id: 'trivia', emoji: '❓', titulo: 'Trivia de robótica con vidas', nivel: 'Avanzado', tipo: 'Programación', minutos: 35,
+    resumen: 'Un concurso de preguntas con puntaje, tres vidas y un final distinto según cómo te vaya.',
+    idea: 'El programa compara lo que escribes con una palabra clave. Buscar si la respuesta «contiene» la clave acepta mayúsculas, frases largas y pequeños errores.',
+    necesita: 'Teclado.',
+    pasos: [
+      'Crea las variables «puntos» y «vidas». Al iniciar: puntos a 0 y vidas a 3.',
+      'Primera pregunta: «preguntar ¿Qué sensor mide distancia con sonido? y esperar».',
+      'Agrega un «si … entonces / si no» con «¿(respuesta) contiene ultras?».',
+      'Si acierta: suma 10 a puntos y un sonido. Si no: resta 1 a vidas y explica la respuesta correcta.',
+      'Repite el mismo grupo de bloques para dos preguntas más (clic derecho, «Duplicar»).',
+      'Al final: «si puntos > 15» felicita; si no, invita a jugar otra vez. Muestra el puntaje con «unir».',
+    ],
+    reto: 'Termina el juego apenas las vidas lleguen a 0 y agrega dos preguntas tuyas sobre tu kit.',
+    solucion: () => proyecto('Trivia de robótica', 'cuadricula', [
+      personaje('s1', 'Chaski', ['🤖', '😀', '😠'], 0, -40, bloques(guion(40, 40, bandera(), fijar('puntos', n(0)), fijar('vidas', n(3)), disfraz(1),
+        ...pregunta('¿Qué sensor mide distancia con sonido?', 'ultras', 'Era el sensor ultrasónico.'),
+        ...pregunta('¿Qué pieza hace girar las ruedas de un robot?', 'motor', 'Eran los motores.'),
+        ...pregunta('¿Cómo se llama repetir órdenes muchas veces: bucle o variable?', 'bucle', 'Se llama bucle.'),
+        siSino(comparar(v(leer('puntos')), 'GT', n(15)),
+          [disfraz(2), sonido('campana'), B('ap_decir', { inputs: { T: con(unir(t('¡Experto en robótica! Puntos: '), con(leer('puntos'), t(''))), t('')) } })],
+          [disfraz(1), B('ap_decir', { inputs: { T: con(unir(t('Sigue practicando. Puntos: '), con(leer('puntos'), t(''))), t('')) } })]))), { tam: 150 }),
+    ], { variables: variables('puntos', 'vidas') }),
+  },
+  {
+    id: 'calidad', emoji: '✅', titulo: 'Control de calidad con IA', nivel: 'Avanzado', tipo: 'IA · Imagen', minutos: 45,
+    resumen: 'Como en una fábrica: la IA revisa piezas, cuenta buenas y defectuosas, y solo decide cuando está segura.',
+    idea: 'Un modelo siempre responde algo, aunque dude. Por eso se usa un umbral: si la seguridad es menor al 80 %, el sistema no decide. Además cuenta cada pieza una sola vez esperando a que la mesa quede vacía.',
+    necesita: 'Cámara y dos tipos de objetos (por ejemplo, tapas enteras y tapas rotas, o papeles lisos y arrugados).',
+    pasos: [
+      'En «Entrenar modelo» crea tres clases: Buena, Defectuosa y Vacío (la mesa sin nada). Graba unos 30 ejemplos de cada una.',
+      'Crea las variables «buenas» y «defectuosas» y ponlas en 0 al iniciar.',
+      'Dentro de un «por siempre» pon un «si … entonces / si no» con «seguridad de la IA (%) < 80». Si duda: «decir No estoy segura. Acerca la pieza…».',
+      'En el «si no»: «si ¿la IA ve Buena?»: suma 1 a buenas, sonido y mensaje.',
+      'Para no contar la misma pieza muchas veces, termina ese «si» con «esperar hasta que ¿la IA ve Vacío?».',
+      'Haz lo mismo para Defectuosa. Cuando ve Vacío, muestra el total con «unir».',
+    ],
+    reto: 'Calcula el porcentaje de piezas defectuosas y haz sonar la alarma si pasa del 30 %.',
+    solucion: () => proyecto('Control de calidad', 'blanco', [
+      personaje('s1', 'Chaski', ['🤖', '😀', '😠'], -160, -100, bloques(guion(40, 40, bandera(), fijar('buenas', n(0)), fijar('defectuosas', n(0)), siempre(
+        siSino(comparar(v(B('ia_seguridad')), 'LT', n(80)),
+          [disfraz(1), decirFijo('No estoy segura. Acerca la pieza…')],
+          [si(iaVe('Buena'), disfraz(2), sumar('buenas', 1), sonido('moneda'), decirFijo('Pieza buena'), esperarHasta(iaVe('Vacío'))),
+            si(iaVe('Defectuosa'), disfraz(3), sumar('defectuosas', 1), sonido('alarma'), decirFijo('Pieza con defecto'), esperarHasta(iaVe('Vacío'))),
+            si(iaVe('Vacío'), disfraz(1), B('ap_decir', { inputs: { T: con(unir(con(unir(t('Buenas: '), con(leer('buenas'), t(''))), t('')), con(unir(t(' · Defectuosas: '), con(leer('defectuosas'), t(''))), t(''))), t('')) } }))])))), { tam: 130 }),
+    ], { clases: ['Buena', 'Defectuosa', 'Vacío'], variables: variables('buenas', 'defectuosas') }),
+  },
+  {
+    id: 'aforo', emoji: '🏠', titulo: 'Aforo inteligente', nivel: 'Avanzado', tipo: 'IA · Objetos', minutos: 35,
+    resumen: 'Un sistema que cuenta personas, recuerda el máximo que vio y avisa cuando se supera el límite.',
+    idea: 'Contar objetos en una imagen sirve para tomar decisiones: cuántas personas hay en una sala, cuántos autos en un parqueadero. Guardar el valor más alto es llevar una estadística.',
+    necesita: 'Cámara y dos o tres personas (o fotos de personas en el celular).',
+    pasos: [
+      'Crea las variables «límite» y «máximo». Al iniciar: límite a 2, máximo a 0 y «encender el video en el escenario».',
+      'Dentro de un «por siempre»: «si (cantidad de persona) > (máximo)» entonces «fijar máximo a (cantidad de persona)».',
+      'Agrega un «si … entonces / si no» con «(cantidad de persona) > (límite)».',
+      'Si se supera: disfraz enojado, «decir Aforo superado», sonido de alarma y «esperar 1 segundos».',
+      'Si no: «decir (unir Personas: con cantidad de persona)».',
+      'Añade un segundo programa: «al presionar la tecla espacio», «decir (unir Máximo visto: con máximo) durante 3 segundos».',
+    ],
+    reto: 'Cambia el límite con las flechas arriba y abajo mientras el programa corre.',
+    solucion: () => proyecto('Aforo inteligente', 'blanco', [
+      personaje('s1', 'Chaski', ['🤖', '😀', '😠'], -170, -110, bloques(
+        guion(40, 40, bandera(), video(true), fijar('límite', n(2)), fijar('máximo', n(0)), siempre(
+          si(comparar(v(cuenta('person')), 'GT', v(leer('máximo'))), fijar('máximo', v(cuenta('person')))),
+          siSino(comparar(v(cuenta('person')), 'GT', v(leer('límite'))),
+            [disfraz(3), decirFijo('Aforo superado'), sonido('alarma'), esperar(1)],
+            [disfraz(2), B('ap_decir', { inputs: { T: con(unir(t('Personas: '), con(cuenta('person'), t(''))), t('')) } })]))),
+        guion(420, 40, B('ev_tecla', { fields: { K: 'espacio' } }), B('ap_decir_seg', { inputs: { T: con(unir(t('Máximo visto: '), con(leer('máximo'), t(''))), t('')), S: n(3) } }))), { tam: 130 }),
+    ], { variables: variables('límite', 'máximo') }),
+  },
+  {
+    id: 'seguidor', emoji: '📡', titulo: 'Robot que sigue un objeto', nivel: 'Avanzado', tipo: 'IA · Objetos', minutos: 40,
+    resumen: 'Chaski persigue una botella por la pantalla con el mismo método que usan los robots reales.',
+    idea: 'Se llama control proporcional: el robot calcula el error (qué tan lejos está del objetivo) y se mueve una parte de esa distancia. Lejos avanza rápido; cerca, despacio y sin pasarse.',
+    necesita: 'Cámara y una botella (o una taza: cambia el objeto en el menú).',
+    pasos: [
+      'Crea la variable «error». Al iniciar: «encender el video en el escenario».',
+      'Dentro de un «por siempre» pon «si ¿la IA detecta botella? entonces / si no».',
+      'Calcula el error: «fijar error a ((x de botella) − (posición en x))».',
+      'Muévete una parte del error: «sumar a x ((error) ÷ 8)».',
+      'Haz lo mismo en vertical con «y de botella» y «posición en y».',
+      'En el «si no»: «decir Muéstrame una botella».',
+    ],
+    reto: 'Cambia el 8 por 2 y por 30. ¿Qué pasa con el movimiento? Ese número se llama ganancia.',
+    solucion: () => proyecto('Robot seguidor', 'blanco', [
+      personaje('s1', 'Chaski', ['🤖', '😀'], 0, -100, bloques(guion(40, 40, bandera(), video(true), siempre(
+        siSino(detecta('bottle'),
+          [disfraz(2), fijar('error', v(resta(v(B('ia_obj_x', { fields: { O: 'bottle' } })), v(B('mv_x'))))),
+            B('mv_cambiar_x', { inputs: { N: v(dividir(v(leer('error')), n(8))) } }),
+            B('mv_cambiar_y', { inputs: { N: v(dividir(v(resta(v(B('ia_obj_y', { fields: { O: 'bottle' } })), v(B('mv_y')))), n(8))) } }),
+            B('ap_decir', { inputs: { T: con(unir(t('Error: '), con(B('op_redondear', { inputs: { N: v(leer('error')) } }), t(''))), t('')) } })],
+          [disfraz(1), decirFijo('Muéstrame una botella')])))), { tam: 90, rot: 'no' }),
+    ], { variables: variables('error') }),
+  },
+  {
+    id: 'volante', emoji: '🚗', titulo: 'Carrera con volante de manos', nivel: 'Avanzado', tipo: 'IA · Cuerpo', minutos: 45,
+    resumen: 'Conduce con las manos en el aire, como si sujetaras un volante, y esquiva las cajas.',
+    idea: 'La IA entrega la posición de cada mano como números. Restando la altura de una mano y la otra se obtiene cuánto está girado tu «volante».',
+    necesita: 'Cámara y espacio para mover los brazos.',
+    pasos: [
+      'Crea las variables «puntos» y «vidas».',
+      'Auto: al iniciar, «encender el video en el escenario», vidas a 3 y puntos a 0.',
+      'Dentro de un «por siempre»: «sumar a x (((y de mi mano izquierda) − (y de mi mano derecha)) ÷ 6)».',
+      'Caja: «ir a x: 0 y: 170» y «repetir hasta que (vidas) < 1».',
+      'Dentro: «sumar a y -6». «si (posición en y) < -170»: suma 1 a puntos y vuelve arriba en una x al azar entre -200 y 200.',
+      'También dentro: «si ¿tocando Auto?»: resta 1 a vidas, sonido de alarma y vuelve arriba.',
+      'Al terminar el repetir: decir cuántas cajas esquivaste y «detener todo».',
+    ],
+    reto: 'Haz que las cajas caigan más rápido según los puntos: en vez de -6, usa (-6 − puntos ÷ 3).',
+    solucion: () => proyecto('Carrera con volante', 'pista', [
+      personaje('s1', 'Auto', ['🚗', '🚕'], 0, -130, bloques(guion(40, 40, bandera(), video(true), B('ia_video_transp', { inputs: { N: n(70) } }), fijar('vidas', n(3)), fijar('puntos', n(0)), irXY(0, -130), siempre(
+        B('mv_cambiar_x', { inputs: { N: v(dividir(v(resta(v(parteY('left_wrist')), v(parteY('right_wrist')))), n(6))) } })))), { tam: 110, rot: 'no' }),
+      personaje('s2', 'Caja', ['📦'], 0, 170, bloques(guion(40, 40, bandera(), irXY(0, 170), esperar(2),
+        B('ctl_repetir_hasta', { inputs: { C: { block: comparar(v(leer('vidas')), 'LT', n(1)) }, DO: { block: pila(
+          sumarY(-6),
+          si(comparar(v(B('mv_y')), 'LT', n(-170)), sumar('puntos', 1), B('mv_ir_xy', { inputs: { X: v(azar(-200, 200)), Y: n(170) } })),
+          si(tocando('Auto'), sumar('vidas', -1), sonido('alarma'), B('mv_ir_xy', { inputs: { X: v(azar(-200, 200)), Y: n(170) } }))) } } }),
+        B('ap_decir', { inputs: { T: con(unir(t('Fin. Cajas esquivadas: '), con(leer('puntos'), t(''))), t('')) } }), B('ctl_detener', { fields: { Q: 'todo' } }))), { tam: 90, rot: 'no' }),
+    ], { variables: variables('puntos', 'vidas') }),
+  },
+  {
+    id: 'simon', emoji: '✋', titulo: 'Simón dice con el cuerpo', nivel: 'Avanzado', tipo: 'IA · Cuerpo', minutos: 45,
+    resumen: 'Chaski da órdenes al azar y comprueba con la cámara si las cumples a tiempo.',
+    idea: 'Para saber si levantaste una mano, el programa mira un número: la altura (y) de tu muñeca. Combinar condiciones con «y» y «o» permite revisar varias órdenes distintas.',
+    necesita: 'Cámara y espacio para verte de la cintura para arriba.',
+    pasos: [
+      'Crea las variables «orden» y «puntos». Al iniciar: video encendido y puntos a 0.',
+      'Agrega «repetir 8 veces». Dentro: «fijar orden a número al azar entre 1 y 2».',
+      'Si orden = 1: «decir ¡Mano derecha arriba!»; si no: «decir ¡Mano izquierda arriba!».',
+      '«reiniciar cronómetro» y luego «esperar hasta que»: (orden = 1 y la y de mi mano derecha > 60) o (orden = 2 y la y de mi mano izquierda > 60) o (cronómetro > 4).',
+      'Después: «si cronómetro < 4» suma 1 a puntos y toca un sonido; si no, otro sonido: se acabó el tiempo.',
+      '«decir Baja las manos» y «esperar 1.5 segundos» antes de la siguiente orden.',
+      'Al final, muestra el puntaje con «unir».',
+    ],
+    reto: 'Agrega una tercera orden: las dos manos arriba. Reduce el tiempo a 2.5 segundos.',
+    solucion: () => proyecto('Simón dice', 'cielo', [
+      personaje('s1', 'Chaski', ['🤖', '😀', '😠'], -160, -100, bloques(guion(40, 40, bandera(), video(true), fijar('puntos', n(0)), disfraz(1), decir('Haz lo que te diga. ¡Atento!', 2),
+        repetir(8,
+          fijar('orden', v(azar(1, 2))),
+          siSino(comparar(v(leer('orden')), 'EQ', n(1)), [decirFijo('¡Mano derecha arriba!')], [decirFijo('¡Mano izquierda arriba!')]),
+          B('se_reiniciar_crono'),
+          esperarHasta(o(
+            y(comparar(v(leer('orden')), 'EQ', n(1)), comparar(v(parteY('right_wrist')), 'GT', n(60))),
+            o(y(comparar(v(leer('orden')), 'EQ', n(2)), comparar(v(parteY('left_wrist')), 'GT', n(60))),
+              comparar(v(B('se_cronometro')), 'GT', n(4))))),
+          siSino(comparar(v(B('se_cronometro')), 'LT', n(4)), [disfraz(2), sumar('puntos', 1), sonido('moneda')], [disfraz(3), sonido('láser')]),
+          decirFijo('Baja las manos'), esperar(1.5)),
+        B('ap_decir', { inputs: { T: con(unir(t('Puntaje: '), con(unir(con(leer('puntos'), t('')), t(' de 8')), t(''))), t('')) } }))), { tam: 130 }),
+    ], { variables: variables('orden', 'puntos') }),
+  },
+  {
+    id: 'pizarra', emoji: '✏️', titulo: 'Pizarra en el aire', nivel: 'Avanzado', tipo: 'IA · Cuerpo', minutos: 35,
+    resumen: 'Dibuja moviendo la mano frente a la cámara: una mano pinta y la otra levanta el lápiz.',
+    idea: 'Dos partes del cuerpo pueden tener trabajos distintos: una entrega la posición y la otra funciona como un botón. Así se crean controles sin tocar nada.',
+    necesita: 'Cámara y espacio para mover los brazos.',
+    pasos: [
+      'Al iniciar: «encender el video en el escenario», «fijar la transparencia del video al 60 %», «borrar todo lo dibujado» y «fijar el grosor del lápiz a 4».',
+      'Dentro de un «por siempre»: «ir a mi mano derecha».',
+      'Agrega «si (y de mi mano izquierda) > 60 entonces subir el lápiz, si no bajar el lápiz». Levantar la izquierda deja de pintar.',
+      'Añade «si ¿tecla espacio presionada?» con «borrar todo lo dibujado».',
+      'Añade teclas para colores: r para rojo, a para azul, v para verde.',
+    ],
+    reto: 'Cambia el grosor según la distancia entre tus manos: manos separadas, trazo grueso.',
+    solucion: () => proyecto('Pizarra en el aire', 'blanco', [
+      personaje('s1', 'Lápiz', ['✏️'], 0, 0, bloques(guion(40, 40, bandera(), video(true), B('ia_video_transp', { inputs: { N: n(60) } }), B('lz_borrar'), B('lz_grosor', { inputs: { N: n(4) } }), B('lz_color', { fields: { C: 'azul' } }), siempre(
+        B('ia_ir_a_parte', { fields: { P: 'right_wrist' } }),
+        siSino(comparar(v(parteY('left_wrist')), 'GT', n(60)), [B('lz_subir')], [B('lz_bajar')]),
+        si(tecla('espacio'), B('lz_borrar')),
+        si(tecla('r'), B('lz_color', { fields: { C: 'rojo' } })),
+        si(tecla('a'), B('lz_color', { fields: { C: 'azul' } })),
+        si(tecla('v'), B('lz_color', { fields: { C: 'verde' } }))))), { tam: 60, rot: 'no' }),
+    ]),
+  },
+  {
+    id: 'robot-voz', emoji: '🤖', titulo: 'Robot dibujante por voz', nivel: 'Avanzado', tipo: 'IA · Voz', minutos: 40,
+    resumen: 'Dale órdenes habladas a un robot que dibuja: adelante, derecha, izquierda, rojo, borra.',
+    idea: 'Una interfaz de voz convierte lo que dices en texto y busca palabras clave. Con pocas palabras bien elegidas se puede manejar una máquina completa.',
+    necesita: 'Micrófono y navegador Chrome o Edge.',
+    pasos: [
+      'Al iniciar: «borrar todo lo dibujado», «ir a x: 0 y: 0», «apuntar en dirección 90» y «bajar el lápiz».',
+      'Dentro de un «por siempre», lo primero es «escuchar y esperar».',
+      'Agrega «si ¿escuché adelante?» con «mover 60 pasos».',
+      'Agrega «si ¿escuché derecha?» con «girar ↻ 90 grados» y lo mismo para izquierda.',
+      'Agrega órdenes de color (rojo, azul) y «borra» para limpiar.',
+      'Con «alto», el robot se despide y usa «detener todo».',
+    ],
+    reto: 'Agrega la orden «cuadrado»: que el robot dibuje un cuadrado completo con un «repetir 4 veces».',
+    solucion: () => proyecto('Robot dibujante por voz', 'cuadricula', [
+      personaje('s1', 'Chaski', ['🤖'], 0, 0, bloques(guion(40, 40, bandera(), B('lz_borrar'), irXY(0, 0), apuntar(n(90)), B('lz_grosor', { inputs: { N: n(3) } }), B('lz_bajar'),
+        decir('Dime: adelante, derecha, izquierda, rojo, azul, borra o alto', 3),
+        siempre(
+          B('ia_escuchar'),
+          si(oyo('adelante'), mover(n(60))),
+          si(oyo('derecha'), B('mv_girar_der', { inputs: { N: n(90) } })),
+          si(oyo('izquierda'), B('mv_girar_izq', { inputs: { N: n(90) } })),
+          si(oyo('rojo'), B('lz_color', { fields: { C: 'rojo' } })),
+          si(oyo('azul'), B('lz_color', { fields: { C: 'azul' } })),
+          si(oyo('borra'), B('lz_borrar')),
+          si(oyo('alto'), decir('Hasta luego', 1.5), B('ctl_detener', { fields: { Q: 'todo' } }))))), { tam: 70, rot: 'todo' }),
     ]),
   },
 ]

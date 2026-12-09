@@ -357,7 +357,7 @@ export default function ChaskiBlocksIA() {
     motor.alClase = clase => registrar('ia', `La IA reconoce «${clase}» (${ia.seguridad}%)`)
     motor.alPedirCamara = () => { ia.encenderCamara() }
 
-    let cuadro = 0
+    let cuadro = 0, ultimaIA = 0
     const pintar = () => {
       const c = lienzoVideo.current?.getContext('2d')
       const v = videoIA.current
@@ -391,7 +391,10 @@ export default function ChaskiBlocksIA() {
         const m = mini.getContext('2d')
         if (m) { m.save(); m.translate(mini.width, 0); m.scale(-1, 1); m.drawImage(v, 0, 0, mini.width, mini.height); m.restore() }
       }
-      if (motor.sucio || iaSucia.current) { motor.sucio = false; iaSucia.current = false; repintar() }
+      // Las predicciones de la IA llegan muchas veces por segundo: los paneles se actualizan como mucho 5 veces por segundo
+      const ahora = performance.now()
+      const tocaIA = iaSucia.current && ahora - ultimaIA > 200
+      if (motor.sucio || tocaIA) { motor.sucio = false; if (tocaIA) { iaSucia.current = false; ultimaIA = ahora } repintar() }
       cuadro = requestAnimationFrame(pintar)
     }
     cuadro = requestAnimationFrame(pintar)
@@ -480,7 +483,7 @@ export default function ChaskiBlocksIA() {
     setAviso(null)
     let c: ReturnType<typeof compilar>
     try { c = compilar() } catch (e: any) { setAviso({ tipo: 'error', texto: 'No pude leer el programa: ' + (e?.message || e) }); return }
-    if (!c.scripts.length) { setAviso({ tipo: 'error', texto: 'Falta un bloque de Eventos. Empieza tu programa con «al presionar 🚩».' }); return }
+    if (!c.scripts.length) { setAviso({ tipo: 'error', texto: 'Falta un bloque de Eventos. Empieza tu programa con «al presionar Iniciar».' }); return }
     for (const v of proyecto.current.variables || []) if (!(v.name in motor.V)) motor.V[v.name] = 0
 
     const usaClasificador = /api\.ia(Ve|Clase|Seguridad)\(/.test(c.codigo) || c.scripts.some(s => s.tipo === 'ia_cuando_ve')
@@ -977,6 +980,7 @@ export default function ChaskiBlocksIA() {
                 {ia.escuchando && <span className="flex items-center gap-1 rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white"><Mic className="h-3 w-3" /> Escuchando…</span>}
                 {iaActiva && <span className="rounded bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] text-white">{ia.clase} · {ia.seguridad}%</span>}
                 {ia.mensaje && ia.camara !== 'apagada' && <span className="flex items-center gap-1 rounded bg-slate-900/80 px-2 py-0.5 text-[11px] text-white"><Loader2 className="h-3 w-3 animate-spin" /> {ia.mensaje}</span>}
+                {ia.lenta && ia.camara === 'lista' && !ia.mensaje && <span className="rounded bg-amber-500/90 px-2 py-0.5 text-[11px] text-white" title="Activa la aceleración por hardware en la configuración del navegador">Sin aceleración gráfica: la IA irá lenta</span>}
               </div>
               {motor.pregunta && (
                 <form className="absolute inset-x-2 bottom-2 flex gap-1.5 rounded-lg border border-slate-400 bg-white p-1.5 shadow-lg" onPointerDown={e => e.stopPropagation()}
