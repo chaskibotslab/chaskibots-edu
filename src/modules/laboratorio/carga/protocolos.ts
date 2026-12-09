@@ -21,8 +21,12 @@ export class ErrorCarga extends Error {
 export type PlacaReal = 'uno' | 'nano' | 'mega'
 export type Avance = (etapa: 'escribiendo' | 'verificando', hecho: number, total: number) => void
 
+/** El bootloader antiguo (57600) ocupa 2 KB: deja menos espacio para el programa que Optiboot. */
+export const MAXIMO_BOOT_ANTIGUO = 30720
+
 export const DATOS_CARGA: Record<PlacaReal, { protocolo: 1 | 2; pagina: number; maximo: number; firma: number[]; velocidades: number[] }> = {
-  uno: { protocolo: 1, pagina: 128, maximo: 32256, firma: [0x1e, 0x95], velocidades: [115200] },
+  // Un Nano tiene el mismo chip que el UNO: con «UNO» elegido también se prueba la velocidad del Nano antiguo.
+  uno: { protocolo: 1, pagina: 128, maximo: 32256, firma: [0x1e, 0x95], velocidades: [115200, 57600] },
   // El Nano «nuevo» usa Optiboot (115200); el antiguo y muchos clones, 57600 y 2 KB de bootloader.
   nano: { protocolo: 1, pagina: 128, maximo: 30720, firma: [0x1e, 0x95], velocidades: [115200, 57600] },
   mega: { protocolo: 2, pagina: 256, maximo: 253952, firma: [0x1e, 0x98, 0x01], velocidades: [115200] },

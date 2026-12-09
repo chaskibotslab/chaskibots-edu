@@ -18,6 +18,8 @@ const POR_GRUPO: Record<string, string[]> = {
   Semáforos: ['semaforo-carros', 'semaforo-cruce', 'semaforo-peatones', 'semaforo'],
   'Entradas y sonido': ['boton-sin-arduino', 'pulsador-led', 'buzzer', 'pot-brillo', 'pico-perilla', 'luz-nocturna', 'joystick-leds', 'reflejos'],
   'Distancia y servos': ['mide-distancia', 'estacionamiento', 'alarma-proximidad', 'contador-personas', 'mueve-servo', 'puerta-automatica', 'dispensador', 'basurero'],
+  // La ruta del ESP32, en orden: del primer LED a la página web.
+  'ESP32 paso a paso': ['esp32-led-placa', 'esp32-primer-led', 'esp32-semaforo', 'esp32-pulsador', 'esp32-respira', 'esp32-perilla', 'esp32-luz-nocturna', 'esp32-rgb', 'esp32-timbre', 'esp32-multitarea', 'esp32-servo', 'esp32-estacionamiento', 'esp32-wifi-luces'],
 }
 
 export const GRUPOS = Object.keys(POR_GRUPO)

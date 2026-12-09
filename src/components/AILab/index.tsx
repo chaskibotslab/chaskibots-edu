@@ -630,30 +630,30 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
   // Paleta reducida y rotada (azul de marca + cyan/violeta de apoyo + un
   // acento cálido) en vez de un color arbitrario distinto por pestaña.
   const tabs = [
-    { id: 'annotator' as LabMode, label: 'Anotador', icon: Tag, color: 'text-blue-400', desc: 'Etiqueta objetos en imágenes' },
-    { id: 'segmentation' as LabMode, label: 'Segmentación', icon: Layers, color: 'text-cyan-400', desc: 'Segmentación por color' },
-    { id: 'challenge' as LabMode, label: 'Desafío IA', icon: Trophy, color: 'text-amber-400', desc: 'Compite contra la IA' },
-    { id: 'live' as LabMode, label: 'Visión en Vivo', icon: Video, color: 'text-violet-400', desc: 'Detección real con tu cámara' },
-    { id: 'cloud' as LabMode, label: 'IA en la Nube', icon: Cloud, color: 'text-blue-400', desc: 'Modelos de IA reales en la nube' },
-    { id: 'yolo' as LabMode, label: 'YOLO en Vivo', icon: YoloIcon, color: 'text-cyan-400', desc: 'Detección YOLO real en tu navegador' },
-    { id: 'teach' as LabMode, label: 'Entrena tu IA', icon: GraduationCap, color: 'text-amber-400', desc: 'Enseña tus propias categorías' },
-    { id: 'pose' as LabMode, label: 'Postura Corporal', icon: PersonStanding, color: 'text-violet-400', desc: 'Detección de movimiento en vivo' },
-    { id: 'voice' as LabMode, label: 'IA de Voz', icon: Mic, color: 'text-blue-400', desc: 'Transcripción y palabras clave' },
-    { id: 'cad' as LabMode, label: 'Texto → 3D', icon: Box, color: 'text-cyan-400', desc: 'Genera modelos 3D reales con IA' },
+    { id: 'annotator' as LabMode, label: 'Anotador', icon: Tag, color: 'text-blue-700', desc: 'Etiqueta objetos en imágenes' },
+    { id: 'segmentation' as LabMode, label: 'Segmentación', icon: Layers, color: 'text-cyan-700', desc: 'Segmentación por color' },
+    { id: 'challenge' as LabMode, label: 'Desafío IA', icon: Trophy, color: 'text-amber-700', desc: 'Compite contra la IA' },
+    { id: 'live' as LabMode, label: 'Visión en Vivo', icon: Video, color: 'text-violet-700', desc: 'Detección real con tu cámara' },
+    { id: 'cloud' as LabMode, label: 'IA en la Nube', icon: Cloud, color: 'text-blue-700', desc: 'Modelos de IA reales en la nube' },
+    { id: 'yolo' as LabMode, label: 'YOLO en Vivo', icon: YoloIcon, color: 'text-cyan-700', desc: 'Detección YOLO real en tu navegador' },
+    { id: 'teach' as LabMode, label: 'Entrena tu IA', icon: GraduationCap, color: 'text-amber-700', desc: 'Enseña tus propias categorías' },
+    { id: 'pose' as LabMode, label: 'Postura Corporal', icon: PersonStanding, color: 'text-violet-700', desc: 'Detección de movimiento en vivo' },
+    { id: 'voice' as LabMode, label: 'IA de Voz', icon: Mic, color: 'text-blue-700', desc: 'Transcripción y palabras clave' },
+    { id: 'cad' as LabMode, label: 'Texto → 3D', icon: Box, color: 'text-cyan-700', desc: 'Genera modelos 3D reales con IA' },
   ]
 
   return (
-    <div className={`bg-labdark-surface rounded-2xl overflow-hidden border border-gray-700/50 shadow-2xl ${shellClass}`}>
+    <div className={`bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm ${shellClass}`}>
       {/* ═══ HEADER ═══ */}
-      <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-labdark-bg via-labdark-bg2 to-labdark-bg border-b border-gray-700/50">
+      <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-white via-white to-white border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Image src="/chaski.png" alt="ChaskiBots" width={28} height={28} className="rounded-lg" />
           <div>
-            <h2 className="text-white text-sm font-bold flex items-center gap-2">
-              <Brain className="w-4 h-4 text-purple-400" />
+            <h2 className="text-slate-900 text-sm font-bold flex items-center gap-2">
+              <Brain className="w-4 h-4 text-purple-700" />
               Laboratorio de IA Visual
             </h2>
-            <p className="text-[10px] text-gray-500">ChaskiBots Lab — Aprende Inteligencia Artificial</p>
+            <p className="text-[10px] text-slate-500">ChaskiBots Lab — Aprende Inteligencia Artificial</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -672,14 +672,14 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
               }
             }}
           />
-          <button onClick={toggle} className="p-1.5 rounded-lg bg-gray-700/50 hover:bg-gray-600/50 text-gray-400 transition-colors" title={expanded ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}>
+          <button onClick={toggle} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors" title={expanded ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}>
             {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
 
       {/* ═══ TAB BAR ═══ */}
-      {!hideTabs && <div className="flex bg-labdark-bg border-b border-gray-700/50 overflow-x-auto">
+      {!hideTabs && <div className="flex bg-slate-50 border-b border-slate-200 overflow-x-auto">
         {tabs.map(tab => {
           const Icon = tab.icon
           const locked = tab.id === 'cad' && cadLocked
@@ -691,8 +691,8 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                 mode === tab.id
                   ? `${tab.color} border-current bg-white/5`
                   : locked
-                    ? 'text-gray-600 border-transparent hover:text-gray-500 hover:bg-white/5'
-                    : 'text-gray-500 border-transparent hover:text-gray-300 hover:bg-white/5'
+                    ? 'text-slate-400 border-transparent hover:text-slate-500 hover:bg-slate-50'
+                    : 'text-slate-500 border-transparent hover:text-slate-700 hover:bg-slate-50'
               }`}
             >
               {locked ? <Lock className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
@@ -710,15 +710,15 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
 
         {/* ─── RUTA DE APRENDIZAJE (metodología) ─── */}
         <div className="mb-5 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl overflow-hidden">
-          <button onClick={() => setShowRuta(v => !v)} className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors">
-            <span className="flex items-center gap-2 text-sm font-bold text-purple-200">
-              <Route className="w-4 h-4 text-purple-400" /> Ruta de aprendizaje: ¿cómo aprende una IA?
+          <button onClick={() => setShowRuta(v => !v)} className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 transition-colors">
+            <span className="flex items-center gap-2 text-sm font-bold text-purple-800">
+              <Route className="w-4 h-4 text-purple-700" /> Ruta de aprendizaje: ¿cómo aprende una IA?
             </span>
-            {showRuta ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+            {showRuta ? <ChevronUp className="w-4 h-4 text-slate-600" /> : <ChevronDown className="w-4 h-4 text-slate-600" />}
           </button>
           {showRuta && (
             <div className="px-4 pb-4 animate-fade-in">
-              <p className="text-[11px] text-gray-400 mb-3">Sigue estos 5 pasos en orden. Toca cada paso para abrir su actividad.</p>
+              <p className="text-[11px] text-slate-600 mb-3">Sigue estos 5 pasos en orden. Toca cada paso para abrir su actividad.</p>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {RUTA.map(step => {
                   const activo = mode === step.act
@@ -729,14 +729,14 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                       onClick={() => !locked && setMode(step.act)}
                       disabled={locked}
                       className={`text-left p-2.5 rounded-lg border transition-all ${
-                        activo ? 'bg-purple-500/20 border-purple-500/50' : 'bg-labdark-bg border-gray-700/50 hover:border-purple-500/40 hover:bg-white/5'
+                        activo ? 'bg-purple-500/20 border-purple-500/50' : 'bg-slate-50 border-slate-200 hover:border-purple-500/40 hover:bg-slate-50'
                       } ${locked ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <div className="flex items-center gap-1.5 mb-1">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${activo ? 'bg-purple-500 text-white' : 'bg-gray-700 text-gray-300'}`}>{step.n}</span>
-                        <span className="text-xs font-bold text-gray-100">{step.label}</span>
+                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${activo ? 'bg-purple-500 text-white' : 'bg-slate-100 text-slate-700'}`}>{step.n}</span>
+                        <span className="text-xs font-bold text-slate-700">{step.label}</span>
                       </div>
-                      <p className="text-[10px] text-gray-500 leading-snug">{step.desc}</p>
+                      <p className="text-[10px] text-slate-500 leading-snug">{step.desc}</p>
                     </button>
                   )
                 })}
@@ -750,10 +750,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
           <div className="space-y-4">
             {/* Info Banner */}
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex items-start gap-3">
-              <Info className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-blue-700 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-blue-300 text-sm font-bold">¿Qué es el etiquetado de imágenes?</h3>
-                <p className="text-gray-400 text-xs mt-1">
+                <h3 className="text-blue-700 text-sm font-bold">¿Qué es el etiquetado de imágenes?</h3>
+                <p className="text-slate-600 text-xs mt-1">
                   El etiquetado es cómo los humanos enseñan a la IA a reconocer objetos. 
                   Dibuja cajas alrededor de los objetos y ponles nombre. 
                   Así es como se entrenan modelos como YOLO y COCO-SSD.
@@ -762,9 +762,9 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
             </div>
 
             {!uploadedImage ? (
-              <div className="border-2 border-dashed border-gray-600 rounded-xl p-12 text-center">
-                <ImageIcon className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-                <p className="text-gray-400 text-sm mb-4">Sube una imagen para empezar a anotar</p>
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-12 text-center">
+                <ImageIcon className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+                <p className="text-slate-600 text-sm mb-4">Sube una imagen para empezar a anotar</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-2 mx-auto"
@@ -789,13 +789,13 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                   {/* Toolbar */}
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-center gap-2">
-                      <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs transition-colors flex items-center gap-1.5">
+                      <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs transition-colors flex items-center gap-1.5">
                         <Upload className="w-3 h-3" /> Nueva Imagen
                       </button>
-                      <button onClick={() => setShowLabels(!showLabels)} className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 ${showLabels ? 'bg-blue-600/30 text-blue-400' : 'bg-gray-700 text-gray-400'}`}>
+                      <button onClick={() => setShowLabels(!showLabels)} className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 ${showLabels ? 'bg-blue-600/30 text-blue-400' : 'bg-slate-100 text-slate-600'}`}>
                         {showLabels ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />} Etiquetas
                       </button>
-                      <button onClick={() => setAnnotations([])} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-400 rounded-lg text-xs transition-colors flex items-center gap-1.5">
+                      <button onClick={() => setAnnotations([])} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs transition-colors flex items-center gap-1.5">
                         <RotateCcw className="w-3 h-3" /> Limpiar
                       </button>
                     </div>
@@ -808,14 +808,14 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                 </div>
 
                 {/* Annotations Panel */}
-                <div className="w-64 bg-labdark-bg rounded-xl p-3 space-y-3 flex-shrink-0">
-                  <h4 className="text-white text-xs font-bold flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-blue-400" />
+                <div className="w-64 bg-slate-50 rounded-xl p-3 space-y-3 flex-shrink-0">
+                  <h4 className="text-slate-900 text-xs font-bold flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-blue-700" />
                     Anotaciones ({annotations.length})
                   </h4>
                   
                   {annotations.length === 0 ? (
-                    <p className="text-gray-500 text-[11px] text-center py-4">
+                    <p className="text-slate-500 text-[11px] text-center py-4">
                       Dibuja cajas en la imagen para anotar objetos
                     </p>
                   ) : (
@@ -825,13 +825,13 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                           key={ann.id}
                           onClick={() => setSelectedAnnotation(selectedAnnotation === ann.id ? null : ann.id)}
                           className={`flex items-center gap-2 px-2.5 py-2 rounded-lg cursor-pointer transition-all ${
-                            selectedAnnotation === ann.id ? 'bg-blue-500/20 border border-blue-500/30' : 'bg-gray-700/30 hover:bg-gray-700/50'
+                            selectedAnnotation === ann.id ? 'bg-blue-500/20 border border-blue-500/30' : 'bg-slate-100 hover:bg-slate-200'
                           }`}
                         >
                           <div className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: ann.color }} />
-                          <span className="text-gray-300 text-[11px] flex-1 truncate">{ann.label}</span>
-                          <span className="text-[9px] text-gray-500">{Math.round(ann.w)}x{Math.round(ann.h)}</span>
-                          <button onClick={(e) => { e.stopPropagation(); deleteAnnotation(ann.id) }} className="text-gray-600 hover:text-red-400 transition-colors">
+                          <span className="text-slate-700 text-[11px] flex-1 truncate">{ann.label}</span>
+                          <span className="text-[9px] text-slate-500">{Math.round(ann.w)}x{Math.round(ann.h)}</span>
+                          <button onClick={(e) => { e.stopPropagation(); deleteAnnotation(ann.id) }} className="text-slate-400 hover:text-red-700 transition-colors">
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
@@ -841,10 +841,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
 
                   {/* Quick Labels */}
                   <div>
-                    <h5 className="text-gray-500 text-[10px] font-bold uppercase tracking-wider mb-1.5">Sugerencias</h5>
+                    <h5 className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1.5">Sugerencias</h5>
                     <div className="flex flex-wrap gap-1">
                       {LABEL_SUGGESTIONS.slice(0, 8).map(label => (
-                        <span key={label} className="text-[9px] px-2 py-0.5 bg-gray-700/50 text-gray-400 rounded-full">
+                        <span key={label} className="text-[9px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">
                           {label}
                         </span>
                       ))}
@@ -852,11 +852,11 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                   </div>
 
                   {/* Stats */}
-                  <div className="bg-gray-700/20 rounded-lg p-2.5">
-                    <h5 className="text-gray-400 text-[10px] font-bold uppercase tracking-wider mb-1">Estadísticas</h5>
+                  <div className="bg-slate-100 rounded-lg p-2.5">
+                    <h5 className="text-slate-600 text-[10px] font-bold uppercase tracking-wider mb-1">Estadísticas</h5>
                     <div className="grid grid-cols-2 gap-2 text-[10px]">
-                      <div><span className="text-gray-500">Objetos:</span> <span className="text-white">{annotations.length}</span></div>
-                      <div><span className="text-gray-500">Clases:</span> <span className="text-white">{new Set(annotations.map(a => a.label)).size}</span></div>
+                      <div><span className="text-slate-500">Objetos:</span> <span className="text-slate-900">{annotations.length}</span></div>
+                      <div><span className="text-slate-500">Clases:</span> <span className="text-slate-900">{new Set(annotations.map(a => a.label)).size}</span></div>
                     </div>
                   </div>
                 </div>
@@ -869,10 +869,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
         {mode === 'segmentation' && (
           <div className="space-y-4">
             <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 flex items-start gap-3">
-              <Info className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-purple-700 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-purple-300 text-sm font-bold">¿Qué es la segmentación?</h3>
-                <p className="text-gray-400 text-xs mt-1">
+                <h3 className="text-purple-700 text-sm font-bold">¿Qué es la segmentación?</h3>
+                <p className="text-slate-600 text-xs mt-1">
                   La segmentación divide una imagen en regiones de píxeles similares. 
                   Haz clic en un color para ver qué área de la imagen comparte ese color. 
                   Los modelos como SAM y U-Net hacen esto automáticamente con redes neuronales.
@@ -881,9 +881,9 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
             </div>
 
             {!uploadedImage ? (
-              <div className="border-2 border-dashed border-gray-600 rounded-xl p-12 text-center">
-                <Layers className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-                <p className="text-gray-400 text-sm mb-4">Sube una imagen para segmentar por color</p>
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-12 text-center">
+                <Layers className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+                <p className="text-slate-600 text-sm mb-4">Sube una imagen para segmentar por color</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-2 mx-auto"
@@ -909,57 +909,57 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs transition-colors flex items-center gap-1.5">
+                    <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs transition-colors flex items-center gap-1.5">
                       <Upload className="w-3 h-3" /> Nueva
                     </button>
-                    <button onClick={() => setShowMask(!showMask)} className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 ${showMask ? 'bg-purple-600/30 text-purple-400' : 'bg-gray-700 text-gray-400'}`}>
+                    <button onClick={() => setShowMask(!showMask)} className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 ${showMask ? 'bg-purple-600/30 text-purple-400' : 'bg-slate-100 text-slate-600'}`}>
                       {showMask ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />} Máscara
                     </button>
                     <div className="flex items-center gap-2 flex-1">
-                      <span className="text-[10px] text-gray-500">Tolerancia:</span>
+                      <span className="text-[10px] text-slate-500">Tolerancia:</span>
                       <input
                         type="range"
                         min={5}
                         max={80}
                         value={tolerance}
                         onChange={(e) => setTolerance(Number(e.target.value))}
-                        className="flex-1 h-1 bg-gray-700 rounded-lg appearance-none accent-purple-500"
+                        className="flex-1 h-1 bg-slate-100 rounded-lg appearance-none accent-purple-500"
                       />
-                      <span className="text-[10px] text-purple-400 w-8">{tolerance}</span>
+                      <span className="text-[10px] text-purple-700 w-8">{tolerance}</span>
                     </div>
-                    <button onClick={() => { setSegments([]); const mc = segMaskCanvasRef.current; if (mc) { const ctx = mc.getContext('2d'); ctx?.clearRect(0, 0, mc.width, mc.height) } }} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-400 rounded-lg text-xs transition-colors flex items-center gap-1.5">
+                    <button onClick={() => { setSegments([]); const mc = segMaskCanvasRef.current; if (mc) { const ctx = mc.getContext('2d'); ctx?.clearRect(0, 0, mc.width, mc.height) } }} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs transition-colors flex items-center gap-1.5">
                       <RotateCcw className="w-3 h-3" /> Limpiar
                     </button>
                   </div>
                 </div>
 
                 {/* Segments Panel */}
-                <div className="w-64 bg-labdark-bg rounded-xl p-3 space-y-3 flex-shrink-0">
-                  <h4 className="text-white text-xs font-bold flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-purple-400" />
+                <div className="w-64 bg-slate-50 rounded-xl p-3 space-y-3 flex-shrink-0">
+                  <h4 className="text-slate-900 text-xs font-bold flex items-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5 text-purple-700" />
                     Segmentos ({segments.length})
                   </h4>
 
-                  <p className="text-gray-500 text-[10px]">
+                  <p className="text-slate-500 text-[10px]">
                     Haz clic en la imagen para seleccionar un color y ver su segmento
                   </p>
 
                   {segments.length > 0 && (
                     <div className="space-y-2 max-h-64 overflow-y-auto">
                       {segments.map((seg, idx) => (
-                        <div key={idx} className="bg-gray-700/30 rounded-lg p-2.5 flex items-center gap-2.5">
+                        <div key={idx} className="bg-slate-100 rounded-lg p-2.5 flex items-center gap-2.5">
                           <div
-                            className="w-8 h-8 rounded-lg border-2 border-gray-600 flex-shrink-0"
+                            className="w-8 h-8 rounded-lg border-2 border-slate-200 flex-shrink-0"
                             style={{ backgroundColor: `rgb(${seg.color[0]},${seg.color[1]},${seg.color[2]})` }}
                           />
                           <div className="flex-1 min-w-0">
-                            <div className="text-[10px] text-gray-300 font-mono">
+                            <div className="text-[10px] text-slate-700 font-mono">
                               rgb({seg.color[0]}, {seg.color[1]}, {seg.color[2]})
                             </div>
-                            <div className="text-[10px] text-gray-500">
+                            <div className="text-[10px] text-slate-500">
                               {seg.pixelCount.toLocaleString()} px ({seg.percentage.toFixed(1)}%)
                             </div>
-                            <div className="h-1.5 bg-gray-700 rounded-full mt-1 overflow-hidden">
+                            <div className="h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
                               <div
                                 className="h-full rounded-full"
                                 style={{
@@ -976,8 +976,8 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
 
                   {/* Learning Info */}
                   <div className="bg-purple-500/5 border border-purple-500/20 rounded-lg p-2.5">
-                    <h5 className="text-purple-300 text-[10px] font-bold mb-1">¿Sabías que?</h5>
-                    <p className="text-gray-500 text-[10px] leading-relaxed">
+                    <h5 className="text-purple-700 text-[10px] font-bold mb-1">¿Sabías que?</h5>
+                    <p className="text-slate-500 text-[10px] leading-relaxed">
                       Los modelos como SAM (Segment Anything) de Meta pueden segmentar cualquier objeto con un solo clic, usando redes neuronales entrenadas con millones de máscaras.
                     </p>
                   </div>
@@ -991,10 +991,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
         {mode === 'challenge' && (
           <div className="space-y-4">
             <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 flex items-start gap-3">
-              <Info className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-yellow-700 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-yellow-300 text-sm font-bold">Desafío: ¿Puedes ganarle a la IA?</h3>
-                <p className="text-gray-400 text-xs mt-1">
+                <h3 className="text-yellow-700 text-sm font-bold">Desafío: ¿Puedes ganarle a la IA?</h3>
+                <p className="text-slate-600 text-xs mt-1">
                   Observa la imagen durante 5 segundos, luego adivina qué objetos viste. 
                   ¡Compite contra el detector de objetos de IA!
                 </p>
@@ -1004,23 +1004,23 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
             {/* Score Board */}
             <div className="flex items-center justify-center gap-6">
               <div className="text-center">
-                <div className="text-2xl font-black text-yellow-400">{score}</div>
-                <div className="text-[10px] text-gray-500 uppercase tracking-wider">Puntos</div>
+                <div className="text-2xl font-black text-yellow-700">{score}</div>
+                <div className="text-[10px] text-slate-500 uppercase tracking-wider">Puntos</div>
               </div>
-              <div className="w-px h-10 bg-gray-700" />
+              <div className="w-px h-10 bg-slate-100" />
               <div className="text-center">
-                <div className="text-2xl font-black text-gray-300">{totalPlayed}</div>
-                <div className="text-[10px] text-gray-500 uppercase tracking-wider">Rondas</div>
+                <div className="text-2xl font-black text-slate-700">{totalPlayed}</div>
+                <div className="text-[10px] text-slate-500 uppercase tracking-wider">Rondas</div>
               </div>
             </div>
 
             {/* Challenge Area */}
-            <div className="bg-labdark-bg rounded-xl p-6 min-h-[350px] flex flex-col items-center justify-center">
+            <div className="bg-slate-50 rounded-xl p-6 min-h-[350px] flex flex-col items-center justify-center">
               {challengeStep === 'ready' && (
                 <div className="text-center space-y-4">
                   <Target className="w-16 h-16 text-yellow-500/50 mx-auto" />
-                  <h3 className="text-white text-lg font-bold">¿Listo para el desafío?</h3>
-                  <p className="text-gray-400 text-sm max-w-md">
+                  <h3 className="text-slate-900 text-lg font-bold">¿Listo para el desafío?</h3>
+                  <p className="text-slate-600 text-sm max-w-md">
                     Verás una imagen durante 5 segundos. Memoriza los objetos que ves y luego adivina.
                   </p>
                   <button
@@ -1035,11 +1035,11 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
               {challengeStep === 'looking' && (
                 <div className="text-center space-y-3 w-full">
                   <div className="flex items-center justify-center gap-2">
-                    <Timer className="w-5 h-5 text-yellow-400" />
-                    <span className="text-3xl font-black text-yellow-400">{timeLeft}</span>
-                    <span className="text-gray-400 text-sm">segundos</span>
+                    <Timer className="w-5 h-5 text-yellow-700" />
+                    <span className="text-3xl font-black text-yellow-700">{timeLeft}</span>
+                    <span className="text-slate-600 text-sm">segundos</span>
                   </div>
-                  <p className="text-gray-400 text-xs">¡Memoriza los objetos!</p>
+                  <p className="text-slate-600 text-xs">¡Memoriza los objetos!</p>
                   <div className="max-w-md mx-auto rounded-xl overflow-hidden bg-black/50">
                     <img
                       src={CHALLENGE_IMAGES[challengeIndex].url}
@@ -1053,9 +1053,9 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
 
               {challengeStep === 'guessing' && (
                 <div className="text-center space-y-4 w-full max-w-md">
-                  <EyeOff className="w-10 h-10 text-gray-500 mx-auto" />
-                  <h3 className="text-white text-lg font-bold">¿Qué objetos viste?</h3>
-                  <p className="text-gray-400 text-xs">Pista: {CHALLENGE_IMAGES[challengeIndex].hint}</p>
+                  <EyeOff className="w-10 h-10 text-slate-500 mx-auto" />
+                  <h3 className="text-slate-900 text-lg font-bold">¿Qué objetos viste?</h3>
+                  <p className="text-slate-600 text-xs">Pista: {CHALLENGE_IMAGES[challengeIndex].hint}</p>
                   
                   <div className="flex gap-2">
                     <input
@@ -1064,9 +1064,9 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                       onChange={(e) => setGuessInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && addGuess()}
                       placeholder="Escribe un objeto..."
-                      className="flex-1 px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-sm text-white placeholder:text-gray-500 focus:border-yellow-500/50 focus:outline-none"
+                      className="flex-1 px-4 py-2 bg-slate-100 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-500 focus:border-yellow-500/50 focus:outline-none"
                     />
-                    <button onClick={addGuess} className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-sm transition-colors">
+                    <button onClick={addGuess} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-sm transition-colors">
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
@@ -1076,7 +1076,7 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                       {guesses.map((g, i) => (
                         <span key={i} className="px-3 py-1 bg-yellow-500/20 text-yellow-300 rounded-full text-xs flex items-center gap-1">
                           {g}
-                          <button onClick={() => setGuesses(prev => prev.filter((_, idx) => idx !== i))} className="hover:text-red-400">
+                          <button onClick={() => setGuesses(prev => prev.filter((_, idx) => idx !== i))} className="hover:text-red-700">
                             <X className="w-3 h-3" />
                           </button>
                         </span>
@@ -1087,7 +1087,7 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                   <button
                     onClick={submitGuesses}
                     disabled={guesses.length === 0}
-                    className="px-6 py-2.5 bg-yellow-600 hover:bg-yellow-500 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors flex items-center gap-2 mx-auto"
+                    className="px-6 py-2.5 bg-yellow-600 hover:bg-yellow-500 disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors flex items-center gap-2 mx-auto"
                   >
                     <CheckCircle2 className="w-4 h-4" /> Verificar Respuestas
                   </button>
@@ -1106,8 +1106,8 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-gray-700/30 rounded-xl p-3">
-                      <h4 className="text-yellow-400 text-xs font-bold mb-2 flex items-center gap-1 justify-center">
+                    <div className="bg-slate-100 rounded-xl p-3">
+                      <h4 className="text-yellow-700 text-xs font-bold mb-2 flex items-center gap-1 justify-center">
                         <MousePointer2 className="w-3 h-3" /> Tus respuestas
                       </h4>
                       <div className="flex flex-wrap gap-1 justify-center">
@@ -1123,8 +1123,8 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                         })}
                       </div>
                     </div>
-                    <div className="bg-gray-700/30 rounded-xl p-3">
-                      <h4 className="text-blue-400 text-xs font-bold mb-2 flex items-center gap-1 justify-center">
+                    <div className="bg-slate-100 rounded-xl p-3">
+                      <h4 className="text-blue-700 text-xs font-bold mb-2 flex items-center gap-1 justify-center">
                         <Cpu className="w-3 h-3" /> La IA detectó
                       </h4>
                       <div className="flex flex-wrap gap-1 justify-center">
@@ -1152,10 +1152,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
         {mode === 'live' && (
           <div className="space-y-4">
             <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-xl p-4 flex items-start gap-3">
-              <Info className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-cyan-700 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-cyan-300 text-sm font-bold">Detección de objetos en tiempo real</h3>
-                <p className="text-gray-400 text-xs mt-1">
+                <h3 className="text-cyan-700 text-sm font-bold">Detección de objetos en tiempo real</h3>
+                <p className="text-slate-600 text-xs mt-1">
                   Este es un modelo de IA real corriendo en tu navegador (COCO-SSD, TensorFlow.js), no una simulación.
                   Apunta la cámara a objetos cotidianos y observa cómo la IA los reconoce al instante, cuadro por cuadro.
                 </p>
@@ -1180,15 +1180,15 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
               )}
               {cocoLoading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60">
-                  <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
-                  <p className="text-gray-300 text-xs">Cargando modelo de detección (~6MB, solo la primera vez)...</p>
+                  <Loader2 className="w-8 h-8 text-cyan-300 animate-spin" />
+                  <p className="text-white text-xs">Cargando modelo de detección (~6MB, solo la primera vez)...</p>
                 </div>
               )}
             </div>
 
             {cameraActive && (
               <div className="flex justify-center">
-                <button onClick={stopLiveCamera} className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-2">
+                <button onClick={stopLiveCamera} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-medium transition-colors flex items-center gap-2">
                   <VideoOff className="w-3.5 h-3.5" /> Detener cámara
                 </button>
               </div>
@@ -1210,10 +1210,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
         {mode === 'cloud' && (
           <div className="space-y-4">
             <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4 flex items-start gap-3">
-              <Info className="w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-orange-700 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-orange-300 text-sm font-bold">IA en la Nube — ChaskiBots</h3>
-                <p className="text-gray-400 text-xs mt-1">
+                <h3 className="text-orange-700 text-sm font-bold">IA en la Nube — ChaskiBots</h3>
+                <p className="text-slate-600 text-xs mt-1">
                   Sube una foto y elige qué quieres que la IA haga: detectar objetos con un modelo transformer real (DETR)
                   o clasificarla entre miles de categorías (ViT). Estos modelos corren en servidores especializados, no en tu navegador.
                 </p>
@@ -1232,7 +1232,7 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                     key={t.id}
                     onClick={() => { setCloudTask(t.id); if (cloudImage) runCloudTask(cloudImage, t.id) }}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      cloudTask === t.id ? 'bg-orange-600 text-white' : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700'
+                      cloudTask === t.id ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" /> {t.label}
@@ -1242,9 +1242,9 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
             </div>
 
             {!cloudImage ? (
-              <div className="border-2 border-dashed border-gray-600 rounded-xl p-12 text-center">
-                <Cloud className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-                <p className="text-gray-400 text-sm mb-4">Sube una imagen para analizarla con IA real</p>
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-12 text-center">
+                <Cloud className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+                <p className="text-slate-600 text-sm mb-4">Sube una imagen para analizarla con IA real</p>
                 <button
                   onClick={() => cloudFileInputRef.current?.click()}
                   className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-2 mx-auto"
@@ -1262,14 +1262,14 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                   )}
                   {cloudLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60">
-                      <Loader2 className="w-8 h-8 text-orange-400 animate-spin" />
-                      <p className="text-gray-300 text-xs">Consultando modelo de IA en la nube...</p>
+                      <Loader2 className="w-8 h-8 text-orange-300 animate-spin" />
+                      <p className="text-white text-xs">Consultando modelo de IA en la nube...</p>
                     </div>
                   )}
                 </div>
 
                 <div className="flex justify-center">
-                  <button onClick={() => cloudFileInputRef.current?.click()} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs transition-colors flex items-center gap-1.5">
+                  <button onClick={() => cloudFileInputRef.current?.click()} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs transition-colors flex items-center gap-1.5">
                     <Upload className="w-3 h-3" /> Nueva Imagen
                   </button>
                 </div>
@@ -1294,11 +1294,11 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
                   <div className="max-w-md mx-auto space-y-2">
                     {cloudPredictions.map((p, i) => (
                       <div key={i} className="flex items-center gap-3">
-                        <div className="flex-1 bg-gray-700/50 rounded-full h-2.5 overflow-hidden">
+                        <div className="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">
                           <div className="h-full bg-gradient-to-r from-orange-500 to-yellow-400" style={{ width: `${p.score * 100}%` }} />
                         </div>
-                        <span className="text-gray-300 text-xs w-28 truncate">{p.label}</span>
-                        <span className="text-gray-500 text-xs w-10">{Math.round(p.score * 100)}%</span>
+                        <span className="text-slate-700 text-xs w-28 truncate">{p.label}</span>
+                        <span className="text-slate-500 text-xs w-10">{Math.round(p.score * 100)}%</span>
                       </div>
                     ))}
                   </div>
@@ -1326,10 +1326,10 @@ export default function AILab({ initialMode = 'annotator', hideTabs = false }: A
         {mode === 'cad' && (cadLocked ? (
           <div className="flex flex-col items-center justify-center text-center py-16 px-6">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-4">
-              <Lock className="w-6 h-6 text-amber-400" />
+              <Lock className="w-6 h-6 text-amber-700" />
             </div>
-            <h3 className="text-white font-bold mb-1">Disponible desde {minGradeLabel('diseno_ia')}</h3>
-            <p className="text-gray-500 text-sm max-w-sm">
+            <h3 className="text-slate-900 font-bold mb-1">Disponible desde {minGradeLabel('diseno_ia')}</h3>
+            <p className="text-slate-500 text-sm max-w-sm">
               Generar modelos 3D describiéndolos en texto requiere más práctica previa con formas y composición espacial.
               Sigue explorando las demás actividades del laboratorio mientras avanzas de grado.
             </p>

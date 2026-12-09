@@ -42,7 +42,8 @@ export interface GuiaWeDo {
   /** Dónde está la luz del hub. */
   luz: number[]
   /** `frente`: hasta dónde llega el modelo hacia adelante. `radio`: radio de la rueda (Milo). */
-  medidas: { frente: number; radio?: number }
+  /** `torno`: punto del eje donde se enrolla el hilo (grúa). */
+  medidas: { frente: number; radio?: number; torno?: number[] }
 }
 
 export const GUIAS_WEDO = datos as GuiaWeDo[]

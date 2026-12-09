@@ -22,7 +22,7 @@ y probar con n = 1, 2 y 4 (imita la simulación acelerada). Borrar la página al
 
 ## Modelos WeDo 2.0 (public/ldraw/wedo)
 
-`node modelosWeDo.js <carpeta ldraw>` genera los 4 modelos (Milo, ventilador, compuerta, alarma): los `.ldr` en `scripts/ldraw/wedo/`,
+`node modelosWeDo.js <carpeta ldraw>` genera los 7 modelos (Milo, ventilador, compuerta, alarma, bólido, cóndor y grúa): los `.ldr` en `scripts/ldraw/wedo/`,
 los `.mpd` en `public/ldraw/wedo/` y `src/components/lego/wedo/guiasWeDo.generado.ts` (pasos de armado, partes que giran y dónde está la luz del hub).
 
 - Puntos de unión de una pieza (tetones, tubos, agujeros de eje y de pin): `node conexiones.js <carpeta ldraw> 21980.dat`

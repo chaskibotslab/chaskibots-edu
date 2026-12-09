@@ -1,11 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { Play, Copy, RotateCcw, Save, Code, Bot, Cpu, Lightbulb, Gauge, Monitor, FileCode, FolderOpen, Loader2, Trash2, Globe, Lock, Maximize2, Minimize2, Box, Layers } from 'lucide-react'
+import { Play, Copy, RotateCcw, Save, Code, Bot, Cpu, Lightbulb, Gauge, Monitor, FileCode, FolderOpen, Loader2, Trash2, Globe, Lock, Maximize2, Minimize2, Box, Layers, Usb, Cable } from 'lucide-react'
 import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import RobotSimulator from './RobotSimulator'
 import { useAuth } from '@/components/AuthProvider'
+import { CargaUsb } from '@/modules/laboratorio/ui/taller/CargarPlaca'
+import '@/modules/laboratorio/ui/tema.css'
+import ConexionesArduino from './chaskiblocks/ConexionesArduino'
 
 // Importar simulador 3D dinámicamente para evitar errores de SSR
 const RobotSimulator3D = dynamic(() => import('./RobotSimulator3D'), { 
@@ -672,9 +675,10 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
   const blocklyDiv = useRef<HTMLDivElement>(null)
   const workspaceRef = useRef<any>(null)
   const [generatedCode, setGeneratedCode] = useState('')
+  const [placaReal, setPlacaReal] = useState<'uno' | 'nano'>('uno')
   const [copied, setCopied] = useState(false)
   const [isBlocklyLoaded, setIsBlocklyLoaded] = useState(false)
-  const [rightPanelTab, setRightPanelTab] = useState<'code' | 'simulator'>('simulator')
+  const [rightPanelTab, setRightPanelTab] = useState<'code' | 'simulator' | 'wiring'>('simulator')
   
   // Estados para proyectos
   const [showProjectsModal, setShowProjectsModal] = useState(false)
@@ -1044,17 +1048,17 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
           'name': 'chaski',
           'base': Blockly.Themes.Classic,
           'componentStyles': {
-            'workspaceBackgroundColour': '#1a1a2e',
-            'toolboxBackgroundColour': '#16213e',
-            'toolboxForegroundColour': '#fff',
-            'flyoutBackgroundColour': '#1a1a2e',
-            'flyoutForegroundColour': '#ccc',
-            'flyoutOpacity': 0.9,
-            'scrollbarColour': '#00f5d4',
-            'insertionMarkerColour': '#00f5d4',
+            'workspaceBackgroundColour': '#f8fafc',
+            'toolboxBackgroundColour': '#ffffff',
+            'toolboxForegroundColour': '#1e293b',
+            'flyoutBackgroundColour': '#eef2f7',
+            'flyoutForegroundColour': '#475569',
+            'flyoutOpacity': 0.97,
+            'scrollbarColour': '#94a3b8',
+            'insertionMarkerColour': '#0f172a',
             'insertionMarkerOpacity': 0.3,
-            'scrollbarOpacity': 0.4,
-            'cursorColour': '#00f5d4',
+            'scrollbarOpacity': 0.5,
+            'cursorColour': '#7c3aed',
           },
           'fontStyle': {
             'family': 'Inter, sans-serif',
@@ -1066,10 +1070,12 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
         workspaceRef.current = Blockly.inject(blocklyDiv.current, {
           toolbox: toolbox || undefined,
           theme: chaskiTheme,
+          renderer: 'zelos',
+          media: '/blockly-media/',
           grid: {
-            spacing: 20,
-            length: 3,
-            colour: '#2a2a4a',
+            spacing: 24,
+            length: 2,
+            colour: '#cbd5e1',
             snap: true
           },
           zoom: {
@@ -1284,7 +1290,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
         : 'h-full rounded-xl'
     }`}>
       {/* Header */}
-      <div className="bg-gradient-to-r from-brand-purple/20 to-brand-violet/20 border-b border-gray-200 p-3">
+      <div className="bg-white border-b border-gray-200 px-4 py-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Image 
@@ -1298,7 +1304,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 ChaskiBlocks
                 {currentProjectName && (
-                  <span className="text-sm font-normal text-brand-violet">
+                  <span className="text-sm font-normal text-violet-700">
                     — {currentProjectName}
                   </span>
                 )}
@@ -1314,14 +1320,14 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                     loadProjects()
                     setShowProjectsModal(true)
                   }}
-                  className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-300 rounded-lg text-sm transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm transition-colors"
                 >
                   <FolderOpen className="w-4 h-4" />
                   <span className="hidden sm:inline">Mis Proyectos</span>
                 </button>
                 <button
                   onClick={() => setShowSaveModal(true)}
-                  className="flex items-center gap-2 px-3 py-2 bg-brand-purple/20 hover:bg-brand-purple/30 text-brand-purple rounded-lg text-sm transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 bg-violet-100 hover:bg-violet-200 text-violet-700 rounded-lg text-sm transition-colors"
                 >
                   <Save className="w-4 h-4" />
                   <span className="hidden sm:inline">Guardar</span>
@@ -1330,14 +1336,14 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
             )}
             <button
               onClick={handleReset}
-              className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-300 rounded-lg text-sm transition-colors"
+              className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span className="hidden sm:inline">Nuevo</span>
             </button>
             <button
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className="flex items-center gap-2 px-3 py-2 bg-brand-violet/20 hover:bg-brand-violet/30 text-brand-violet rounded-lg text-sm transition-colors"
+              className="flex items-center gap-2 px-3 py-2 bg-violet-100 hover:bg-violet-200 text-violet-700 rounded-lg text-sm transition-colors"
               title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -1349,7 +1355,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
       {/* Main Content */}
       <div className="flex flex-1 overflow-hidden" style={{ minHeight: isFullscreen ? 'calc(100vh - 70px)' : '700px' }}>
         {/* Blockly Workspace */}
-        <div className="flex-1 relative min-h-full" style={{ minWidth: '50%' }}>
+        <div className="flex-1 relative min-h-full min-w-0">
           {/* Logo de fondo del workspace */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
             <Image 
@@ -1365,7 +1371,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
             className="absolute inset-0 w-full h-full z-10"
           />
           {!isBlocklyLoaded && (
-            <div className="absolute inset-0 flex items-center justify-center bg-gray-50 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-brand-purple/5 via-dark-800 to-dark-900">
+            <div className="absolute inset-0 flex items-center justify-center bg-gray-50 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-violet-100 via-dark-800 to-dark-900">
               <div className="text-center">
                 <Image 
                   src="/chaski.png" 
@@ -1383,16 +1389,14 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
         </div>
 
         {/* Right Panel - Tabs */}
-        <div className={`bg-gray-50 border-l border-gray-200 flex flex-col ${
-          isFullscreen ? 'w-[550px]' : 'w-[450px]'
-        }`} style={{ minWidth: isFullscreen ? '550px' : '450px' }}>
+        <div className="bg-gray-50 border-l border-gray-200 flex flex-col shrink-0 min-w-0 overflow-hidden" style={{ width: 'clamp(450px, 42vw, 720px)' }}>
           {/* Tabs */}
           <div className="flex border-b border-gray-200">
             <button
               onClick={() => setRightPanelTab('simulator')}
               className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
                 rightPanelTab === 'simulator'
-                  ? 'bg-purple-500/20 text-purple-400 border-b-2 border-purple-400'
+                  ? 'bg-white text-violet-700 border-b-[3px] border-violet-600 font-extrabold'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
@@ -1403,12 +1407,23 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
               onClick={() => setRightPanelTab('code')}
               className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
                 rightPanelTab === 'code'
-                  ? 'bg-green-500/20 text-green-400 border-b-2 border-green-400'
+                  ? 'bg-white text-emerald-700 border-b-[3px] border-emerald-600 font-extrabold'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
               <FileCode className="w-4 h-4" />
-              Código Arduino
+              Código
+            </button>
+            <button
+              onClick={() => setRightPanelTab('wiring')}
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
+                rightPanelTab === 'wiring'
+                  ? 'bg-white text-indigo-700 border-b-[3px] border-indigo-600 font-extrabold'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+            >
+              <Cable className="w-4 h-4" />
+              Conexiones
             </button>
           </div>
 
@@ -1421,7 +1436,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                   onClick={() => setSimulatorMode('2d')}
                   className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     simulatorMode === '2d'
-                      ? 'bg-purple-500/30 text-purple-300 border border-purple-500/50'
+                      ? 'bg-slate-800 text-white'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
@@ -1432,7 +1447,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                   onClick={() => setSimulatorMode('3d')}
                   className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     simulatorMode === '3d'
-                      ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-500/50'
+                      ? 'bg-slate-800 text-white'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
@@ -1456,6 +1471,8 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                 </div>
               </div>
             </div>
+          ) : rightPanelTab === 'wiring' ? (
+            <ConexionesArduino placa={placaReal} />
           ) : (
             <div className="flex-1 flex flex-col">
               <div className="p-3 border-b border-gray-200 flex items-center justify-between">
@@ -1467,16 +1484,39 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                   onClick={handleCopyCode}
                   className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
                     copied 
-                      ? 'bg-green-500/20 text-green-400' 
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-300'
+                      ? 'bg-green-100 text-green-700' 
+                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                   }`}
                 >
                   <Copy className="w-3 h-3" />
                   {copied ? '¡Copiado!' : 'Copiar'}
                 </button>
               </div>
+              {/* Cargar a una placa de verdad por USB */}
+              <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 bg-emerald-50 px-3 py-2">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                  Mi placa
+                  <select value={placaReal} onChange={e => setPlacaReal(e.target.value as 'uno' | 'nano')}
+                    className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900">
+                    <option value="uno">Arduino UNO</option>
+                    <option value="nano">Arduino Nano</option>
+                  </select>
+                </label>
+                <CargaUsb
+                  placa={placaReal}
+                  nombre={placaReal === 'uno' ? 'Arduino UNO' : 'Arduino Nano'}
+                  codigo={generatedCode}
+                  boton={abrir => (
+                    <button onClick={abrir} disabled={!generatedCode.trim()}
+                      title={generatedCode.trim() ? 'Enviar este programa a tu Arduino por el cable USB' : 'Arma primero un programa con bloques'}
+                      className="ml-auto flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                      <Usb className="h-3.5 w-3.5" /> Cargar a mi placa
+                    </button>
+                  )}
+                />
+              </div>
               <div className="flex-1 overflow-auto p-3 bg-white">
-                <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">
+                <pre className="text-xs text-gray-700 font-mono whitespace-pre-wrap">
                   {generatedCode || '// Arrastra bloques para generar código\n// El código Arduino aparecerá aquí\n\n// Ejemplo:\n// void setup() {\n//   Serial.begin(9600);\n// }\n// \n// void loop() {\n//   // Tu código aquí\n// }'}
                 </pre>
               </div>
@@ -1484,10 +1524,10 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
               {/* Tips */}
               <div className="p-3 border-t border-gray-200 bg-white/50">
                 <div className="flex items-start gap-2">
-                  <Lightbulb className="w-4 h-4 text-yellow-400 mt-0.5" />
+                  <Lightbulb className="w-4 h-4 text-yellow-700 mt-0.5" />
                   <div>
                     <p className="text-xs text-gray-600">
-                      <span className="text-yellow-400 font-medium">Tip:</span> Copia este código y pégalo en Arduino IDE para programar tu robot real.
+                      <span className="text-yellow-700 font-medium">Tip:</span> Conecta tu Arduino por USB y pulsa «Cargar a mi placa» (Chrome o Edge en computadora). Motores en los pines 5, 6, 9 y 10. También puedes copiar el código y pegarlo en el Arduino IDE.
                     </p>
                   </div>
                 </div>
@@ -1503,7 +1543,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
           <div className="bg-gray-50 rounded-2xl border border-gray-200 w-full max-w-lg max-h-[80vh] overflow-hidden">
             <div className="p-4 border-b border-gray-200 flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <FolderOpen className="w-5 h-5 text-brand-purple" />
+                <FolderOpen className="w-5 h-5 text-violet-700" />
                 Mis Proyectos
               </h3>
               <button
@@ -1516,7 +1556,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
             <div className="p-4 overflow-y-auto max-h-[60vh]">
               {loadingProjects ? (
                 <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-8 h-8 text-brand-purple animate-spin" />
+                  <Loader2 className="w-8 h-8 text-violet-700 animate-spin" />
                 </div>
               ) : projects.length === 0 ? (
                 <div className="text-center py-8">
@@ -1539,7 +1579,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                           <div className="flex items-center gap-2">
                             <h4 className="font-medium text-gray-900">{project.projectName}</h4>
                             {project.isPublic ? (
-                              <Globe className="w-3 h-3 text-green-400" />
+                              <Globe className="w-3 h-3 text-green-700" />
                             ) : (
                               <Lock className="w-3 h-3 text-gray-500" />
                             )}
@@ -1556,7 +1596,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                         </div>
                         <button
                           onClick={() => handleDeleteProject(project.id)}
-                          className="p-2 text-gray-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
+                          className="p-2 text-gray-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-all"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1576,7 +1616,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
           <div className="bg-gray-50 rounded-2xl border border-gray-200 w-full max-w-md">
             <div className="p-4 border-b border-gray-200 flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Save className="w-5 h-5 text-brand-purple" />
+                <Save className="w-5 h-5 text-violet-700" />
                 {currentProjectId ? 'Guardar Cambios' : 'Nuevo Proyecto'}
               </h3>
               <button
@@ -1605,7 +1645,7 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
                   onClick={() => setIsPublicProject(!isPublicProject)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors ${
                     isPublicProject 
-                      ? 'bg-green-500/20 text-green-400 border border-green-500/50' 
+                      ? 'bg-green-100 text-green-700 border border-green-300' 
                       : 'bg-gray-100 text-gray-600 border border-gray-200'
                   }`}
                 >
@@ -1620,14 +1660,14 @@ export default function BlocklyEditor({ onCodeChange, userId, userName }: Blockl
             <div className="p-4 border-t border-gray-200 flex gap-3">
               <button
                 onClick={() => setShowSaveModal(false)}
-                className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-300 rounded-xl text-sm font-medium transition-colors"
+                className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleSaveProject}
                 disabled={savingProject}
-                className="flex-1 px-4 py-3 bg-brand-purple hover:bg-brand-purple/80 text-dark-900 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 bg-brand-purple hover:bg-violet-200 text-dark-900 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2"
               >
                 {savingProject ? (
                   <>

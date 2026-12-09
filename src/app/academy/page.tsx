@@ -18,6 +18,9 @@ interface Course {
   total_lessons: number
 }
 
+/** Colores para los cursos que no tienen uno propio, para que ninguno quede gris. */
+const OTROS_COLORES = ['from-sky-500 to-blue-600', 'from-violet-500 to-purple-600', 'from-amber-500 to-orange-600', 'from-rose-500 to-pink-600']
+
 export default function AcademyPage() {
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
@@ -84,7 +87,7 @@ export default function AcademyPage() {
                   style={{ animationDelay: `${i * 0.05}s` }}
                 >
                   {/* Gradient header */}
-                  <div className={`bg-gradient-to-r ${courseColors[course.slug] || 'from-slate-500 to-slate-600'} p-6 text-white`}>
+                  <div className={`bg-gradient-to-r ${courseColors[course.slug] || OTROS_COLORES[i % OTROS_COLORES.length]} p-6 text-white`}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">

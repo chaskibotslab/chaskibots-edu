@@ -142,10 +142,10 @@ export default function PoseGame() {
   return (
     <div className="space-y-4">
       <div className="bg-violet-500/10 border border-violet-500/20 rounded-xl p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-violet-400 flex-shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 text-violet-700 flex-shrink-0 mt-0.5" />
         <div>
-          <h3 className="text-violet-300 text-sm font-bold">Detección de postura corporal en tiempo real</h3>
-          <p className="text-gray-400 text-xs mt-1">
+          <h3 className="text-violet-700 text-sm font-bold">Detección de postura corporal en tiempo real</h3>
+          <p className="text-slate-600 text-xs mt-1">
             Un modelo real (MoveNet, de Google) encuentra 17 puntos clave de tu cuerpo — hombros, codos, muñecas,
             caderas, rodillas — analizando cada cuadro de video. Así funcionan los juegos de movimiento y los
             entrenadores de ejercicio con IA.
@@ -171,20 +171,20 @@ export default function PoseGame() {
         )}
         {loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60">
-            <Loader2 className="w-8 h-8 text-violet-400 animate-spin" />
-            <p className="text-gray-300 text-xs">Cargando modelo de postura...</p>
+            <Loader2 className="w-8 h-8 text-violet-300 animate-spin" />
+            <p className="text-white text-xs">Cargando modelo de postura...</p>
           </div>
         )}
         {challengeSuccess && (
           <div className="absolute inset-0 flex items-center justify-center bg-green-500/20">
-            <span className="text-white text-2xl font-black">¡Bien! 🎉</span>
+            <span className="text-slate-900 text-2xl font-black">¡Bien! 🎉</span>
           </div>
         )}
       </div>
 
       {cameraActive && (
         <div className="flex items-center justify-center gap-3">
-          <button onClick={stopCamera} className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs font-medium flex items-center gap-2">
+          <button onClick={stopCamera} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-medium flex items-center gap-2">
             <VideoOff className="w-3.5 h-3.5" /> Detener
           </button>
           {!challengeActive ? (

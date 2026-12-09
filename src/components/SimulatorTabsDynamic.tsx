@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { RANURA_SIMULADOR } from '@/hooks/useRanuraSimulador'
 import dynamic from 'next/dynamic'
 import { useAuth } from './AuthProvider'
 import {
   ExternalLink, Puzzle, Cat, Gamepad2, Zap, CircuitBoard, Code, Terminal,
   Cpu, Bot, Cog, Eye, Box, GitBranch, Network, Joystick, Wrench, Sparkles,
-  Loader2, AlertCircle, RefreshCw, Shield
+  Loader2, AlertCircle, RefreshCw, Shield, ArrowLeft, Play
 } from 'lucide-react'
 
 const ChaskiBlocksIA = dynamic(() => import('./ChaskiBlocksIA'), { ssr: false })
@@ -34,8 +36,9 @@ const AILab = dynamic(() => import('./AILab'), { ssr: false })
 const CADLab = dynamic(() => import('./CADLab'), { ssr: false })
 const LegoEV3 = dynamic(() => import('./lego/LegoEV3'), { ssr: false })
 const LegoWeDo = dynamic(() => import('./lego/wedo/LegoWeDo'), { ssr: false })
+const MicrobitLab = dynamic(() => import('./microbit/MicrobitLab'), { ssr: false })
 
-const INTERNAL_TOOL_IDS = ['python-ide', 'hacking-terminal', 'linux-terminal', 'roblox-editor', 'ai-terminal', 'ai-lab', 'cad-lab', 'lego-ev3', 'lego-wedo']
+const INTERNAL_TOOL_IDS = ['python-ide', 'hacking-terminal', 'linux-terminal', 'roblox-editor', 'ai-terminal', 'ai-lab', 'cad-lab', 'lego-ev3', 'lego-wedo', 'microbit']
 
 interface Simulator {
   id: string
@@ -62,6 +65,27 @@ const categories = [
   { id: '3d', name: 'Diseño 3D', icon: Box },
   { id: 'logica', name: 'Lógica Digital', icon: GitBranch },
 ]
+
+/** Fondo de la tarjeta de cada categoría. */
+/** Simuladores con portada real (captura de su pantalla) en public/portadas/<id>.webp. */
+const PORTADAS = new Set(['chaskiblocks', 'chaskiblocks-ia', 'lego-ev3', 'lego-wedo', 'microbit', 'ai-lab', 'ai-terminal', 'cad-lab', 'python-ide', 'hacking-terminal', 'linux-terminal', 'roblox-editor'])
+
+/** Herramientas internas con tema claro (el resto son editores y terminales oscuros). */
+const CLAROS = new Set(['ai-lab', 'cad-lab', 'lego-ev3', 'lego-wedo', 'microbit'])
+
+const FONDOS: Record<string, string> = {
+  bloques: 'linear-gradient(135deg,#f97316,#f59e0b)',
+  python: 'linear-gradient(135deg,#2563eb,#06b6d4)',
+  micropython: 'linear-gradient(135deg,#0f766e,#22c55e)',
+  electronica: 'linear-gradient(135deg,#eab308,#f97316)',
+  robotica: 'linear-gradient(135deg,#dc2626,#f97316)',
+  ia: 'linear-gradient(135deg,#7c3aed,#ec4899)',
+  hacking: 'linear-gradient(135deg,#0f172a,#16a34a)',
+  roblox: 'linear-gradient(135deg,#334155,#ef4444)',
+  cnc: 'linear-gradient(135deg,#475569,#0ea5e9)',
+  '3d': 'linear-gradient(135deg,#0891b2,#6366f1)',
+  logica: 'linear-gradient(135deg,#4f46e5,#0ea5e9)',
+}
 
 const iconMap: Record<string, any> = {
   puzzle: Puzzle,
@@ -143,7 +167,11 @@ const legoWeDo: Simulator = {
   id: 'lego-wedo', name: 'LEGO WeDo 2.0', description: 'Arma con piezas reales y programa por bloques a Milo, el ventilador, la compuerta y la alarma. Conecta un hub real por Bluetooth',
   url: '', icon: 'bot', category: 'robotica', levels: [], programs: [], enabled: true
 }
-const NUESTROS: Simulator[] = [chaskiBlocksIA, chaskiBlocks, aiLab, aiTerminal, cadLab, legoEV3, legoWeDo]
+const microbit: Simulator = {
+  id: 'microbit', name: 'micro:bit', description: 'Programa una micro:bit por bloques: LEDs, botones, gestos, sensores y música — clases + modo libre, con el código en MicroPython',
+  url: '', icon: 'cpu', category: 'bloques', levels: [], programs: [], enabled: true
+}
+const NUESTROS: Simulator[] = [chaskiBlocksIA, chaskiBlocks, microbit, aiLab, aiTerminal, cadLab, legoEV3, legoWeDo]
 
 interface SimulatorTabsDynamicProps {
   levelId?: string
@@ -157,6 +185,15 @@ export default function SimulatorTabsDynamic({ levelId, programId }: SimulatorTa
   const [error, setError] = useState<string | null>(null)
   const [activeCategory, setActiveCategory] = useState('bloques')
   const [activeSimulator, setActiveSimulator] = useState<Simulator | null>(null)
+  // Simulador abierto a pantalla completa (null = se ve la lista)
+  const [abiertoId, setAbiertoId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!abiertoId) return
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = antes }
+  }, [abiertoId])
 
   useEffect(() => {
     loadSimulators()
@@ -187,6 +224,10 @@ export default function SimulatorTabsDynamic({ levelId, programId }: SimulatorTa
         s => (s.category || 'bloques') === activeCategory
       )
       setActiveSimulator(firstInCategory || chaskiBlocksIA)
+      // enlace directo: …?sim=lego-wedo abre ese simulador a pantalla completa
+      const pedido = new URLSearchParams(window.location.search).get('sim')
+      const directo = pedido ? [...NUESTROS, ...enabledSimulators].find(s => s.id === pedido) : undefined
+      if (directo) { setActiveCategory(directo.category || 'bloques'); setActiveSimulator(directo); setAbiertoId(directo.id) }
     } catch (err) {
       console.error('Error loading simulators:', err)
       setError('No se pudieron cargar los simuladores')
@@ -226,130 +267,108 @@ export default function SimulatorTabsDynamic({ levelId, programId }: SimulatorTa
     )
   }
 
+  const abierto = activeSimulator && abiertoId === activeSimulator.id ? activeSimulator : null
+
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* Category Tabs */}
-      <div className="flex gap-2 justify-center mb-4 flex-wrap">
+    <div className="mx-auto max-w-7xl">
+      {/* Categorías */}
+      <div className="mb-6 flex flex-wrap justify-center gap-2">
         {categories.map((cat) => {
           const Icon = cat.icon
           const hasSimulators = simulators.some(s => (s.category || 'bloques') === cat.id)
           if (!hasSimulators) return null
-          
           return (
             <button
               key={cat.id}
-              onClick={() => {
-                setActiveCategory(cat.id)
-                const firstInCategory = simulators.find(s => (s.category || 'bloques') === cat.id)
-                if (firstInCategory) setActiveSimulator(firstInCategory)
-              }}
-              className={`px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all ${
-                activeCategory === cat.id 
-                  ? 'bg-chaski-primary text-white shadow-md shadow-chaski-primary/25' 
-                  : 'bg-white text-slate-600 hover:bg-chaski-primary/10 hover:text-chaski-primary border border-slate-200'
+              onClick={() => setActiveCategory(cat.id)}
+              className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all ${
+                activeCategory === cat.id
+                  ? 'bg-chaski-primary text-white shadow-md shadow-chaski-primary/25'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-chaski-primary/40 hover:text-chaski-primary'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="h-4 w-4" />
               {cat.name}
             </button>
           )
         })}
       </div>
 
-      {/* Simulator Tabs within Category */}
-      <div className="flex gap-2 justify-center mb-6 flex-wrap">
+      {/* Simuladores de la categoría: una tarjeta grande por cada uno */}
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {filteredSimulators.map((sim) => {
           const Icon = getIcon(sim.icon)
+          const propio = NUESTROS.some(n => n.id === sim.id) || INTERNAL_TOOL_IDS.includes(sim.id)
           return (
             <button
               key={sim.id}
-              onClick={() => setActiveSimulator(sim)}
-              className={`px-3 py-1.5 rounded-xl flex items-center gap-2 text-xs font-semibold transition-all ${
-                activeSimulator?.id === sim.id 
-                  ? 'bg-chaski-primary text-white shadow-md shadow-chaski-primary/25 border border-chaski-primary' 
-                  : 'bg-white text-slate-600 hover:bg-chaski-primary/10 hover:text-chaski-primary border border-slate-200'
-              }`}
+              onClick={() => { setActiveSimulator(sim); setAbiertoId(sim.id) }}
+              className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl"
             >
-              <Icon className="w-3 h-3" />
-              {sim.name}
+              <div className="relative grid aspect-[40/21] place-items-center overflow-hidden border-b border-slate-200" style={{ background: FONDOS[sim.category || 'bloques'] || FONDOS.bloques }}>
+                {PORTADAS.has(sim.id)
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={`/portadas/${sim.id}.webp`} alt={`Pantalla de ${sim.name}`} loading="lazy" className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]" />
+                  : <Icon className="h-14 w-14 text-white drop-shadow transition group-hover:scale-110" />}
+                {propio && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-extrabold text-slate-800">Hecho por ChaskiBots</span>}
+              </div>
+              <div className="flex flex-1 flex-col gap-2 p-5">
+                <h3 className="text-xl font-black tracking-tight text-slate-900">{sim.name}</h3>
+                <p className="text-sm leading-relaxed text-slate-600">{sim.description}</p>
+                <span className="mt-auto inline-flex w-max items-center gap-2 rounded-xl bg-chaski-primary px-4 py-2.5 text-sm font-extrabold text-white group-hover:brightness-95">
+                  <Play className="h-4 w-4" /> Abrir simulador
+                </span>
+              </div>
             </button>
           )
         })}
       </div>
 
-      {/* Active Simulator Panel */}
-      {activeSimulator?.id === 'chaskiblocks-ia' ? (
-        <div style={{ height: 'clamp(560px, calc(100vh - 120px), 860px)' }}>
-          <ChaskiBlocksIA />
-        </div>
-      ) : activeSimulator?.id === 'chaskiblocks' ? (
-        <div className="h-[700px]">
-          <BlocklyEditor userId={user?.id} userName={user?.name} />
-        </div>
-      ) : activeSimulator && INTERNAL_TOOL_IDS.includes(activeSimulator.id) ? (
-        <div>
-          {activeSimulator.id === 'python-ide' && <PythonIDE toolMode={!!levelId} />}
-          {activeSimulator.id === 'hacking-terminal' && <HackingTerminal levelId={levelId || ''} userId={user?.id} userName={user?.name} toolMode={!!levelId} />}
-          {activeSimulator.id === 'linux-terminal' && <LinuxTerminal levelId={levelId || ''} userId={user?.id} toolMode={!!levelId} />}
-          {activeSimulator.id === 'roblox-editor' && <RobloxEditor levelId={levelId || ''} />}
-          {activeSimulator.id === 'ai-terminal' && <AITerminal levelId={levelId || ''} userId={user?.id} userName={user?.name} toolMode={!!levelId} />}
-          {activeSimulator.id === 'ai-lab' && <AILab />}
-          {activeSimulator.id === 'cad-lab' && <CADLab />}
-          {activeSimulator.id === 'lego-ev3' && <div style={{ height: 'clamp(560px, calc(100vh - 160px), 820px)' }}><LegoEV3 /></div>}
-          {activeSimulator.id === 'lego-wedo' && <div style={{ height: 'clamp(560px, calc(100vh - 160px), 820px)' }}><LegoWeDo /></div>}
-        </div>
-      ) : activeSimulator ? (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xl shadow-chaski-primary/5">
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-chaski-primary/5 to-chaski-primary/5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chaski-primary to-chaski-primary flex items-center justify-center shadow-sm">
-                {(() => {
-                  const Icon = getIcon(activeSimulator.icon)
-                  return <Icon className="w-5 h-5 text-white" />
-                })()}
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-800 leading-tight">{activeSimulator.name}</h3>
-                <p className="text-slate-500 text-xs">{activeSimulator.description}</p>
-              </div>
-            </div>
-            <a
-              href={activeSimulator.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 border border-slate-200 rounded-lg hover:border-chaski-primary/40 hover:text-chaski-primary transition-all"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Abrir externo
-            </a>
+      {/* Simulador abierto: ocupa toda la pantalla */}
+      {abierto && createPortal(
+        <div className="fixed inset-0 z-[150] flex flex-col bg-white text-slate-900">
+          <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3">
+            <button onClick={() => setAbiertoId(null)} title="Volver a la lista de simuladores" className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
+              <ArrowLeft className="h-4 w-4" /> Simuladores
+            </button>
+            <p className="min-w-0 truncate text-base font-black tracking-tight">{abierto.name}</p>
+            {/* hueco para las pestañas propias del simulador (Armar / Construir / Programar…) */}
+            <div id={RANURA_SIMULADOR} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" />
+            {abierto.url && (
+              <a href={abierto.url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-600 hover:border-chaski-primary/40 hover:text-chaski-primary">
+                <ExternalLink className="h-4 w-4" /> Abrir en su web
+              </a>
+            )}
+          </header>
+          <div className={`min-h-0 flex-1 overflow-auto ${INTERNAL_TOOL_IDS.includes(abierto.id) && !CLAROS.has(abierto.id) ? 'bg-[#0b1020]' : 'bg-slate-50'}`}>
+            {abierto.id === 'chaskiblocks-ia' ? <div className="h-full min-h-[560px]"><ChaskiBlocksIA /></div>
+              : abierto.id === 'chaskiblocks' ? <div className="h-full min-h-[560px]"><BlocklyEditor userId={user?.id} userName={user?.name} /></div>
+              : abierto.id === 'lego-ev3' ? <div className="h-full min-h-[560px]"><LegoEV3 /></div>
+              : abierto.id === 'lego-wedo' ? <div className="h-full min-h-[560px]"><LegoWeDo /></div>
+              : abierto.id === 'microbit' ? <div className="h-full min-h-[560px]"><MicrobitLab /></div>
+              : INTERNAL_TOOL_IDS.includes(abierto.id) ? (
+                <div className="mx-auto max-w-[1600px] p-3 sm:p-4">
+                  {abierto.id === 'python-ide' && <PythonIDE toolMode={!!levelId} />}
+                  {abierto.id === 'hacking-terminal' && <HackingTerminal levelId={levelId || ''} userId={user?.id} userName={user?.name} toolMode={!!levelId} />}
+                  {abierto.id === 'linux-terminal' && <LinuxTerminal levelId={levelId || ''} userId={user?.id} toolMode={!!levelId} />}
+                  {abierto.id === 'roblox-editor' && <RobloxEditor levelId={levelId || ''} />}
+                  {abierto.id === 'ai-terminal' && <AITerminal levelId={levelId || ''} userId={user?.id} userName={user?.name} toolMode={!!levelId} />}
+                  {abierto.id === 'ai-lab' && <AILab />}
+                  {abierto.id === 'cad-lab' && <CADLab />}
+                </div>
+              ) : (
+                <iframe
+                  src={abierto.url}
+                  className="h-full w-full border-0"
+                  title={abierto.name}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
+                />
+              )}
           </div>
-
-          {/* Iframe embebido — tamaño principal */}
-          <div className="relative bg-slate-50">
-            <iframe
-              src={activeSimulator.url}
-              className="w-full border-0"
-              style={{ height: 'min(680px, 70vh)' }}
-              title={activeSimulator.name}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowFullScreen
-              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
-            />
-          </div>
-
-          {/* Footer tip */}
-          <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/50">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Sparkles className="w-4 h-4 text-chaski-primary" />
-              <span>Practica lo aprendido en las lecciones usando este simulador</span>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="text-center py-12 text-slate-600">
-          Selecciona un simulador para comenzar
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

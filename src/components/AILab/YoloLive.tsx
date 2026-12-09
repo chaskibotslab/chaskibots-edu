@@ -231,10 +231,10 @@ export default function YoloLive() {
   return (
     <div className="space-y-4">
       <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 text-rose-700 flex-shrink-0 mt-0.5" />
         <div>
-          <h3 className="text-rose-300 text-sm font-bold">YOLO real, corriendo en tu navegador</h3>
-          <p className="text-gray-400 text-xs mt-1">
+          <h3 className="text-rose-700 text-sm font-bold">YOLO real, corriendo en tu navegador</h3>
+          <p className="text-slate-600 text-xs mt-1">
             YOLOv8 es una de las arquitecturas de detección de objetos más usadas en la industria (autos autónomos,
             drones, robótica). Corre 100% en tu dispositivo — nada se envía a un servidor.
           </p>
@@ -259,18 +259,18 @@ export default function YoloLive() {
         )}
         {loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 px-4 text-center">
-            <Loader2 className="w-8 h-8 text-rose-400 animate-spin" />
-            <p className="text-gray-300 text-xs">{loadingMsg}</p>
+            <Loader2 className="w-8 h-8 text-rose-300 animate-spin" />
+            <p className="text-white text-xs">{loadingMsg}</p>
           </div>
         )}
       </div>
 
       {cameraActive && (
         <div className="flex flex-col items-center gap-2">
-          <button onClick={stopCamera} className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs font-medium flex items-center gap-2">
+          <button onClick={stopCamera} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-medium flex items-center gap-2">
             <VideoOff className="w-3.5 h-3.5" /> Detener
           </button>
-          {inferMs !== null && <p className="text-gray-500 text-[10px]">Inferencia: {inferMs}ms por cuadro</p>}
+          {inferMs !== null && <p className="text-slate-500 text-[10px]">Inferencia: {inferMs}ms por cuadro</p>}
           {detections.length > 0 && (
             <div className="flex flex-wrap gap-2 justify-center">
               {detections.map((d, i) => (

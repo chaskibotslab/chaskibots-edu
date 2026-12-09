@@ -1,0 +1,2 @@
+# Los firmware de micro:bit se guardan tal cual: con saltos de linea de Windows pesan mas y la prueba de carga falla
+*.hex -text
