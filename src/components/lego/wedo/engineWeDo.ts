@@ -11,7 +11,7 @@
  */
 
 export type Inclinacion = 'ninguna' | 'arriba' | 'abajo' | 'izquierda' | 'derecha' | 'sacudir'
-export type ModeloId = 'milo' | 'ventilador' | 'compuerta' | 'alarma' | 'bolido' | 'condor' | 'grua'
+export type ModeloId = 'milo' | 'ventilador' | 'compuerta' | 'alarma' | 'bolido' | 'condor' | 'grua' | 'mono'
 
 /** Objeto sobre la pista de Milo. `x` en cm desde el punto de partida. */
 export interface ObjetoPista { x: number; tipo: 'planta' | 'roca' | 'muro' }
@@ -46,6 +46,8 @@ export const REDUCCION_CONDOR = 24
 /** Grúa: cm que sube la carga por segundo a potencia 10 y hasta dónde puede subir. */
 export const VEL_GRUA = 5.7
 export const ALTURA_GRUA = 5.5
+/** Mono: cuánto pueden inclinarse los brazos (grados) antes de que una punta toque su tambor. */
+export const LIMITE_MONO = 22
 
 /** Milo y el bólido avanzan por una pista. */
 export const esVehiculo = (modelo: ModeloId) => modelo === 'milo' || modelo === 'bolido'
@@ -91,6 +93,11 @@ export class WeDoMotor {
   apertura = 0
   /** Grúa: altura de la carga (cm), de 0 a ALTURA_GRUA. */
   altura = 0
+  /** Mono: inclinación de los brazos (grados), entre -LIMITE_MONO y LIMITE_MONO. */
+  balanceo = 0
+  /** Mono: golpes en cada tambor [uno, otro] y en qué segundo fue cada golpe. */
+  golpesLado: [number, number] = [0, 0]
+  tiemposGolpe: number[] = []
   chocado = false
 
   // ---- entradas (sensores) ----
@@ -128,6 +135,8 @@ export class WeDoMotor {
   /** Se llama cada vez que cambia una salida (motor o luz): la usa el hub real por Bluetooth. */
   alSalida: () => void = () => {}
   alPaso: (() => void) | null = null
+  /** Mono: un brazo acaba de golpear su tambor (0 o 1). */
+  alGolpe: (lado: number) => void = () => {}
 
   cargar(m: MundoWeDo) { this.mundo = m; this.reiniciar() }
 
@@ -135,6 +144,7 @@ export class WeDoMotor {
     this.cancelarEsperas()
     this.encendido = false; this.potencia = 10; this.sentido = 1; this.luz = 3; this.pantalla = ''
     this.giro = 0; this.x = 0; this.apertura = 0; this.altura = 0; this.chocado = false
+    this.balanceo = 0; this.golpesLado = [0, 0]; this.tiemposGolpe = []
     this.inclinacionManual = 'ninguna'; this.mano = null
     this.tiempo = 0; this.recorrido = 0; this.golpes = 0; this.vueltas = 0; this.tiempoMotor = 0; this.cambiosSentido = 0
     this.potenciasUsadas = new Set(); this.lucesUsadas = new Set(); this.sonidos = 0; this.maxX = 0; this.maxApertura = 0; this.maxAltura = 0
@@ -229,6 +239,17 @@ export class WeDoMotor {
     } else if (m.modelo === 'grua') {
       this.altura = limitar(this.altura + v * VEL_GRUA * dt, 0, ALTURA_GRUA)
       this.maxAltura = Math.max(this.maxAltura, this.altura)
+    } else if (m.modelo === 'mono') {
+      // Los brazos van directo en el eje del motor: giran hasta que una punta choca con su tambor
+      const antes = this.balanceo
+      this.balanceo = limitar(antes + dg, -LIMITE_MONO, LIMITE_MONO)
+      if (Math.abs(this.balanceo) === LIMITE_MONO && Math.abs(antes) < LIMITE_MONO) {
+        const lado = this.balanceo > 0 ? 0 : 1
+        this.golpes++
+        this.golpesLado[lado]++
+        this.tiemposGolpe.push(this.tiempo)
+        this.alGolpe(lado)
+      }
     }
 
     this.alPaso?.()

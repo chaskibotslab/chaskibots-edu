@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import {
   Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight,
-  Bluetooth, BluetoothOff, Hammer, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Vibrate, Hand, BatteryMedium, LayoutGrid, Type, Folder, Cog, TriangleRight, Package, RefreshCw, MapPin, Timer,
+  Bluetooth, BluetoothOff, Hammer, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Vibrate, Hand, BatteryMedium, LayoutGrid, Type, Folder, Cog, TriangleRight, Package, RefreshCw, MapPin, Timer, Drum,
 } from 'lucide-react'
 
 import { IconoEmoji } from '@/components/IconoEmoji'
@@ -21,7 +21,7 @@ import { crearApiWeDo, SONIDOS } from './apiWeDo'
 import { definirBloquesWeDo, crearTemaWeDo, crearGeneradorWeDo, TOOLBOX_WEDO } from './bloquesWeDo'
 import { CURSOS_W, MISIONES_W, MODELOS } from './misionesWeDo'
 import { HubWeDo, bluetoothDisponible, motivoSinBluetooth, type EstadoHub, type PiezaPuerto } from './bluetoothWeDo'
-import { tocarSonido, tocarTono } from './sonidoWeDo'
+import { tocarSonido, tocarTono, tocarNotas } from './sonidoWeDo'
 import EditorIconos from '../iconos/EditorIconos'
 import type { Icono } from '../iconos/nucleo'
 import { cambiarProyecto, listarProyectos } from '../iconos/proyectos'
@@ -78,7 +78,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
   const [confirma, setConfirma] = useState<'' | 'solucion' | 'borrar'>('')
   const [logros, setLogros] = useState<string[]>([])
   const [mano, setMano] = useState<number | null>(null)
-  const [hud, setHud] = useState({ distancia: 10, inclinacion: 'ninguna' as Inclinacion, luz: 3, pantalla: '', encendido: false, potencia: 10, sentido: 1, tiempo: 0, altura: 0, brazo: 0, x: 0 })
+  const [hud, setHud] = useState({ distancia: 10, inclinacion: 'ninguna' as Inclinacion, luz: 3, pantalla: '', encendido: false, potencia: 10, sentido: 1, tiempo: 0, altura: 0, brazo: 0, x: 0, golpes: 0 })
   const [estadoHub, setEstadoHub] = useState<EstadoHub>(hub.estado)
   const [conectando, setConectando] = useState(false)
   const misionRef = useRef(mision)
@@ -127,6 +127,8 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
       for (const [hz, ms] of notas) { if (hz) relojes.push(setTimeout(() => { void hub.tono(hz, ms).catch(() => {}) }, t)); t += ms }
     }
     motor.alSonido = id => { tocarSonido(id); enHub(SONIDOS[id]?.notas || []) }
+    // cada tambor del mono suena distinto
+    motor.alGolpe = lado => tocarNotas([[lado ? 147 : 98, 70]], 0.12)
     motor.alTono = (hz, ms) => { tocarTono(hz, ms); enHub([[hz, ms]]) }
     return () => { relojes.forEach(clearTimeout); motor.alSalida = () => {}; hub.alCambiar = () => {} }
   }, [hub, motor])
@@ -151,7 +153,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
     const id = setInterval(() => setHud({
       distancia: motor.distancia(), inclinacion: motor.inclinacion(), luz: motor.luz, pantalla: motor.pantalla,
       encendido: motor.encendido, potencia: motor.potencia, sentido: motor.sentido, tiempo: motor.tiempo,
-      altura: motor.altura, brazo: motor.gradosBrazo(), x: motor.x,
+      altura: motor.altura, brazo: motor.gradosBrazo(), x: motor.x, golpes: motor.golpes,
     }), 120)
     return () => clearInterval(id)
   }, [motor])
@@ -381,6 +383,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
               {usaInclinacion && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><TriangleRight className="mr-1 inline h-3 w-3 text-slate-500" />{TEXTO_INCLINACION[hud.inclinacion]}{sensorRealInc ? ' (hub)' : ''}</span>}
               {modelo.id === 'grua' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Package className="mr-1 inline h-3 w-3 text-slate-500" />altura {hud.altura.toFixed(1)} cm</span>}
               {modelo.id === 'condor' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><RefreshCw className="mr-1 inline h-3 w-3 text-slate-500" />giro {Math.round(Math.abs(hud.brazo))}°</span>}
+              {modelo.id === 'mono' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Drum className="mr-1 inline h-3 w-3 text-slate-500" />{hud.golpes} {hud.golpes === 1 ? 'golpe' : 'golpes'}</span>}
               {modelo.id === 'bolido' && <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><MapPin className="mr-1 inline h-3 w-3 text-slate-500" />{Math.round(hud.x)} cm</span>}
               <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-slate-700 shadow-sm"><Timer className="mr-1 inline h-3 w-3 text-slate-500" />{hud.tiempo.toFixed(1)} s</span>
             </div>

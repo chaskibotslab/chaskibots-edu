@@ -861,6 +861,113 @@ const datos = [
         0
       ]
     }
+  },
+  {
+    "id": "mono",
+    "nombre": "Mono tamborilero",
+    "emoji": "🥁",
+    "descripcion": "Un mono que toca dos tambores: el motor balancea sus brazos como un subibaja y cada punta golpea un tambor. El ritmo lo pone tu programa.",
+    "equipo": "Smart Hub, motor mediano, eje, placa redonda con agujero en cruz y sensor de movimiento",
+    "archivo": "/ldraw/wedo/mono.mpd",
+    "pasos": [
+      {
+        "tipo": "base_8x16",
+        "titulo": "Placa base de 8×16",
+        "info": "El escenario del mono. Tiene que ser grande: sobre ella van la torre, los dos tambores y el hub.",
+        "piezas": 1
+      },
+      {
+        "tipo": "hub_wedo",
+        "titulo": "Smart Hub",
+        "info": "El hub va atravesado en la parte de atrás de la base. Su peso evita que el mono se mueva al tocar.",
+        "piezas": 1
+      },
+      {
+        "tipo": "ladrillo_2x6",
+        "titulo": "Torre de ladrillos de 2×6 (4)",
+        "info": "Cuatro ladrillos, uno encima de otro, a lo largo de la base: son el cuerpo del mono.",
+        "piezas": 4
+      },
+      {
+        "tipo": "motor_wedo",
+        "titulo": "Motor mediano",
+        "info": "El motor se sienta en lo alto de la torre, con el eje naranja mirando hacia adelante. Son los hombros del mono.",
+        "piezas": 1
+      },
+      {
+        "tipo": "ladrillo_2x4",
+        "titulo": "Cabeza: ladrillo de 2×4",
+        "info": "La cabeza va sobre los cuatro tetones que el motor tiene arriba, atravesada.",
+        "piezas": 1
+      },
+      {
+        "tipo": "eje_2",
+        "titulo": "Eje de 2",
+        "info": "El eje corto entra en el agujero en cruz del motor.",
+        "piezas": 1
+      },
+      {
+        "tipo": "buje_medio",
+        "titulo": "Medio buje",
+        "info": "Separa los brazos del motor para que no rocen al moverse.",
+        "piezas": 1
+      },
+      {
+        "tipo": "placa_redonda",
+        "titulo": "Placa redonda con agujero en cruz",
+        "info": "El eje atrapa esta placa por su agujero en cruz y la obliga a girar con él.",
+        "piezas": 1
+      },
+      {
+        "tipo": "placa_2x8",
+        "titulo": "Brazos: placa de 2×8",
+        "info": "Una sola placa hace los dos brazos. Se pega por el centro a la placa redonda y queda como un subibaja.",
+        "piezas": 1
+      },
+      {
+        "tipo": "ladrillo_2x4",
+        "titulo": "Tambores: ladrillos de 2×4 (6)",
+        "info": "Tres ladrillos apilados a cada lado, justo debajo de las puntas de los brazos. Cuando un brazo baja, golpea su tambor.",
+        "piezas": 6
+      },
+      {
+        "tipo": "sensor_mov",
+        "titulo": "Sensor de movimiento",
+        "info": "¡Último! Entre los dos tambores, mirando al público: el mono sabrá cuándo alguien se acerca. Motor al puerto 1 del hub, sensor al puerto 2.",
+        "piezas": 1
+      }
+    ],
+    "partes": [
+      {
+        "nombre": "brazos",
+        "pivote": [
+          0,
+          -130,
+          -110
+        ],
+        "eje": [
+          0,
+          0,
+          1
+        ],
+        "fuente": "balanceo",
+        "factor": 0.017453292519943295,
+        "pasos": [
+          5,
+          6,
+          7,
+          8
+        ]
+      }
+    ],
+    "luz": [
+      52,
+      -82,
+      100
+    ],
+    "medidas": {
+      "frente": 160
+    }
   }
 ]
 
