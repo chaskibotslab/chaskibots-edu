@@ -11,7 +11,7 @@ import { agujerosAligerado, agujerosChasis, PlacaRecortada, type Agujero, type M
 import { NANO_ADELANTE, NANO_ATRAS, PICO_1_20, PICO_40_21 } from './Modulos3D'
 
 export { ArduinoNano, Pico, TCRT5000, Bateria18650 } from './Modulos3D'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import type { MaterialFisico } from '../../catalogo/tipos'
 import { useCalidad } from '../calidad'
 import { anclaRadio } from './Radio3D'
@@ -500,6 +500,60 @@ export const ArduinoUno = forwardRef(function ArduinoUno(_: object, refLed13: Re
 /** Pines del ESP32 DevKit V1 (30 pines) por lado, según su serigrafía. */
 const ESP32_A = ['EN', 'GPIO36', 'GPIO39', 'GPIO34', 'GPIO35', 'GPIO32', 'GPIO33', 'GPIO25', 'GPIO26', 'GPIO27', 'GPIO14', 'GPIO12', 'GPIO13', 'GND', 'VIN']
 const ESP32_B = ['GPIO23', 'GPIO22', 'GPIO1', 'GPIO3', 'GPIO21', 'GPIO19', 'GPIO18', 'GPIO5', 'GPIO17', 'GPIO16', 'GPIO4', 'GPIO2', 'GPIO15', 'GND2', '3V3']
+
+/** Nombre corto de un pin del ESP32, como se escribe en el código: GPIO23 → 23. */
+const rotuloEsp32 = (pin: string) => (pin === 'GPIO1' ? 'TX' : pin === 'GPIO3' ? 'RX' : pin === 'GND2' ? 'GND' : pin.replace('GPIO', ''))
+
+function texturaRotulosEsp32(pines: string[]): THREE.Texture {
+  const E = 24, largo = 15 * 2.54, ancho = 7
+  const c = document.createElement('canvas')
+  c.width = Math.round(largo * E); c.height = ancho * E
+  const g = c.getContext('2d')!
+  g.fillStyle = '#0f172a'
+  g.fillRect(0, 0, c.width, c.height)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.font = `700 ${1.95 * E}px "Helvetica Neue", Arial, sans-serif`
+  pines.forEach((pin, i) => {
+    const x = (i + 0.5) * 2.54 * E
+    const texto = rotuloEsp32(pin)
+    // Franja alterna para seguir cada número hasta su pin
+    if (i % 2) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(i * 2.54 * E, 0, 2.54 * E, c.height) }
+    g.fillStyle = texto === 'GND' ? '#cbd5e1' : /^(3V3|VIN)$/.test(texto) ? '#fca5a5' : '#ffffff'
+    g.save(); g.translate(x, c.height / 2); g.rotate(-Math.PI / 2); g.fillText(texto, 0, 0); g.restore()
+  })
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+/**
+ * Regletas con el número de cada pin del ESP32, una a cada lado de la placa.
+ * El modelo real casi no deja leer su serigrafía; así se cablea a mano sin adivinar.
+ */
+export function RotulosEsp32() {
+  const tex = useMemo(() => {
+    try { return typeof document === 'undefined' ? null : [texturaRotulosEsp32(ESP32_A), texturaRotulosEsp32(ESP32_B)] } catch { return null }
+  }, [])
+  if (!tex) return null
+  const cx = -17.8 + 7 * 2.54
+  return (
+    <group>
+      {[-1, 1].map((lado, k) => (
+        <group key={lado} position={M(cx, 0, lado * 18.1)}>
+          <mesh position={M(0, 0.5, 0)}>
+            <boxGeometry args={[m(15 * 2.54 + 1.2), m(1), m(7.6)]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.7} />
+          </mesh>
+          <mesh position={M(0, 1.03, 0)} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[m(15 * 2.54), m(7)]} />
+            <meshBasicMaterial map={tex[k]} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
 
 /** Separadores de bronce bajo una placa (los modelos reales no los traen). */
 export function SeparadoresPlaca({ largo, ancho }: { largo: number; ancho: number }) {
