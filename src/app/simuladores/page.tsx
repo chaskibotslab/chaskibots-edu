@@ -4,7 +4,7 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import { Code, Copy, Check, Terminal, Lightbulb, BookOpen, Download, Loader2, Brain, Cog, ChevronDown, Hash, PlayCircle } from 'lucide-react'
+import { Copy, Check, Lightbulb, BookOpen, Loader2, ChevronDown } from 'lucide-react'
 
 const LoadingSpinner = () => (
   <div className="flex items-center justify-center p-8">
@@ -152,7 +152,7 @@ for i in range(1, 11):
 
 export default function SimuladoresPage() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
-  const [openChapter, setOpenChapter] = useState<string | null>('ch1')
+  const [openChapter, setOpenChapter] = useState<string | null>(null)
 
   const copyCode = (code: string, id: string) => {
     navigator.clipboard.writeText(code)
@@ -165,151 +165,76 @@ export default function SimuladoresPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-chaski-dark">
+    <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
 
-      <main className="flex-1 py-6 px-4">
-        <div className="max-w-6xl mx-auto space-y-10">
+      <main className="flex-1 px-4 py-8">
+        <div className="mx-auto max-w-6xl space-y-12">
 
-          {/* Hero */}
-          <div className="relative overflow-hidden rounded-3xl bg-chaski-dark text-white p-8 text-center shadow-2xl animate-fade-in border border-white/5">
-            <div className="absolute top-0 left-0 w-64 h-64 bg-chaski-primary/15 rounded-full blur-[100px]"></div>
-            <div className="absolute bottom-0 right-0 w-56 h-56 bg-chaski-gold/10 rounded-full blur-[90px]"></div>
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-2 mb-4 animate-slide-up">
-                <span className="w-1.5 h-1.5 rounded-full bg-chaski-primary animate-pulse" />
-                <Terminal className="w-4 h-4 text-chaski-primary" />
-                <span className="text-white/80 text-sm font-medium">Aprende Programando</span>
-              </div>
-              <h1 className="text-3xl md:text-4xl font-black mb-3 animate-slide-up" style={{ animationDelay: '0.05s' }}>
-                Simuladores Online
-              </h1>
-              <p className="text-slate-400 max-w-2xl mx-auto text-lg animate-slide-up" style={{ animationDelay: '0.1s' }}>
-                Practica programación, electrónica y robótica con simuladores interactivos.
-                <span className="text-chaski-primary font-medium"> ¡Sin necesidad de registro!</span>
-              </p>
-            </div>
+          {/* Encabezado */}
+          <div className="animate-fade-in">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-chaski-primary">Laboratorio en línea</p>
+            <h1 className="mt-1 text-4xl font-black tracking-tight text-slate-900 md:text-5xl">Simuladores</h1>
+            <p className="mt-3 max-w-2xl text-lg text-slate-600">
+              Programa, arma y prueba robots, circuitos e inteligencia artificial dentro de tu navegador, sin instalar nada. Elige un tema y abre un simulador.
+            </p>
           </div>
 
-          {/* ═══ LIBRO DE PYTHON ═══ */}
-          <div className="animate-fade-in" style={{ animationDelay: '0.05s' }}>
-            {/* Book header */}
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 bg-hack-green/10 rounded-2xl flex items-center justify-center border border-hack-green/20">
-                <BookOpen className="w-7 h-7 text-hack-green" />
+          {/* Todos los simuladores */}
+          <SimulatorTabsDynamic />
+
+          {/* Libro de Python */}
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="mb-5 flex flex-wrap items-center gap-4">
+              <div className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 ring-1 ring-emerald-200">
+                <BookOpen className="h-7 w-7 text-emerald-600" />
               </div>
-              <div>
-                <h2 className="text-2xl font-bold text-white">Libro de Python</h2>
-                <p className="text-slate-400 text-sm">
-                  6 capítulos · Desde cero · <span className="text-hack-green font-medium">Copia el código y pruébalo en el simulador de abajo</span>
-                </p>
-              </div>
-              <div className="ml-auto hidden md:flex items-center gap-2 text-xs text-slate-500">
-                <div className="w-24 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div className="h-full bg-hack-green rounded-full" style={{ width: '100%' }} />
-                </div>
-                6/6 lecciones
+              <div className="min-w-0 flex-1">
+                <h2 className="text-2xl font-black tracking-tight text-slate-900">Libro de Python</h2>
+                <p className="text-sm text-slate-600">{pythonChapters.length} capítulos desde cero. Copia el código y pruébalo en el simulador de Python (tema «Python», arriba).</p>
               </div>
             </div>
 
-            {/* Chapter list - book style */}
             <div className="space-y-2">
-              {pythonChapters.map((ch, i) => {
+              {pythonChapters.map(ch => {
                 const isOpen = openChapter === ch.id
                 return (
-                  <div key={ch.id} className={`rounded-xl border transition-all duration-300 overflow-hidden ${isOpen ? 'bg-white/[0.04] border-hack-green/30 shadow-lg shadow-hack-green/5' : 'bg-white/[0.02] border-white/10 hover:border-white/20'}`}>
-                    {/* Chapter header - clickable */}
-                    <button
-                      onClick={() => toggleChapter(ch.id)}
-                      className="w-full flex items-center gap-4 px-5 py-4 text-left group"
-                    >
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm transition-all shrink-0 ${isOpen ? 'bg-hack-green/20 text-hack-green border border-hack-green/30' : 'bg-white/5 text-slate-500 border border-white/10 group-hover:text-white'}`}>
-                        {ch.chapter}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className={`font-semibold text-sm transition-colors ${isOpen ? 'text-hack-green' : 'text-white/80 group-hover:text-white'}`}>
-                          {ch.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">{ch.description}</p>
-                      </div>
-                      <ChevronDown className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180 text-hack-green' : ''}`} />
+                  <div key={ch.id} className={`overflow-hidden rounded-2xl border transition ${isOpen ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                    <button onClick={() => toggleChapter(ch.id)} aria-expanded={isOpen} className="flex w-full items-center gap-4 px-4 py-3.5 text-left">
+                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-black ${isOpen ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{ch.chapter}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-extrabold text-slate-900">{ch.title}</span>
+                        <span className="block truncate text-sm text-slate-500">{ch.description}</span>
+                      </span>
+                      <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-emerald-600' : ''}`} />
                     </button>
-
-                    {/* Chapter content - collapsible */}
                     {isOpen && (
-                      <div className="px-5 pb-5 animate-fade-in">
-                        <div className="bg-slate-900/80 rounded-xl border border-white/10 overflow-hidden">
-                          {/* Code header bar */}
-                          <div className="flex items-center justify-between px-4 py-2.5 bg-white/[0.03] border-b border-white/10">
-                            <div className="flex items-center gap-2">
-                              <div className="flex gap-1.5">
-                                <span className="w-2.5 h-2.5 rounded-full bg-red-500/60" />
-                                <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" />
-                                <span className="w-2.5 h-2.5 rounded-full bg-green-500/60" />
-                              </div>
-                              <span className="text-[11px] font-mono text-slate-500 ml-2">cap{ch.chapter}.py</span>
-                            </div>
-                            <button
-                              onClick={() => copyCode(ch.code, ch.id)}
-                              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/5 hover:bg-hack-green/15 border border-white/10 hover:border-hack-green/30 text-xs text-slate-400 hover:text-hack-green transition-all active:scale-95"
-                              title="Copiar código"
-                            >
-                              {copiedCode === ch.id ? (
-                                <><Check className="w-3.5 h-3.5 text-hack-green" /> Copiado</>
-                              ) : (
-                                <><Copy className="w-3.5 h-3.5" /> Copiar</>
-                              )}
+                      <div className="animate-fade-in px-4 pb-4">
+                        <div className="overflow-hidden rounded-xl bg-slate-900">
+                          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+                            <span className="font-mono text-xs text-slate-400">cap{ch.chapter}.py</span>
+                            <button onClick={() => copyCode(ch.code, ch.id)} title="Copiar código" className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">
+                              {copiedCode === ch.id ? <><Check className="h-3.5 w-3.5 text-emerald-400" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar</>}
                             </button>
                           </div>
-                          {/* Code block */}
-                          <pre className="p-4 text-sm text-slate-300 overflow-x-auto font-mono leading-relaxed">
-                            <code>{ch.code}</code>
-                          </pre>
+                          <pre className="overflow-x-auto p-4 font-mono text-sm leading-relaxed text-slate-200"><code>{ch.code}</code></pre>
                         </div>
-                        <p className="text-xs text-slate-500 mt-3 flex items-center gap-1.5">
-                          <PlayCircle className="w-3.5 h-3.5 text-hack-green" />
-                          Copia el código y pruébalo en el simulador de Python de abajo (pestaña Python).
-                        </p>
                       </div>
                     )}
                   </div>
                 )
               })}
             </div>
+          </section>
 
-            {/* Practice tip */}
-            <div className="mt-4 bg-chaski-primary/5 border border-chaski-primary/20 rounded-xl p-4 flex items-start gap-3">
-              <div className="w-10 h-10 bg-chaski-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Terminal className="w-5 h-5 text-chaski-primary" />
-              </div>
-              <div>
-                <p className="text-white font-semibold text-sm">¿Dónde practicar?</p>
-                <p className="text-slate-400 text-sm">
-                  Copia el código y pruébalo en el <strong className="text-chaski-primary">simulador de Python</strong> de abajo. Todos los simuladores funcionan dentro de tu navegador, sin instalar nada.
-                </p>
-              </div>
+          {/* Consejo */}
+          <div className="flex items-start gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-amber-200">
+              <Lightbulb className="h-5 w-5 text-amber-600" />
             </div>
-          </div>
-
-          {/* ═══ TODOS LOS SIMULADORES (Python, Hacking, Bloques, Electrónica, IA, Roblox) ═══ */}
-          <SimulatorTabsDynamic />
-
-
-          {/* Tip */}
-          <div className="bg-chaski-gold/5 border border-chaski-gold/20 rounded-2xl p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-chaski-gold/10 rounded-xl flex items-center justify-center flex-shrink-0 border border-chaski-gold/20">
-                <Lightbulb className="w-6 h-6 text-chaski-gold" />
-              </div>
-              <div>
-                <h3 className="font-bold text-white text-lg mb-2">Consejo Pro</h3>
-                <p className="text-slate-400">
-                  Si algún simulador externo no carga, usa el botón
-                  <span className="text-chaski-primary font-medium"> &quot;Abrir en su web&quot;</span>.
-                  El simulador de ChaskiBots funciona completamente en tu navegador.
-                </p>
-              </div>
-            </div>
+            <p className="text-sm leading-relaxed text-slate-700">
+              <strong className="text-slate-900">Si un simulador de otra página no carga</strong>, usa el botón «Abrir en su web» que aparece arriba al abrirlo. Los simuladores hechos por ChaskiBots funcionan completos aquí mismo.
+            </p>
           </div>
 
         </div>

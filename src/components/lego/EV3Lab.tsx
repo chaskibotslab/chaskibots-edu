@@ -6,41 +6,63 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, Hammer, ChevronRight } from 'lucide-react'
+import { Play, Square, RotateCcw, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, Hammer, ChevronRight, Usb, LayoutGrid, Type } from 'lucide-react'
+import EditorIconos from './iconos/EditorIconos'
+import type { Icono } from './iconos/nucleo'
+import { cambiarProyecto, listarProyectos } from './iconos/proyectos'
+import { KIT_EV3, codigoIconosEV3, desdeBloquesEV3 } from './iconosEV3'
 import { useExpand } from '@/hooks/useExpand'
+import { useRanuraSimulador } from '@/hooks/useRanuraSimulador'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { LegoMotor } from './engine'
 import { crearApiEV3 } from './apiEV3'
 import { definirBloquesEV3, crearTemaEV3, crearGeneradorEV3, TOOLBOX_EV3 } from './bloquesEV3'
 import { CURSOS, MISIONES_EV3 } from './misionesEV3'
 import { GUIAS, GUIA_ROBOT, ROBOTS_SIMULABLES } from './guiasEV3'
+import { LadrilloEV3, usbEV3Disponible, motivoSinUsbEV3, type EstadoEV3, type SensorEV3 } from './usbEV3'
 
 const Escena3D = dynamic(() => import('./Escena3D'), { ssr: false })
 
 const AsyncFunction = Object.getPrototypeOf(async function () { /* molde */ }).constructor
 const PROGRAMA_INICIAL = { blocks: { languageVersion: 0, blocks: [{ type: 'ev3_inicio', x: 40, y: 40 }] } }
 const VELOCIDADES = [1, 2, 4]
+const NOMBRE_SENSOR: Record<Exclude<SensorEV3, null>, string> = { tactil: 'táctil', color: 'color', ultrasonido: 'ultrasonido', giro: 'giroscopio', infrarrojo: 'infrarrojo', otro: 'otra pieza' }
 
 // Lo que se guarda en este navegador: el programa de cada actividad y cuáles ya se lograron
 const CLAVE_LOGROS = 'ev3-logros'
 const clavePrograma = (id: string) => 'ev3-programa-' + id
+const claveIconos = (id: string) => 'ev3-iconos-' + id
+const CLAVE_MODO = 'ev3-modo'
+type Modo = 'iconos' | 'texto'
 const leer = (clave: string): any => { try { return JSON.parse(localStorage.getItem(clave) || 'null') } catch { return null } }
 const guardar = (clave: string, valor: unknown) => { try { localStorage.setItem(clave, JSON.stringify(valor)) } catch { /* sin almacenamiento */ } }
 
 /** Primera actividad pensada para un robot (o el modo libre). */
 const misionDe = (robotId?: string) => Math.max(0, MISIONES_EV3.findIndex(m => m.robot === robotId && m.id !== 'libre'))
 
-export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: string; onArmar?: (robotId: string) => void }) {
+export const CLAVE_PROYECTOS_EV3 = 'ev3-proyectos'
+const CLAVE_PROYECTOS = CLAVE_PROYECTOS_EV3
+
+interface Props { robotInicial?: string; misionInicial?: string; /** Proyecto guardado que se abre (modo libre). */ proyecto?: string; onArmar?: (robotId: string) => void }
+
+export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar }: Props) {
   const divBloques = useRef<HTMLDivElement>(null)
   const ws = useRef<any>(null)
   const libs = useRef<any>(null)
   const motorRef = useRef<LegoMotor>()
   if (!motorRef.current) motorRef.current = new LegoMotor()
   const motor = motorRef.current
+  const ladrilloRef = useRef<LadrilloEV3>()
+  if (!ladrilloRef.current) ladrilloRef.current = new LadrilloEV3()
+  const ladrillo = ladrilloRef.current
 
   const { expanded, toggle } = useExpand()
+  // abierto a pantalla completa desde la lista de simuladores: el nombre y el botón de ampliar ya están en la barra de arriba
+  const enBarra = !!useRanuraSimulador()
+  const [estadoEV3, setEstadoEV3] = useState<EstadoEV3>(ladrillo.estado)
+  const [conectando, setConectando] = useState(false)
   const [listo, setListo] = useState(false)
-  const [misionIdx, setMisionIdx] = useState(() => (robotInicial ? misionDe(robotInicial) : 0))
+  const [misionIdx, setMisionIdx] = useState(() => Math.max(0, proyecto ? MISIONES_EV3.findIndex(m => m.id === 'libre') : misionInicial ? MISIONES_EV3.findIndex(m => m.id === misionInicial) : robotInicial ? misionDe(robotInicial) : 0))
   const mision = MISIONES_EV3[misionIdx]
   const [robotId, setRobotId] = useState(robotInicial && ROBOTS_SIMULABLES.some(r => r.id === robotInicial) ? robotInicial : mision.robot)
   const robot = ROBOTS_SIMULABLES.find(r => r.id === robotId) || GUIA_ROBOT
@@ -69,6 +91,40 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
     }), 150)
     return () => clearInterval(id)
   }, [motor])
+
+  // ---- ladrillo real por USB: sus sensores mandan y sus motores siguen a los de la pantalla ----
+  useEffect(() => {
+    ladrillo.alCambiar = setEstadoEV3
+    return () => { ladrillo.alCambiar = () => {}; void ladrillo.desconectar() }
+  }, [ladrillo])
+  useEffect(() => {
+    if (!estadoEV3.conectado) { motor.real = null; return }
+    setVelocidad(1) // con el robot real el tiempo debe ser el de verdad
+    let ocupado = false, vueltas = 0
+    const id = setInterval(async () => {
+      if (ocupado) return
+      ocupado = true
+      try {
+        await ladrillo.motores(motor.vL / motor.velMax * 100, motor.vR / motor.velMax * 100)
+        ladrillo.modoLuz = motor.activo && motor.usaLuz
+        if (++vueltas % 40 === 0) await ladrillo.detectar() // por si enchufan o quitan un sensor
+        const l = await ladrillo.leer()
+        motor.real = { colores: l.colores, luces: l.luces, distancia: l.distancia, tactil: l.tactil, angulo: l.angulo }
+      } catch { /* el cable se soltó: el aviso de desconexión llega aparte */ } finally { ocupado = false }
+    }, 50)
+    return () => { clearInterval(id); motor.real = null }
+  }, [estadoEV3.conectado, ladrillo, motor])
+
+  const conectarEV3 = async () => {
+    if (conectando) return
+    if (estadoEV3.conectado) { await ladrillo.desconectar(); return }
+    if (!usbEV3Disponible()) { setAviso(motivoSinUsbEV3()); return }
+    setConectando(true); setAviso('')
+    try { await ladrillo.conectar() }
+    catch (e: any) {
+      if (e?.name !== 'NotFoundError') setAviso('No pude conectar con el EV3: ' + (e?.message || e) + ' Enciéndelo, conéctalo con el cable USB y cierra el programa de LEGO si está abierto.')
+    } finally { setConectando(false) }
+  }
 
   const cargarPrograma = useCallback((prog: unknown) => {
     if (!ws.current || !libs.current) return
@@ -116,7 +172,31 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
     return () => ro.disconnect()
   }, [])
 
-  const compilar = (): string => libs.current.gen.workspaceToCode(ws.current)
+  // Dos formas de programar: bloques grandes con íconos o bloques con texto.
+  const [modo, setModo] = useState<Modo>('iconos')
+  const [iconos, setIconos] = useState<Icono[]>([])
+  const iconosRef = useRef(iconos)
+  iconosRef.current = iconos
+  const modoRef = useRef(modo)
+  modoRef.current = modo
+  // proyecto guardado («Mis proyectos») que se está editando; al elegir otra clase se suelta
+  const proyectoRef = useRef(proyecto || '')
+  const [nombreProyecto, setNombreProyecto] = useState('')
+  useEffect(() => {
+    const pr = proyectoRef.current ? listarProyectos(CLAVE_PROYECTOS).find(x => x.id === proyectoRef.current) : undefined
+    if (pr) { setIconos(pr.iconos); setNombreProyecto(pr.nombre); return }
+    proyectoRef.current = ''
+    if (leer(CLAVE_MODO) === 'texto') setModo('texto')
+    const g = leer(claveIconos(misionRef.current.id))
+    if (Array.isArray(g)) setIconos(g)
+  }, [])
+  const cambiarIconos = (p: Icono[]) => {
+    setIconos(p)
+    if (proyectoRef.current) cambiarProyecto(CLAVE_PROYECTOS, proyectoRef.current, { iconos: p }); else guardar(claveIconos(misionRef.current.id), p)
+  }
+  const cambiarModo = (m: Modo) => { setModo(m); guardar(CLAVE_MODO, m); setConfirma(''); setAviso('') }
+
+  const compilar = (): string => (modoRef.current === 'iconos' ? codigoIconosEV3(iconosRef.current) : libs.current.gen.workspaceToCode(ws.current))
 
   const marcarLogro = useCallback((id: string) => {
     setLogrado(true)
@@ -129,9 +209,10 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
     motor.detener(); motor.reiniciar()
     let codigo = ''
     try { codigo = compilar() } catch (e: any) { setAviso('No pude leer el programa: ' + (e?.message || e)); return }
-    if (!codigo.trim()) { setAviso('Arrastra bloques debajo de «▶ al empezar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».'); return }
+    if (!codigo.trim()) { setAviso(modoRef.current === 'iconos' ? 'Toca un bloque de la paleta de abajo para ponerlo después de «Al iniciar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».' : 'Arrastra bloques debajo de «▶ al empezar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».'); return }
     setCorriendo(true)
     const token = motor.nuevaEjecucion()
+    ladrillo.reiniciarGiro()
     const api = crearApiEV3(motor, token)
     // Vigilar la actividad mientras corre: al lograrla (o al caer del ring) el robot se detiene
     motor.alPaso = () => {
@@ -149,7 +230,7 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
       if (motor.vivo(token)) { motor.vL = motor.vR = 0; motor.alPaso = null; if (mision.logro(motor)) marcarLogro(mision.id) }
       setCorriendo(false)
     }
-  }, [listo, corriendo, motor, mision, marcarLogro])
+  }, [listo, corriendo, motor, mision, marcarLogro, ladrillo])
 
   const parar = () => { motor.detener(); setCorriendo(false) }
   const reiniciar = () => { motor.detener(); motor.reiniciar(); setCorriendo(false); setLogrado(false); setAviso('') }
@@ -160,18 +241,28 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
     if (ws.current && libs.current) guardar(clavePrograma(mision.id), libs.current.Blockly.serialization.workspaces.save(ws.current))
     const m = MISIONES_EV3[i]
     misionRef.current = m
+    proyectoRef.current = ''; setNombreProyecto('')
     setMisionIdx(i); setRobotId(m.robot); setVersion(v => v + 1); setCorriendo(false); setLogrado(false); setAviso(''); setConfirma(''); setGuiaAbierta(true)
     cargarPrograma(leer(clavePrograma(m.id)) || PROGRAMA_INICIAL)
+    const g = leer(claveIconos(m.id))
+    setIconos(Array.isArray(g) ? g : [])
   }
 
   const verSolucion = () => {
     if (confirma !== 'solucion') { setConfirma('solucion'); return }
     setConfirma('')
-    if (mision.solucion) { reiniciar(); cargarPrograma(mision.solucion); setAviso('Cargué un programa que funciona. Pulsa ▶ Ejecutar, míralo y luego cámbiale números para ver qué pasa.') }
+    if (!mision.solucion) return
+    reiniciar()
+    const enIconos = modo === 'iconos' ? desdeBloquesEV3(mision.solucion) : null
+    if (enIconos) { cambiarIconos(enIconos); setAviso('Cargué un programa que funciona. Pulsa ▶ Ejecutar, míralo y luego cámbiale números para ver qué pasa.'); return }
+    cargarPrograma(mision.solucion)
+    if (modo === 'iconos') { cambiarModo('texto'); setAviso('Esta solución usa decisiones («si…») o motores a distinta velocidad, que solo existen en los bloques con texto: te la muestro ahí. Pulsa ▶ Ejecutar y mírala.') }
+    else setAviso('Cargué un programa que funciona. Pulsa ▶ Ejecutar, míralo y luego cámbiale números para ver qué pasa.')
   }
   const borrar = () => {
     if (confirma !== 'borrar') { setConfirma('borrar'); return }
-    setConfirma(''); reiniciar(); cargarPrograma(PROGRAMA_INICIAL)
+    setConfirma(''); reiniciar()
+    if (modo === 'iconos') cambiarIconos([]); else cargarPrograma(PROGRAMA_INICIAL)
   }
 
   const curso = CURSOS.find(c => c.id === mision.curso)
@@ -183,10 +274,10 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
   return (
     <div className={`flex flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-slate-900 ${expanded ? 'fixed inset-0 z-[200] rounded-none' : 'relative h-full min-h-[560px]'}`}>
       {/* Barra superior */}
-      <div className="flex flex-wrap items-center gap-2 bg-[#E8A33D] px-3 py-1.5 text-white">
-        <span className="text-sm font-extrabold tracking-tight">🤖 LEGO EV3</span>
+      <div className="flex flex-wrap items-center gap-2 bg-[#E8A33D] px-3 py-2 text-white">
+        {!enBarra && <span className="text-sm font-extrabold tracking-tight">🤖 LEGO EV3</span>}
         <select value={misionIdx} onChange={e => elegirMision(Number(e.target.value))} title="Elige una clase"
-          className="max-w-[60vw] rounded-md border border-white/40 bg-white/15 px-2 py-1 text-xs font-semibold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
+          className="max-w-[60vw] rounded-md border border-white/40 bg-white/15 px-2.5 py-1.5 text-sm font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none">
           {CURSOS.map(c => (
             <optgroup key={c.id} label={`${c.emoji} ${c.nombre}`} className="text-slate-900">
               {MISIONES_EV3.map((m, i) => m.curso === c.id && (
@@ -195,9 +286,16 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
             </optgroup>
           ))}
         </select>
-        <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>
+        {nombreProyecto
+          ? <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-red-800" title="Estás editando este proyecto: se guarda solo">📁 {nombreProyecto}</span>
+          : <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold sm:inline">{mision.nivel}</span>}
         <span className="hidden rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold md:inline" title="Actividades logradas en este curso">🏆 {hechasCurso}/{totalCurso}</span>
         <div className="ml-auto flex items-center gap-1.5">
+          <button onClick={conectarEV3} disabled={conectando} title={estadoEV3.conectado ? 'Desconectar el EV3' : 'Conecta un ladrillo EV3 real con el cable USB'}
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition ${estadoEV3.conectado ? 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300' : 'bg-white/90 text-amber-800 hover:bg-white'} disabled:opacity-70`}>
+            {conectando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Usb className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{conectando ? 'Buscando…' : estadoEV3.conectado ? 'EV3 conectado' : 'Conectar EV3 real'}</span>
+          </button>
           <EnviarTarea
             simulador="LEGO EV3"
             sigla="EV3"
@@ -206,13 +304,13 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
               let codigo = ''
               try { codigo = compilar() } catch { /* sin bloques */ }
               return {
-                output: `LEGO EV3 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${robot.nombre}. ${logrado || logros.includes(mision.id) ? '✅ Lograda' : '⏳ En progreso'}.`,
+                output: `LEGO EV3 — ${curso?.nombre || ''} · «${mision.titulo}» (${mision.nivel}) con ${robot.nombre}. ${logrado || logros.includes(mision.id) ? '✅ Lograda' : '⏳ En progreso'}.${estadoEV3.conectado ? ' Probado con un EV3 real.' : ''}`,
                 code: codigo || '(sin bloques)',
                 files: { ev3: { mision: mision.id, curso: mision.curso, logrado: logrado || logros.includes(mision.id), robot: robot.id, logros } },
               }
             }}
           />
-          <button onClick={toggle} title={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'} className="rounded-md p-1.5 hover:bg-white/20">
+          <button onClick={toggle} title={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'} className={`rounded-md p-1.5 hover:bg-white/20 ${enBarra ? 'hidden' : ''}`}>
             {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </div>
@@ -220,11 +318,16 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Editor de bloques */}
-        <div className="relative min-h-[320px] flex-1 border-slate-300 lg:border-r">
-          <div ref={divBloques} className="absolute inset-0" />
+        <div className="relative min-h-[520px] flex-1 border-slate-300 bg-white lg:min-h-[320px] lg:border-r">
+          <div ref={divBloques} className={`absolute inset-x-0 bottom-0 top-12 lg:top-0 ${modo === 'texto' ? '' : 'invisible'}`} />
+          {modo === 'iconos' && <div className="absolute inset-x-0 bottom-0 top-12 lg:top-0"><EditorIconos kit={KIT_EV3} programa={iconos} onCambio={cambiarIconos} bloqueado={corriendo} onEjecutar={ejecutar} onParar={parar} /></div>}
           {!listo && <div className="absolute inset-0 grid place-items-center bg-white text-sm text-slate-500"><Loader2 className="h-6 w-6 animate-spin" /></div>}
-          {/* Programa: solución y borrar */}
-          <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+          {/* Programa: forma de programar, solución y borrar */}
+          <div className="absolute inset-x-2 top-2 z-10 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [&>*]:shrink-0 lg:left-auto">
+            <div className="flex overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-300" title="Cómo quieres programar">
+              <button onClick={() => cambiarModo('iconos')} className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold ${modo === 'iconos' ? 'bg-[#c0392b] text-white' : 'text-slate-600 hover:bg-slate-50'}`}><LayoutGrid className="h-3.5 w-3.5" /> Íconos</button>
+              <button onClick={() => cambiarModo('texto')} className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold ${modo === 'texto' ? 'bg-[#c0392b] text-white' : 'text-slate-600 hover:bg-slate-50'}`}><Type className="h-3.5 w-3.5" /> Bloques clásicos</button>
+            </div>
             {mision.solucion && (
               <button onClick={verSolucion} title="Carga un programa que resuelve esta actividad"
                 className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-sm transition ${confirma === 'solucion' ? 'bg-amber-500 text-white' : 'bg-white text-amber-700 ring-1 ring-amber-300 hover:bg-amber-50'}`}>
@@ -243,11 +346,11 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
         <div className={`flex w-full shrink-0 flex-col gap-2 overflow-y-auto bg-slate-100 p-2 ${expanded ? 'lg:w-[520px]' : 'lg:w-[420px]'}`}>
           {/* Controles */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <button onClick={ejecutar} disabled={!listo || corriendo} title="Ejecutar" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-green-300' : 'bg-green-600 hover:bg-green-700'}`}><Play className="h-4 w-4" /> Ejecutar</button>
-            <button onClick={parar} title="Detener" className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300'}`}><Square className="h-4 w-4" /> Parar</button>
-            <div className="flex overflow-hidden rounded-lg ring-1 ring-slate-300" title="Velocidad de la simulación">
+            <button onClick={ejecutar} disabled={!listo || corriendo} title="Ejecutar" className={`${modo === 'iconos' ? 'hidden' : 'flex'} items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-green-300' : 'bg-green-600 hover:bg-green-700'}`}><Play className="h-4 w-4" /> Ejecutar</button>
+            <button onClick={parar} title="Detener" className={`${modo === 'iconos' ? 'hidden' : 'flex'} items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white transition ${corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300'}`}><Square className="h-4 w-4" /> Parar</button>
+            <div className={`flex overflow-hidden rounded-lg ring-1 ring-slate-300 ${estadoEV3.conectado ? 'opacity-40' : ''}`} title={estadoEV3.conectado ? 'Con el EV3 real la simulación va a velocidad normal' : 'Velocidad de la simulación'}>
               {VELOCIDADES.map(v => (
-                <button key={v} onClick={() => setVelocidad(v)} className={`px-2 py-1.5 text-xs font-bold ${velocidad === v ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>×{v}</button>
+                <button key={v} disabled={estadoEV3.conectado} onClick={() => setVelocidad(v)} className={`px-2 py-1.5 text-xs font-bold ${velocidad === v ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>×{v}</button>
               ))}
             </div>
             <button onClick={reiniciar} title="Devuelve el robot al inicio" className="ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-200"><RotateCcw className="h-3.5 w-3.5" /> Reiniciar</button>
@@ -276,6 +379,16 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
             )}
           </div>
 
+          {/* Ladrillo real */}
+          {estadoEV3.conectado && (
+            <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+              <p className="flex items-center gap-1.5 font-bold"><Usb className="h-4 w-4" /> {estadoEV3.nombre} conectado por USB</p>
+              <p className="mt-1">Motores: B (izquierdo) <b>{estadoEV3.motores[0] ? 'listo' : 'falta'}</b> · C (derecho) <b>{estadoEV3.motores[1] ? 'listo' : 'falta'}</b></p>
+              <p className="mt-1">Sensores: {estadoEV3.sensores.map((s, i) => <span key={i}>{i > 0 && ' · '}{i + 1}: <b>{s ? NOMBRE_SENSOR[s] : 'vacío'}</b></span>)}</p>
+              <p className="mt-1 text-emerald-800">Al pulsar Ejecutar, el robot de verdad se mueve junto con el de la pantalla. Los sensores que tenga conectados reemplazan a los de la pantalla. Levántalo de la mesa la primera vez.</p>
+            </div>
+          )}
+
           {aviso && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">{aviso}</div>}
 
           {/* Guía de la actividad */}
@@ -290,9 +403,9 @@ export default function EV3Lab({ robotInicial, onArmar }: { robotInicial?: strin
             </button>
             {guiaAbierta && (
               <div className="border-t border-slate-200 px-3 py-2">
-                <p className="mb-2 text-[13px] text-slate-800"><b className="text-[#b45309]">Objetivo:</b> {mision.objetivo}</p>
+                <p className="mb-2 text-[15px] leading-snug text-slate-800"><b className="text-[#b45309]">Objetivo:</b> {mision.objetivo}</p>
                 {mision.pista.length > 0 && (
-                  <ol className="space-y-1 text-[12px] text-slate-700">
+                  <ol className="space-y-1.5 text-[13.5px] leading-snug text-slate-700">
                     {mision.pista.map((p, i) => (
                       <li key={i} className="flex gap-1.5"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" /><span>{p}</span></li>
                     ))}
