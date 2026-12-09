@@ -82,7 +82,7 @@ export function definirBloques(Blockly: any) {
 
   Blockly.defineBlocksWithJsonArray([
     // ---------------------------------------------------------------- eventos
-    sombrero('ev_bandera', 'eventos_sombrero', 'al presionar 🚩', [], { tooltip: 'Aquí empieza el programa cuando presionas la bandera verde' }),
+    sombrero('ev_bandera', 'eventos_sombrero', 'al presionar Iniciar', [], { tooltip: 'Aquí empieza el programa cuando presionas el botón Iniciar' }),
     sombrero('ev_tecla', 'eventos_sombrero', 'al presionar la tecla %1', [D('K', TECLAS)]),
     sombrero('ev_clic', 'eventos_sombrero', 'al hacer clic en este personaje'),
     sombrero('ev_recibir', 'eventos_sombrero', 'al recibir el mensaje %1', [T('M', 'mensaje1')]),
