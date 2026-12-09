@@ -8,19 +8,19 @@ export const ANCHO = 480
 export const ALTO = 360
 
 export const COLORES = {
-  eventos: '#FFBF00',
-  movimiento: '#4C97FF',
-  apariencia: '#9966FF',
-  sonido: '#CF63CF',
-  control: '#FFAB19',
-  sensores: '#5CB1D6',
-  operadores: '#59C059',
-  variables: '#FF8C1A',
-  lapiz: '#0FBD8C',
-  ia_imagen: '#E8456B',
-  ia_objetos: '#B5651D',
-  ia_cuerpo: '#5B5FC7',
-  ia_voz: '#1098AD',
+  eventos: '#B7791F',
+  movimiento: '#2563EB',
+  apariencia: '#7C3AED',
+  sonido: '#BE3FA3',
+  control: '#D97706',
+  sensores: '#0E8FB5',
+  operadores: '#2F9E44',
+  variables: '#E8590C',
+  lapiz: '#0F8F7A',
+  ia_imagen: '#D6336C',
+  ia_objetos: '#9A5B1E',
+  ia_cuerpo: '#4F46E5',
+  ia_voz: '#0C8599',
 } as const
 
 export const FONDOS: Record<string, { nombre: string; css: string }> = {
@@ -406,7 +406,7 @@ export const TOOLBOX = {
     { kind: 'category', name: 'Variables', categorystyle: 'variables', custom: 'VARIABLE' },
     cat('Lápiz', 'lapiz', [bl('lz_borrar'), bl('lz_bajar'), bl('lz_subir'), bl('lz_color'), bl('lz_grosor', { N: num(3) }), bl('lz_sellar')]),
     cat('IA · Imagen', 'ia_imagen', [
-      rotulo('Entrena tu modelo con el botón «Entrenar IA»'),
+      rotulo('Entrena tu modelo con el botón «Entrenar modelo»'),
       bl('ia_cuando_ve'), bl('ia_ve'), bl('ia_clase'), bl('ia_seguridad'),
       rotulo('Cámara en el escenario'),
       bl('ia_video'), bl('ia_video_transp', { N: num(30) }),
