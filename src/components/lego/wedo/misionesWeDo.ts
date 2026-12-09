@@ -3,7 +3,7 @@
  * mundo, pistas, la condición de logro y un programa de solución que funciona
  * (se comprueba con `probarWeDo.ts`).
  */
-import { PASO, ALTURA_GRUA, type ModeloId, type MundoWeDo, type WeDoMotor } from './engineWeDo'
+import { PASO, ALTURA_GRUA, LIMITE_MONO, type ModeloId, type MundoWeDo, type WeDoMotor } from './engineWeDo'
 import {
   type Programa, programaW, motorPor, motorOn, motorOff, potencia, sentido, luz, luzNum, sonido, nota, mostrar,
   esperar, porSiempre, repetir, esperarHasta, cerca, distancia, inclinado, tiempo, si, no, operar, variable, fijar,
@@ -35,6 +35,8 @@ export const MODELOS: ModeloWeDo[] = [
     equipo: 'Smart Hub, motor mediano, tornillo sin fin, engranaje de 24 dientes y sensor de movimiento', sensores: ['movimiento'], motor: true },
   { id: 'grua', nombre: 'Grúa con torno', emoji: '🏗️', descripcion: 'El eje del motor enrolla un hilo: girando hacia un lado la carga sube y hacia el otro baja.',
     equipo: 'Smart Hub, motor mediano, eje con dos bujes (el torno), hilo y sensor de movimiento', sensores: ['movimiento'], motor: true },
+  { id: 'mono', nombre: 'Mono tamborilero', emoji: '🥁', descripcion: 'Un mono que toca dos tambores: el motor balancea sus brazos como un subibaja y cada punta golpea un tambor. El ritmo lo pone tu programa.',
+    equipo: 'Smart Hub, motor mediano, eje, placa redonda con agujero en cruz y sensor de movimiento', sensores: ['movimiento'], motor: true },
 ]
 
 export interface MisionW {
@@ -62,6 +64,7 @@ export const CURSOS_W = [
   { id: 'bolido', nombre: '7 · Bólido de carreras', emoji: '🏎️' },
   { id: 'condor', nombre: '8 · Cóndor andino', emoji: '🦅' },
   { id: 'grua', nombre: '9 · Grúa con torno', emoji: '🏗️' },
+  { id: 'mono', nombre: '10 · Mono tamborilero', emoji: '🥁' },
   { id: 'libre', nombre: 'Modo libre', emoji: '🎨' },
 ]
 
@@ -559,6 +562,77 @@ export const MISIONES_W: MisionW[] = [
     solucion: programaW([potencia(5), motorPor(2), esperarHasta(cerca(5)), sentido('invertir'), motorPor(2)]),
   },
 
+  // ───────────────────────────── 10 · Mono tamborilero
+  {
+    id: 'mono-golpe', curso: 'mono', emoji: '🥁', titulo: 'El primer golpe', nivel: 'Fácil',
+    objetivo: 'Haz que el mono baje un brazo y golpee un tambor.',
+    pista: ['Los brazos van directo en el eje del motor: basta encenderlo un instante.', 'Prueba «encender motor por 0.3 segundos».'],
+    mundo: { modelo: 'mono' },
+    logro: m => m.quieto() && m.golpes >= 1,
+    solucion: programaW([motorPor(0.3)]),
+  },
+  {
+    id: 'mono-dos', curso: 'mono', emoji: '↔️', titulo: 'Los dos tambores', nivel: 'Fácil',
+    objetivo: 'Toca un tambor y después el otro.',
+    pista: ['El motor gira hacia un lado y baja un brazo. Para bajar el otro tiene que girar al revés.', 'Usa «sentido del motor: cambiar al contrario» entre los dos golpes.'],
+    mundo: { modelo: 'mono' },
+    logro: m => m.quieto() && m.golpesLado[0] >= 1 && m.golpesLado[1] >= 1,
+    solucion: programaW([motorPor(0.3), esperar(0.3), sentido('invertir'), motorPor(0.3)]),
+  },
+  {
+    id: 'mono-ritmo', curso: 'mono', emoji: '🔁', titulo: 'Ritmo de ocho golpes', nivel: 'Medio',
+    objetivo: 'El mono da ocho golpes seguidos, alternando un tambor y el otro.',
+    pista: ['Un golpe es: encender el motor un instante y cambiar el sentido.', 'Mete esos dos bloques dentro de «repetir 8 veces».'],
+    mundo: { modelo: 'mono' },
+    logro: m => m.quieto() && m.golpes >= 8 && m.golpesLado[0] >= 4 && m.golpesLado[1] >= 4,
+    solucion: programaW([repetir(8, motorPor(0.3), sentido('invertir'))]),
+  },
+  {
+    id: 'mono-tempo', curso: 'mono', emoji: '⏱', titulo: 'Lento y después rápido', nivel: 'Medio',
+    objetivo: 'Primero cuatro golpes lentos (casi un segundo entre cada uno) y después cuatro rápidos (menos de medio segundo).',
+    pista: ['La velocidad del ritmo la pone la espera entre golpe y golpe, no la potencia.', 'Usa dos «repetir»: uno con «esperar 0.8 segundos» y otro con «esperar 0.1 segundos».'],
+    mundo: { modelo: 'mono' },
+    logro: m => {
+      const pausas = m.tiemposGolpe.slice(1).map((t, i) => t - m.tiemposGolpe[i])
+      return m.quieto() && pausas.filter(p => p >= 0.75).length >= 3 && pausas.filter(p => p <= 0.6).length >= 3
+    },
+    solucion: programaW([repetir(4, motorPor(0.3), sentido('invertir'), esperar(0.8)), repetir(5, motorPor(0.3), sentido('invertir'), esperar(0.1))]),
+  },
+  {
+    id: 'mono-luces', curso: 'mono', emoji: '💡', titulo: 'Luz al compás', nivel: 'Medio',
+    objetivo: 'Da al menos seis golpes y cambia el color de la luz del hub con el ritmo: usa tres colores distintos.',
+    pista: ['Antes de cada golpe pon un bloque «luz del hub» con otro color.', 'Rojo, verde y amarillo dentro de un «repetir 2 veces» son seis golpes.'],
+    mundo: { modelo: 'mono' },
+    logro: m => m.quieto() && m.golpes >= 6 && m.lucesUsadas.size >= 3,
+    solucion: programaW([repetir(2, luz(9), motorPor(0.3), sentido('invertir'), esperar(0.2), luz(6), motorPor(0.3), sentido('invertir'), esperar(0.2), luz(7), motorPor(0.3), sentido('invertir'), esperar(0.2))]),
+  },
+  {
+    id: 'mono-publico', curso: 'mono', emoji: '👋', titulo: 'Toca para el público', nivel: 'Reto',
+    objetivo: 'El mono toca solo mientras alguien lo mira de cerca y descansa cuando se va. Van a pasar dos personas: espera a las dos.',
+    pista: ['Dentro de «por siempre»: si hay algo a menos de 5 del sensor, da un golpe; si no, apaga el motor.', 'Un golpe: encender el motor 0.3 segundos, cambiar el sentido y esperar un poco.'],
+    mundo: { modelo: 'mono', visitas: [{ llega: 3, sale: 8 }, { llega: 12, sale: 17 }] },
+    duracion: 19,
+    logro: m => {
+      const nuevos = m.golpes - (m.memo.vistos || 0)
+      if (nuevos > 0) {
+        // se cuenta como «con público» también el segundo en que la persona llega o se va
+        const hay = (m.mundo.visitas || []).some(v => m.tiempo >= v.llega - 1 && m.tiempo <= v.sale + 1)
+        if (hay) m.memo.con = (m.memo.con || 0) + nuevos; else m.memo.sin = (m.memo.sin || 0) + nuevos
+        m.memo.vistos = m.golpes
+      }
+      return m.tiempo >= 19 && (m.memo.con || 0) >= 10 && !(m.memo.sin || 0)
+    },
+    solucion: programaW([porSiempre(si([[cerca(5), [motorPor(0.3), sentido('invertir'), esperar(0.2)]]], [motorOff()]))]),
+  },
+  {
+    id: 'mono-concierto', curso: 'mono', emoji: '🏆', titulo: 'El gran concierto', nivel: 'Reto',
+    objetivo: 'Un concierto completo: al menos doce golpes, dos sonidos del hub y dos colores de luz. Termina con el motor apagado.',
+    pista: ['Arma el concierto por partes: una entrada con sonido, un ritmo lento, un ritmo rápido y un final.', 'Cada parte puede tener su color de luz.'],
+    mundo: { modelo: 'mono' },
+    logro: m => m.quieto() && m.golpes >= 12 && m.sonidos >= 2 && m.lucesUsadas.size >= 2 && Math.abs(m.balanceo) === LIMITE_MONO,
+    solucion: programaW([sonido('campana'), luz(9), repetir(4, motorPor(0.3), sentido('invertir'), esperar(0.5)), luz(6), repetir(8, motorPor(0.3), sentido('invertir'), esperar(0.1)), sonido('acierto')]),
+  },
+
   // ───────────────────────────── Modo libre
   { id: 'libre-milo', curso: 'libre', emoji: '🚙', titulo: 'Libre: Milo', nivel: 'Fácil', objetivo: 'Programa a Milo como quieras. Hay una planta al final de la pista.',
     pista: ['Mueve la mano frente al sensor con el control «Mano» y prueba el sensor de inclinación con las flechas.'], mundo: pista({ objetos: [{ x: 100, tipo: 'planta' }] }), logro: nunca },
@@ -574,4 +648,6 @@ export const MISIONES_W: MisionW[] = [
     pista: ['Acerca la mano al sensor con el control «Mano».'], mundo: { modelo: 'condor' }, logro: nunca },
   { id: 'libre-grua', curso: 'libre', emoji: '🏗️', titulo: 'Libre: grúa', nivel: 'Fácil', objetivo: 'Sube y baja la carga como quieras.',
     pista: ['Acerca la mano al sensor con el control «Mano».'], mundo: { modelo: 'grua' }, logro: nunca },
+  { id: 'libre-mono', curso: 'libre', emoji: '🥁', titulo: 'Libre: mono tamborilero', nivel: 'Fácil', objetivo: 'Inventa tus propios ritmos, con luces y sonidos.',
+    pista: ['Acerca la mano al sensor con el control «Mano».'], mundo: { modelo: 'mono' }, logro: nunca },
 ]

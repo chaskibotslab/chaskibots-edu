@@ -23,7 +23,7 @@ const COLOR = {
 }
 
 // ─────────────────────────────────────── modelo con piezas reales
-const GUIA = { milo: guiaWeDo('milo')!, ventilador: guiaWeDo('ventilador')!, compuerta: guiaWeDo('compuerta')!, alarma: guiaWeDo('alarma')!, bolido: guiaWeDo('bolido')!, condor: guiaWeDo('condor')!, grua: guiaWeDo('grua')! }
+const GUIA = { milo: guiaWeDo('milo')!, ventilador: guiaWeDo('ventilador')!, compuerta: guiaWeDo('compuerta')!, alarma: guiaWeDo('alarma')!, bolido: guiaWeDo('bolido')!, condor: guiaWeDo('condor')!, grua: guiaWeDo('grua')!, mono: guiaWeDo('mono')! }
 
 /**
  * Modelo armado con piezas LEGO reales (el mismo .mpd de «Armar»). Sus partes móviles giran según el
@@ -77,7 +77,7 @@ function ModeloReal({ guia, motor, x = 0, z = 0, giroY = 0, sigue = false, child
   useFrame(() => {
     if (grupo.current) grupo.current.position.x = x + (sigue ? motor.x : 0)
     for (const { g, p, eje } of partes.current) {
-      const v = p.fuente === 'giro' ? motor.giro : p.fuente === 'x' ? motor.x / CM_POR_LDU : motor.apertura
+      const v = p.fuente === 'giro' ? motor.giro : p.fuente === 'x' ? motor.x / CM_POR_LDU : p.fuente === 'balanceo' ? motor.balanceo : motor.apertura
       g.setRotationFromAxisAngle(eje, v * p.factor)
     }
     const c = LUCES[motor.luz] || LUCES[0]
@@ -406,6 +406,22 @@ function MundoGrua({ motor }: { motor: WeDoMotor }) {
   )
 }
 
+// ──────────────────────────────────────────────────────────── Mono
+/** El mono toca sobre un escenario; el público se acerca por delante, frente al sensor. */
+function MundoMono({ motor }: { motor: WeDoMotor }) {
+  const guia = GUIA.mono
+  return (
+    <>
+      <Piso color="#fef3c7" />
+      {/* tarima */}
+      <mesh position={[X_SENSOR - 7, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[15, 40]} /><meshStandardMaterial color="#fde68a" /></mesh>
+      {/* el modelo mira hacia -z en sus medidas: se gira para que quede de frente al público (+x) */}
+      <ModeloReal guia={guia} motor={motor} x={X_SENSOR - guia.medidas.frente * CM_POR_LDU} giroY={Math.PI / 2} />
+      <Visitante motor={motor} tipo="persona" />
+    </>
+  )
+}
+
 // ────────────────────────────────────────────────────────── Alarma
 function MundoAlarma({ motor }: { motor: WeDoMotor }) {
   return (
@@ -444,7 +460,7 @@ function Mundo({ motor, mundo, velocidad }: { motor: WeDoMotor; mundo: MundoWeDo
       controles.current.target.x += dx
     }
   })
-  const centro: [number, number, number] = milo ? [8, 3, 0] : mundo.modelo === 'compuerta' ? [9, 2, 1] : mundo.modelo === 'ventilador' ? [0, 5, 1] : mundo.modelo === 'condor' ? [8, 4, 1] : mundo.modelo === 'grua' ? [1, 4, 1] : [1, 3, 0]
+  const centro: [number, number, number] = milo ? [8, 3, 0] : mundo.modelo === 'compuerta' ? [9, 2, 1] : mundo.modelo === 'ventilador' ? [0, 5, 1] : mundo.modelo === 'condor' ? [8, 4, 1] : mundo.modelo === 'grua' ? [1, 4, 1] : mundo.modelo === 'mono' ? [-3, 5, 0] : [1, 3, 0]
   return (
     <>
       <ambientLight intensity={0.85} />
@@ -455,6 +471,7 @@ function Mundo({ motor, mundo, velocidad }: { motor: WeDoMotor; mundo: MundoWeDo
           : mundo.modelo === 'compuerta' ? <MundoCompuerta motor={motor} mundo={mundo} />
             : mundo.modelo === 'condor' ? <MundoCondor motor={motor} />
               : mundo.modelo === 'grua' ? <MundoGrua motor={motor} />
+                : mundo.modelo === 'mono' ? <MundoMono motor={motor} />
                 : <MundoAlarma motor={motor} />}
       <OrbitControls ref={controles} target={centro} enablePan={false} minDistance={18} maxDistance={220} maxPolarAngle={Math.PI / 2.05} />
     </>
@@ -465,7 +482,7 @@ export default function EscenaWeDo({ motor, mundo, version, velocidad = 1 }: { m
   useEffect(() => { motor.cargar(mundo) }, [motor, mundo])
   const milo = esVehiculo(mundo.modelo)
   const camara: [number, number, number] = milo ? [0, 17, 34] : mundo.modelo === 'compuerta' ? [32, 24, -24] : mundo.modelo === 'condor' ? [36, 30, -30]
-    : mundo.modelo === 'ventilador' ? [34, 15, 20] : mundo.modelo === 'grua' ? [30, 15, 24] : [21, 14, 21]
+    : mundo.modelo === 'ventilador' ? [34, 15, 20] : mundo.modelo === 'grua' ? [30, 15, 24] : mundo.modelo === 'mono' ? [30, 17, 16] : [21, 14, 21]
   return (
     <Canvas key={`${mundo.modelo}-${version}`} shadows camera={{ position: camara, fov: milo ? 40 : 38 }} dpr={[1, 1.8]} style={{ background: 'linear-gradient(#e0f2fe,#f1f5f9)' }}>
       <Mundo motor={motor} mundo={mundo} velocidad={velocidad} />

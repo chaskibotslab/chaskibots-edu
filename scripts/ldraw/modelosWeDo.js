@@ -33,7 +33,7 @@ const num = v => +v.toFixed(4)
 const aplicar = (M, pos, l) => [0, 1, 2].map(i => num(M[i * 3] * l[0] + M[i * 3 + 1] * l[1] + M[i * 3 + 2] * l[2] + pos[i]))
 
 // ── Colores LDraw ──
-const BLANCO = 15, GRIS = 71, NEGRO = 0, ROJO = 4, AMARILLO = 14, LIMA = 27, AZUL = 322, NARANJA = 191, VERDE = 2
+const BLANCO = 15, GRIS = 71, NEGRO = 0, ROJO = 4, AMARILLO = 14, LIMA = 27, AZUL = 322, NARANJA = 191, VERDE = 2, CAFE = 70
 
 const p = (color, x, y, z, m, pieza) => `1 ${color} ${x} ${y} ${z} ${m.map(num).join(' ')} ${pieza}`
 const lados = f => [f(-1), f(1)]
@@ -282,12 +282,51 @@ const GRUA = {
   ],
 }
 
+// ───────────────────────────────────────────────────────────── Mono
+// Mira hacia -z. Base de 8×16 a lo largo de z (x de -80 a 80, z de -160 a 160).
+// Torre de 4 ladrillos en z = -20; el motor encima, con el eje saliendo por la cara z = -100, a 130 del piso.
+// Los brazos son una placa de 2×8 sujeta a la placa redonda del eje: se balancean como un subibaja y
+// cada punta baja hasta golpear su tambor (3 ladrillos de 2×4, tope a 80 del piso). El tambor frena el brazo a ±22°.
+const TETONES_AL_FRENTE = rotX(90) // tetones hacia -z; el largo de la placa sigue en x
+const MONO = {
+  id: 'mono', nombre: 'Mono tamborilero', emoji: '🥁',
+  descripcion: 'Un mono que toca dos tambores: el motor balancea sus brazos como un subibaja y cada punta golpea un tambor. El ritmo lo pone tu programa.',
+  equipo: 'Smart Hub, motor mediano, eje, placa redonda con agujero en cruz y sensor de movimiento',
+  luz: aplicar(GIRO_90, [0, -80, 100], LUZ_HUB),
+  partes: { brazos: { pivote: [0, -130, -110], eje: [0, 0, 1], fuente: 'balanceo', factor: Math.PI / 180 } },
+  medidas: { frente: 160 },
+  pasos: [
+    paso('base_8x16', 'Placa base de 8×16', 'El escenario del mono. Tiene que ser grande: sobre ella van la torre, los dos tambores y el hub.',
+      [p(VERDE, 0, -8, 0, GIRO_90, '92438.dat')]),
+    paso('hub_wedo', 'Smart Hub', 'El hub va atravesado en la parte de atrás de la base. Su peso evita que el mono se mueva al tocar.',
+      [p(BLANCO, 0, -80, 100, GIRO_90, '19071.dat')]),
+    paso('ladrillo_2x6', 'Torre de ladrillos de 2×6 (4)', 'Cuatro ladrillos, uno encima de otro, a lo largo de la base: son el cuerpo del mono.',
+      [0, 1, 2, 3].map(i => p(i % 2 ? AMARILLO : CAFE, 0, -32 - i * 24, -20, GIRO_90, '2456.dat'))),
+    paso('motor_wedo', 'Motor mediano', 'El motor se sienta en lo alto de la torre, con el eje naranja mirando hacia adelante. Son los hombros del mono.',
+      [p(BLANCO, 0, -156, -80, I, '21980.dat')]),
+    paso('ladrillo_2x4', 'Cabeza: ladrillo de 2×4', 'La cabeza va sobre los cuatro tetones que el motor tiene arriba, atravesada.',
+      [p(CAFE, 0, -180, -80, I, '3001.dat')]),
+    paso('eje_2', 'Eje de 2', 'El eje corto entra en el agujero en cruz del motor.',
+      [p(NEGRO, 0, -130, -100, GIRO_90, '3704.dat')], 'brazos'),
+    paso('buje_medio', 'Medio buje', 'Separa los brazos del motor para que no rocen al moverse.',
+      [p(GRIS, 0, -130, -106, I, '32123a.dat')], 'brazos'),
+    paso('placa_redonda', 'Placa redonda con agujero en cruz', 'El eje atrapa esta placa por su agujero en cruz y la obliga a girar con él.',
+      [p(NARANJA, 0, -130, -120, TETONES_AL_FRENTE, '4032a.dat')], 'brazos'),
+    paso('placa_2x8', 'Brazos: placa de 2×8', 'Una sola placa hace los dos brazos. Se pega por el centro a la placa redonda y queda como un subibaja.',
+      [p(CAFE, 0, -130, -128, TETONES_AL_FRENTE, '3034.dat')], 'brazos'),
+    paso('ladrillo_2x4', 'Tambores: ladrillos de 2×4 (6)', 'Tres ladrillos apilados a cada lado, justo debajo de las puntas de los brazos. Cuando un brazo baja, golpea su tambor.',
+      lados(s => [0, 1, 2].map(i => p(i === 2 ? BLANCO : ROJO, s * 60, -32 - i * 24, -120, GIRO_90, '3001.dat'))).flat()),
+    paso('sensor_mov', 'Sensor de movimiento', 'Entre los dos tambores, mirando al público: el mono sabrá cuándo alguien se acerca. Motor al puerto 1 del hub, sensor al puerto 2.',
+      [p(BLANCO, 0, -32, -120, GIRO_270, '20844.dat')]),
+  ],
+}
+
 const ultimo = pasos => pasos.map((q, i) => (i === pasos.length - 1 ? { ...q, info: '¡Último! ' + q.info } : q))
 const dirLdr = path.join(__dirname, 'wedo'), dirMpd = path.join(__dirname, '../../public/ldraw/wedo')
 fs.mkdirSync(dirLdr, { recursive: true }); fs.mkdirSync(dirMpd, { recursive: true })
 
 const salida = []
-for (const m of [MILO, VENTILADOR, COMPUERTA, ALARMA, BOLIDO, CONDOR, GRUA]) {
+for (const m of [MILO, VENTILADOR, COMPUERTA, ALARMA, BOLIDO, CONDOR, GRUA, MONO]) {
   const pasos = ultimo(m.pasos)
   const ldr = [`0 ${m.nombre} WeDo 2.0 ChaskiBots`, `0 Name: ${m.id}.ldr`, '0 Author: ChaskiBots (generado por modelosWeDo.js)']
   for (const q of pasos) ldr.push(...q.lineas, '0 STEP')

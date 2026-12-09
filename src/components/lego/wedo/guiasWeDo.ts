@@ -24,8 +24,8 @@ export interface ParteMovil {
   pasos: number[]
   pivote: number[]
   eje: number[]
-  /** De dónde sale el ángulo: grados que lleva el motor, centímetros recorridos por Milo o apertura (0–100). */
-  fuente: 'giro' | 'x' | 'apertura'
+  /** De dónde sale el ángulo: grados que lleva el motor, centímetros recorridos por Milo, apertura (0–100) o inclinación de los brazos del mono (grados). */
+  fuente: 'giro' | 'x' | 'apertura' | 'balanceo'
   /** Radianes por unidad de la fuente (en «x», por cada LDU recorrida). */
   factor: number
 }
