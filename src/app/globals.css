@@ -571,28 +571,51 @@ body {
   stroke: none !important;
 }
 
-/* Toolbox de Blockly */
+/* Menú lateral de bloques (ChaskiBlocks Robótica, micro:bit, EV3 y WeDo clásicos).
+   ChaskiBlocks IA (.cbia) y el laboratorio (.lab-tema) tienen el suyo. */
 .blocklyToolboxDiv {
   background: #ffffff !important;
   border-right: 1px solid #e2e8f0 !important;
 }
-
-.blocklyTreeRow {
-  padding: 8px 12px !important;
+.blocklyToolboxDiv:not(.cbia *):not(.lab-tema *) {
+  padding: 10px 8px !important;
+  min-width: 172px;
 }
-
-.blocklyTreeLabel {
+:is(.blocklyTreeRow, .blocklyToolboxCategory):not(.cbia *):not(.lab-tema *) {
+  height: auto !important;
+  margin: 0 0 4px !important;
+  padding: 9px 12px 9px 10px !important;
+  line-height: 20px !important;
+  border-radius: 12px;
+  border-left-width: 6px !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+:is(.blocklyTreeLabel, .blocklyToolboxCategoryLabel) {
   color: #1e293b !important;
   font-size: 14px !important;
   font-weight: 600 !important;
 }
-
-.blocklyTreeRow:hover {
-  background: rgba(229, 115, 97, 0.1) !important;
+:is(.blocklyTreeLabel, .blocklyToolboxCategoryLabel):not(.cbia *):not(.lab-tema *) {
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
 }
-
-.blocklyTreeSelected {
-  background: rgba(229, 115, 97, 0.2) !important;
+:is(.blocklyTreeRow, .blocklyToolboxCategory):not(.blocklyTreeSelected):not(.blocklyToolboxSelected):not(.cbia *):not(.lab-tema *):hover {
+  background: #f1f5f9 !important;
+  transform: translateX(2px);
+}
+/* la categoría abierta se pinta con su propio color (lo pone Blockly) y el texto va en blanco */
+:is(.blocklyTreeSelected, .blocklyToolboxSelected):not(.cbia *):not(.lab-tema *) :is(.blocklyTreeLabel, .blocklyToolboxCategoryLabel) {
+  color: #ffffff !important;
+}
+:is(.blocklyTreeSelected, .blocklyToolboxSelected):not(.cbia *):not(.lab-tema *) {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+.blocklyTreeSeparator:not(.cbia *):not(.lab-tema *) {
+  margin: 8px 6px !important;
+  border-bottom-color: #e2e8f0 !important;
 }
 
 /* Flyout de Blockly */

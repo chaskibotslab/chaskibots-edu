@@ -313,7 +313,7 @@ export default function CADLab() {
   const { user } = useAuth()
   const { expanded, toggle, shellClass } = useExpand()
   const [tab, setTab] = useState<LabTab>('disenar')
-  const [darkMode, setDarkMode] = useState(true)
+  const [darkMode, setDarkMode] = useState(false)
   const [tinkerShapes, setTinkerShapes] = useState<TShape[]>([
     { id: 't-base', type: 'box', color: '#38bdf8', position: [0, 0.5, 0], rotation: [0, 0, 0], scale: [2, 0.4, 2] },
     { id: 't-top', type: 'cylinder', color: '#f59e0b', position: [0, 1.3, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
@@ -407,24 +407,24 @@ export default function CADLab() {
   ]
 
   return (
-    <div className={`bg-labdark-surface rounded-2xl overflow-hidden border border-gray-700/50 shadow-2xl ${shellClass}`}>
+    <div className={`bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm ${shellClass}`}>
       {/* HEADER */}
-      <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-labdark-bg via-labdark-bg2 to-labdark-bg border-b border-gray-700/50">
+      <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-white via-white to-white border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Image src="/chaski.png" alt="ChaskiBots" width={28} height={28} className="rounded-lg" />
           <div>
-            <h2 className="text-white text-sm font-bold flex items-center gap-2">
-              <Cog className="w-4 h-4 text-cyan-400 animate-spin" style={{ animationDuration: '3s' }} />
+            <h2 className="text-slate-900 text-sm font-bold flex items-center gap-2">
+              <Cog className="w-4 h-4 text-cyan-700 animate-spin" style={{ animationDuration: '3s' }} />
               Laboratorio CAD 3D
             </h2>
-            <p className="text-[10px] text-gray-500">ChaskiBots Lab — Diseño y Modelado 3D Interactivo</p>
+            <p className="text-[10px] text-slate-500">ChaskiBots Lab — Diseño y Modelado 3D Interactivo</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setDarkMode(!darkMode)} className="p-1.5 rounded-lg bg-gray-700/50 hover:bg-gray-600/50 text-gray-400 transition-colors" title="Fondo claro/oscuro">
+          <button onClick={() => setDarkMode(!darkMode)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors" title="Fondo claro/oscuro">
             {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
-          <button onClick={toggle} className="p-1.5 rounded-lg bg-gray-700/50 hover:bg-gray-600/50 text-gray-400 transition-colors" title={expanded ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}>
+          <button onClick={toggle} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors" title={expanded ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}>
             {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
           <button onClick={exportScene} className="text-[10px] px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-medium flex items-center gap-1 hover:bg-cyan-500/30 transition-colors">
@@ -447,7 +447,7 @@ export default function CADLab() {
       </div>
 
       {/* TAB BAR */}
-      <div className="flex bg-labdark-bg border-b border-gray-700/50">
+      <div className="flex bg-slate-50 border-b border-slate-200">
         {tabs.map(t => {
           const Icon = t.icon
           return (
@@ -456,8 +456,8 @@ export default function CADLab() {
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-5 py-3 text-xs font-medium transition-all border-b-2 ${
                 tab === t.id
-                  ? 'text-cyan-400 border-cyan-400 bg-white/5'
-                  : 'text-gray-500 border-transparent hover:text-gray-300 hover:bg-white/5'
+                  ? 'text-cyan-700 border-cyan-400 bg-slate-50'
+                  : 'text-slate-500 border-transparent hover:text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -484,14 +484,14 @@ export default function CADLab() {
             </Suspense>
           )}
           {/* Overlay hints */}
-          <div className="absolute bottom-3 left-3 flex items-center gap-3 text-[10px] text-gray-500">
+          <div className="absolute bottom-3 left-3 flex items-center gap-3 text-[10px] text-slate-500">
             <span className="flex items-center gap-1"><Move className="w-3 h-3" /> Arrastrar para rotar</span>
             <span className="flex items-center gap-1"><ZoomIn className="w-3 h-3" /> Scroll para zoom</span>
           </div>
         </div>
 
         {/* RIGHT PANEL */}
-        <div className="w-72 bg-labdark-bg border-l border-gray-700/50 flex flex-col overflow-hidden">
+        <div className="w-72 bg-slate-50 border-l border-slate-200 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto p-3 space-y-3">
 
             {/* ── DISEÑAR (TINKERCAD) ── */}
@@ -572,14 +572,14 @@ export default function CADLab() {
               return (
                 <>
                   <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-lg p-2.5 flex items-start gap-2">
-                    <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-gray-400 text-[10px] leading-relaxed">Agrega figuras, tócalas para seleccionarlas y usa las <b className="text-cyan-300">manijas</b> para mover, girar o escalar. Arrastra el fondo para rotar la cámara.</p>
+                    <Info className="w-4 h-4 text-cyan-700 flex-shrink-0 mt-0.5" />
+                    <p className="text-slate-600 text-[10px] leading-relaxed">Agrega figuras, tócalas para seleccionarlas y usa las <b className="text-cyan-700">manijas</b> para mover, girar o escalar. Arrastra el fondo para rotar la cámara.</p>
                   </div>
                   <div>
-                    <h4 className="text-white text-xs font-bold mb-1.5">Agregar figura</h4>
+                    <h4 className="text-slate-900 text-xs font-bold mb-1.5">Agregar figura</h4>
                     <div className="grid grid-cols-3 gap-1.5">
                       {figuras.map(f => (
-                        <button key={f.t} onClick={() => addShape(f.t)} className="py-2 rounded-lg text-[11px] font-medium bg-gray-700/40 text-gray-200 hover:bg-cyan-500/20 hover:text-cyan-200 transition-colors flex flex-col items-center gap-0.5">
+                        <button key={f.t} onClick={() => addShape(f.t)} className="py-2 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-cyan-500/20 hover:text-cyan-800 transition-colors flex flex-col items-center gap-0.5">
                           <span className="text-base leading-none">{f.e}</span>{f.n}
                         </button>
                       ))}
@@ -589,61 +589,61 @@ export default function CADLab() {
                     <span className="font-bold">Manipula la figura directo:</span> arrastra el <b>cuerpo</b> para moverla, una <b>esquina blanca</b> para agrandar/encoger, el <b>anillo verde</b> para girar y la <b>flecha naranja</b> para subirla o bajarla.
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <button onClick={deshacer} disabled={tinkerHist.length === 0} className="py-1.5 rounded-lg text-[11px] font-medium bg-gray-700/40 text-gray-200 hover:bg-gray-700/60 disabled:opacity-40">↶ Deshacer</button>
-                    <button onClick={girar45} disabled={!sel} className="py-1.5 rounded-lg text-[11px] font-medium bg-gray-700/40 text-gray-200 hover:bg-gray-700/60 disabled:opacity-40">↻ Girar 45°</button>
-                    <button onClick={ponerEnPiso} disabled={!sel} className="py-1.5 rounded-lg text-[11px] font-medium bg-gray-700/40 text-gray-200 hover:bg-gray-700/60 disabled:opacity-40">⬇ Al piso</button>
-                    <button onClick={() => setShowGrid(g => !g)} className="py-1.5 rounded-lg text-[11px] font-medium bg-gray-700/40 text-gray-200 hover:bg-gray-700/60">{showGrid ? '▦ Rejilla: sí' : '▢ Rejilla: no'}</button>
+                    <button onClick={deshacer} disabled={tinkerHist.length === 0} className="py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">↶ Deshacer</button>
+                    <button onClick={girar45} disabled={!sel} className="py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">↻ Girar 45°</button>
+                    <button onClick={ponerEnPiso} disabled={!sel} className="py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">⬇ Al piso</button>
+                    <button onClick={() => setShowGrid(g => !g)} className="py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">{showGrid ? '▦ Rejilla: sí' : '▢ Rejilla: no'}</button>
                   </div>
                   {sel ? (
-                    <div className="space-y-2 bg-gray-700/20 rounded-lg p-2.5">
-                      <div className="text-[11px] text-gray-300 font-bold">Figura seleccionada</div>
+                    <div className="space-y-2 bg-slate-100 rounded-lg p-2.5">
+                      <div className="text-[11px] text-slate-700 font-bold">Figura seleccionada</div>
                       <div className="flex flex-wrap gap-1.5">
                         {['#ef4444', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7', '#ec4899', '#ffffff', '#6b4f2a'].map(c => (
                           <button key={c} onClick={() => setColor(c)} style={{ background: c }} className={`w-6 h-6 rounded-md border-2 ${sel.color === c ? 'border-white' : 'border-black/30'}`} />
                         ))}
                       </div>
                       <div>
-                        <div className="text-[9px] text-gray-500 uppercase tracking-wide mb-0.5">Posición</div>
+                        <div className="text-[9px] text-slate-500 uppercase tracking-wide mb-0.5">Posición</div>
                         <div className="grid grid-cols-3 gap-1">
                           {(['X', 'Y', 'Z'] as const).map((ax, i) => (
-                            <input key={'p' + ax} type="number" step={0.5} value={Math.round(sel.position[i] * 100) / 100} onChange={e => setField('position', i, parseFloat(e.target.value) || 0)} className="w-full px-1 py-0.5 bg-gray-800 border border-gray-600/50 rounded text-[10px] text-gray-200" title={'Posición ' + ax} />
+                            <input key={'p' + ax} type="number" step={0.5} value={Math.round(sel.position[i] * 100) / 100} onChange={e => setField('position', i, parseFloat(e.target.value) || 0)} className="w-full px-1 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] text-slate-700" title={'Posición ' + ax} />
                           ))}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[9px] text-gray-500 uppercase tracking-wide mb-0.5">Tamaño</div>
+                        <div className="text-[9px] text-slate-500 uppercase tracking-wide mb-0.5">Tamaño</div>
                         <div className="grid grid-cols-3 gap-1">
                           {(['X', 'Y', 'Z'] as const).map((ax, i) => (
-                            <input key={'s' + ax} type="number" step={0.25} min={0.1} value={Math.round(Math.abs(sel.scale[i]) * 100) / 100} onChange={e => setField('scale', i, parseFloat(e.target.value) || 0.1)} className="w-full px-1 py-0.5 bg-gray-800 border border-gray-600/50 rounded text-[10px] text-gray-200" title={'Tamaño ' + ax} />
+                            <input key={'s' + ax} type="number" step={0.25} min={0.1} value={Math.round(Math.abs(sel.scale[i]) * 100) / 100} onChange={e => setField('scale', i, parseFloat(e.target.value) || 0.1)} className="w-full px-1 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] text-slate-700" title={'Tamaño ' + ax} />
                           ))}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[9px] text-gray-500 uppercase tracking-wide mb-0.5">Tamaño general — arrastra para agrandar/achicar</div>
+                        <div className="text-[9px] text-slate-500 uppercase tracking-wide mb-0.5">Tamaño general — arrastra para agrandar/achicar</div>
                         <input type="range" min={0.2} max={4} step={0.05} value={Math.abs(sel.scale[0])} onChange={e => { const v = parseFloat(e.target.value); setTinkerShapes(prev => prev.map(s => s.id === sel.id ? { ...s, scale: [v, v, v] } : s)) }} className="w-full accent-cyan-500" />
                       </div>
                       <div className="grid grid-cols-3 gap-1">
                         {(['X', 'Y', 'Z'] as const).map((ax, i) => (
-                          <button key={'m' + ax} onClick={() => espejo(i)} className="py-1 rounded text-[10px] font-medium bg-gray-700/40 text-gray-200 hover:bg-gray-700/60">⇋ Espejo {ax}</button>
+                          <button key={'m' + ax} onClick={() => espejo(i)} className="py-1 rounded text-[10px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">⇋ Espejo {ax}</button>
                         ))}
                       </div>
-                      <button onClick={toggleHole} className={`w-full py-1.5 rounded-lg text-[11px] font-bold transition-colors ${sel.hole ? 'bg-amber-500/25 text-amber-200 border border-amber-500/40' : 'bg-gray-700/40 text-gray-200 hover:bg-gray-700/60'}`}>
+                      <button onClick={toggleHole} className={`w-full py-1.5 rounded-lg text-[11px] font-bold transition-colors ${sel.hole ? 'bg-amber-500/25 text-amber-200 border border-amber-500/40' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
                         {sel.hole ? '🧊 Volver sólido' : '🕳️ Hacer hueco (resta/perfora)'}
                       </button>
                       <div className="grid grid-cols-2 gap-1.5">
-                        <button onClick={dupSel} className="py-1.5 rounded-lg text-[11px] font-medium bg-gray-700/40 text-gray-200 hover:bg-gray-700/60">Duplicar</button>
+                        <button onClick={dupSel} className="py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Duplicar</button>
                         <button onClick={delSel} className="py-1.5 rounded-lg text-[11px] font-medium bg-red-500/20 text-red-300 hover:bg-red-500/30 flex items-center justify-center gap-1"><Trash2 className="w-3 h-3" /> Borrar</button>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[10px] text-gray-500">Toca una figura en la escena para editarla.</p>
+                    <p className="text-[10px] text-slate-500">Toca una figura en la escena para editarla.</p>
                   )}
                   <div>
-                    <h4 className="text-white text-xs font-bold mb-1.5">🏗️ Proyectos para fabricar</h4>
-                    <p className="text-[10px] text-gray-500 mb-1.5">Carga uno, modifícalo a tu gusto y genera el STL para imprimir.</p>
+                    <h4 className="text-slate-900 text-xs font-bold mb-1.5">🏗️ Proyectos para fabricar</h4>
+                    <p className="text-[10px] text-slate-500 mb-1.5">Carga uno, modifícalo a tu gusto y genera el STL para imprimir.</p>
                     <div className="grid grid-cols-2 gap-1.5">
                       {MODELOS.map(m => (
-                        <button key={m.id} onClick={() => cargarProyecto(m)} className={`py-1.5 px-1 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-center gap-1 ${guiaActiva === m.id ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-500/40' : 'bg-gray-700/40 text-gray-200 hover:bg-cyan-500/20 hover:text-cyan-200'}`}>
+                        <button key={m.id} onClick={() => cargarProyecto(m)} className={`py-1.5 px-1 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-center gap-1 ${guiaActiva === m.id ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-500/40' : 'bg-slate-100 text-slate-700 hover:bg-cyan-500/20 hover:text-cyan-800'}`}>
                           <span>{m.emoji}</span> {m.name}
                         </button>
                       ))}
@@ -653,8 +653,8 @@ export default function CADLab() {
                       if (!m) return null
                       return (
                         <div className="mt-2 bg-cyan-500/10 border border-cyan-500/20 rounded-lg p-2">
-                          <div className="text-[11px] text-cyan-200 font-bold mb-1">{m.emoji} Guía: {m.name}</div>
-                          <ol className="text-[10px] text-gray-300 space-y-0.5 list-decimal list-inside">
+                          <div className="text-[11px] text-cyan-800 font-bold mb-1">{m.emoji} Guía: {m.name}</div>
+                          <ol className="text-[10px] text-slate-700 space-y-0.5 list-decimal list-inside">
                             {m.guia.map((g, i) => <li key={i}>{g}</li>)}
                           </ol>
                         </div>
@@ -664,7 +664,7 @@ export default function CADLab() {
                   <button onClick={generarSTL} disabled={tinkerShapes.filter(s => !s.hole).length === 0} className="w-full py-2 rounded-lg text-xs font-bold bg-cyan-500 text-white hover:bg-cyan-400 disabled:opacity-50 flex items-center justify-center gap-1">
                     <Download className="w-3.5 h-3.5" /> Generar STL (une sólidos y resta huecos)
                   </button>
-                  <div className="text-[10px] text-gray-500">Figuras: <span className="text-white font-bold">{tinkerShapes.length}</span> · Huecos: <span className="text-amber-300 font-bold">{tinkerShapes.filter(s => s.hole).length}</span> · El STL une los sólidos y perfora los huecos para impresión 3D.</div>
+                  <div className="text-[10px] text-slate-500">Figuras: <span className="text-slate-900 font-bold">{tinkerShapes.length}</span> · Huecos: <span className="text-amber-700 font-bold">{tinkerShapes.filter(s => s.hole).length}</span> · El STL une los sólidos y perfora los huecos para impresión 3D.</div>
                 </>
               )
             })()}
@@ -673,11 +673,11 @@ export default function CADLab() {
             {tab === 'voxel' && (
               <>
                 <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-lg p-2.5 flex items-start gap-2">
-                  <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-gray-400 text-[10px] leading-relaxed">Clic en el piso o sobre un bloque para <b className="text-cyan-300">poner</b>. Cambia a <b className="text-cyan-300">borrar</b> para quitar. Arrastra para rotar, rueda para zoom.</p>
+                  <Info className="w-4 h-4 text-cyan-700 flex-shrink-0 mt-0.5" />
+                  <p className="text-slate-600 text-[10px] leading-relaxed">Clic en el piso o sobre un bloque para <b className="text-cyan-700">poner</b>. Cambia a <b className="text-cyan-700">borrar</b> para quitar. Arrastra para rotar, rueda para zoom.</p>
                 </div>
                 <div>
-                  <h4 className="text-white text-xs font-bold mb-1.5">Color del bloque</h4>
+                  <h4 className="text-slate-900 text-xs font-bold mb-1.5">Color del bloque</h4>
                   <div className="flex flex-wrap gap-1.5">
                     {['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#ffffff', '#6b4f2a'].map(col => (
                       <button key={col} onClick={() => setVoxelColor(col)} style={{ background: col }} className={`w-7 h-7 rounded-md border-2 transition-transform hover:scale-110 ${voxelColor === col ? 'border-white' : 'border-black/30'}`} aria-label={col} />
@@ -685,21 +685,21 @@ export default function CADLab() {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <button onClick={() => setVoxelModo('poner')} className={`py-2 rounded-lg text-xs font-bold transition-colors ${voxelModo === 'poner' ? 'bg-cyan-500 text-white' : 'bg-gray-700/40 text-gray-300 hover:bg-gray-700/60'}`}>🧱 Poner</button>
-                  <button onClick={() => setVoxelModo('borrar')} className={`py-2 rounded-lg text-xs font-bold transition-colors ${voxelModo === 'borrar' ? 'bg-red-500 text-white' : 'bg-gray-700/40 text-gray-300 hover:bg-gray-700/60'}`}>🧽 Borrar</button>
+                  <button onClick={() => setVoxelModo('poner')} className={`py-2 rounded-lg text-xs font-bold transition-colors ${voxelModo === 'poner' ? 'bg-cyan-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>🧱 Poner</button>
+                  <button onClick={() => setVoxelModo('borrar')} className={`py-2 rounded-lg text-xs font-bold transition-colors ${voxelModo === 'borrar' ? 'bg-red-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>🧽 Borrar</button>
                 </div>
-                <button onClick={() => setVoxels({})} className="w-full py-2 rounded-lg text-xs font-medium bg-gray-700/40 text-gray-300 hover:bg-red-500/20 hover:text-red-300 flex items-center justify-center gap-1 transition-colors"><Trash2 className="w-3.5 h-3.5" /> Vaciar todo</button>
+                <button onClick={() => setVoxels({})} className="w-full py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-red-500/20 hover:text-red-700 flex items-center justify-center gap-1 transition-colors"><Trash2 className="w-3.5 h-3.5" /> Vaciar todo</button>
                 <div>
-                  <h4 className="text-white text-xs font-bold mb-1.5">🎯 Retos y guías</h4>
-                  <div className="space-y-1 text-[11px] text-gray-300">
-                    <div className="bg-gray-700/20 rounded p-2">🏠 Construye una <b>casa</b> con paredes y techo.</div>
-                    <div className="bg-gray-700/20 rounded p-2">🌳 Haz un <b>árbol</b>: tronco café y copa verde.</div>
-                    <div className="bg-gray-700/20 rounded p-2">🤖 Arma un <b>robot</b> con cabeza, cuerpo y brazos.</div>
-                    <div className="bg-gray-700/20 rounded p-2">🚗 Un <b>carro</b> con 4 ruedas.</div>
-                    <div className="bg-gray-700/20 rounded p-2">⭐ <b>Libre:</b> crea lo que imagines y pulsa «Enviar al profesor».</div>
+                  <h4 className="text-slate-900 text-xs font-bold mb-1.5">🎯 Retos y guías</h4>
+                  <div className="space-y-1 text-[11px] text-slate-700">
+                    <div className="bg-slate-100 rounded p-2">🏠 Construye una <b>casa</b> con paredes y techo.</div>
+                    <div className="bg-slate-100 rounded p-2">🌳 Haz un <b>árbol</b>: tronco café y copa verde.</div>
+                    <div className="bg-slate-100 rounded p-2">🤖 Arma un <b>robot</b> con cabeza, cuerpo y brazos.</div>
+                    <div className="bg-slate-100 rounded p-2">🚗 Un <b>carro</b> con 4 ruedas.</div>
+                    <div className="bg-slate-100 rounded p-2">⭐ <b>Libre:</b> crea lo que imagines y pulsa «Enviar al profesor».</div>
                   </div>
                 </div>
-                <div className="text-[10px] text-gray-500">Bloques colocados: <span className="text-white font-bold">{Object.keys(voxels).length}</span></div>
+                <div className="text-[10px] text-slate-500">Bloques colocados: <span className="text-slate-900 font-bold">{Object.keys(voxels).length}</span></div>
               </>
             )}
 
@@ -707,15 +707,15 @@ export default function CADLab() {
             {tab === 'viewer' && (
               <>
                 <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-lg p-2.5 flex items-start gap-2">
-                  <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-gray-400 text-[10px] leading-relaxed">
-                    Explora modelos reales. Elige uno y pulsa <b className="text-cyan-300">Abrir en Diseñar</b> para modificarlo y generar su STL para imprimir.
+                  <Info className="w-4 h-4 text-cyan-700 flex-shrink-0 mt-0.5" />
+                  <p className="text-slate-600 text-[10px] leading-relaxed">
+                    Explora modelos reales. Elige uno y pulsa <b className="text-cyan-700">Abrir en Diseñar</b> para modificarlo y generar su STL para imprimir.
                   </p>
                 </div>
                 <button onClick={abrirEnDisenar} className="w-full py-2 rounded-lg text-xs font-bold bg-cyan-500 text-white hover:bg-cyan-400 flex items-center justify-center gap-1">
                   ✏️ Abrir «{modeloSel?.name}» en Diseñar
                 </button>
-                <h4 className="text-white text-xs font-bold">Modelos</h4>
+                <h4 className="text-slate-900 text-xs font-bold">Modelos</h4>
                 <div className="space-y-1.5">
                   {modelos.map((model, idx) => (
                     <button
@@ -724,24 +724,24 @@ export default function CADLab() {
                       className={`w-full text-left px-3 py-2.5 rounded-lg transition-all ${
                         selectedPreset === idx
                           ? 'bg-cyan-500/15 border border-cyan-500/30'
-                          : 'bg-gray-700/20 hover:bg-gray-700/40 border border-transparent'
+                          : 'bg-slate-100 hover:bg-slate-200 border border-transparent'
                       }`}
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{model.emoji}</span>
                         <div>
-                          <div className="text-gray-200 text-xs font-medium">{model.name}</div>
-                          <div className="text-gray-500 text-[10px]">{model.description}</div>
+                          <div className="text-slate-700 text-xs font-medium">{model.name}</div>
+                          <div className="text-slate-500 text-[10px]">{model.description}</div>
                         </div>
                       </div>
-                      <div className="text-[9px] text-gray-600 mt-1">{model.piezas.length} piezas</div>
+                      <div className="text-[9px] text-slate-400 mt-1">{model.piezas.length} piezas</div>
                     </button>
                   ))}
                 </div>
                 {modeloSel && (
-                  <div className="bg-gray-700/20 rounded-lg p-2.5">
-                    <h5 className="text-gray-400 text-[10px] font-bold uppercase tracking-wider mb-1.5">Cómo está hecho</h5>
-                    <ol className="text-[10px] text-gray-400 space-y-1 list-decimal list-inside">
+                  <div className="bg-slate-100 rounded-lg p-2.5">
+                    <h5 className="text-slate-600 text-[10px] font-bold uppercase tracking-wider mb-1.5">Cómo está hecho</h5>
+                    <ol className="text-[10px] text-slate-600 space-y-1 list-decimal list-inside">
                       {modeloSel.guia.map((g, i) => <li key={i}>{g}</li>)}
                     </ol>
                   </div>
@@ -753,15 +753,15 @@ export default function CADLab() {
             {tab === 'builder' && (
               <>
                 <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg p-2.5 flex items-start gap-2">
-                  <Info className="w-4 h-4 text-purple-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-gray-400 text-[10px] leading-relaxed">
+                  <Info className="w-4 h-4 text-purple-700 flex-shrink-0 mt-0.5" />
+                  <p className="text-slate-600 text-[10px] leading-relaxed">
                     Agrega figuras 3D y ajusta sus parámetros. Aprende sobre geometría, materiales y transformaciones 3D.
                   </p>
                 </div>
 
                 {/* Add shape buttons */}
                 <div>
-                  <h4 className="text-gray-300 text-[10px] font-bold uppercase tracking-wider mb-1.5">Agregar Figura</h4>
+                  <h4 className="text-slate-700 text-[10px] font-bold uppercase tracking-wider mb-1.5">Agregar Figura</h4>
                   <div className="flex flex-wrap gap-1">
                     {[
                       { type: 'box' as const, label: 'Cubo', icon: '◻' },
@@ -773,7 +773,7 @@ export default function CADLab() {
                       <button
                         key={s.type}
                         onClick={() => addShape(s.type)}
-                        className="px-2 py-1 bg-gray-700/40 hover:bg-purple-500/20 text-gray-400 hover:text-purple-300 rounded-md text-[10px] transition-colors flex items-center gap-1"
+                        className="px-2 py-1 bg-slate-100 hover:bg-purple-500/20 text-slate-600 hover:text-purple-700 rounded-md text-[10px] transition-colors flex items-center gap-1"
                       >
                         <span>{s.icon}</span> {s.label}
                       </button>
@@ -783,19 +783,19 @@ export default function CADLab() {
 
                 {/* Shape list */}
                 <div>
-                  <h4 className="text-gray-300 text-[10px] font-bold uppercase tracking-wider mb-1.5">Figuras ({builderShapes.length})</h4>
+                  <h4 className="text-slate-700 text-[10px] font-bold uppercase tracking-wider mb-1.5">Figuras ({builderShapes.length})</h4>
                   <div className="space-y-1 max-h-28 overflow-y-auto">
                     {builderShapes.map((s, idx) => (
                       <div
                         key={s.id}
                         onClick={() => setSelectedShapeIdx(idx)}
                         className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all ${
-                          selectedShapeIdx === idx ? 'bg-purple-500/20 border border-purple-500/30' : 'bg-gray-700/20 hover:bg-gray-700/40'
+                          selectedShapeIdx === idx ? 'bg-purple-500/20 border border-purple-500/30' : 'bg-slate-100 hover:bg-slate-200'
                         }`}
                       >
                         <div className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: s.color }} />
-                        <span className="text-gray-300 text-[10px] flex-1">{s.type}</span>
-                        <button onClick={(e) => { e.stopPropagation(); removeShape(idx) }} className="text-gray-600 hover:text-red-400">
+                        <span className="text-slate-700 text-[10px] flex-1">{s.type}</span>
+                        <button onClick={(e) => { e.stopPropagation(); removeShape(idx) }} className="text-slate-400 hover:text-red-700">
                           <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
@@ -806,11 +806,11 @@ export default function CADLab() {
                 {/* Selected shape properties */}
                 {selectedShape && (
                   <div className="space-y-2.5">
-                    <h4 className="text-gray-300 text-[10px] font-bold uppercase tracking-wider">Propiedades</h4>
+                    <h4 className="text-slate-700 text-[10px] font-bold uppercase tracking-wider">Propiedades</h4>
 
                     {/* Color */}
                     <div>
-                      <label className="text-[10px] text-gray-500 mb-1 block">Color</label>
+                      <label className="text-[10px] text-slate-500 mb-1 block">Color</label>
                       <div className="flex flex-wrap gap-1">
                         {SHAPE_COLORS.map(c => (
                           <button
@@ -826,9 +826,9 @@ export default function CADLab() {
                     {/* Scale */}
                     {['X', 'Y', 'Z'].map((axis, i) => (
                       <div key={axis}>
-                        <label className="text-[10px] text-gray-500 flex justify-between">
+                        <label className="text-[10px] text-slate-500 flex justify-between">
                           <span>Escala {axis}</span>
-                          <span className="text-gray-400">{selectedShape.scale[i].toFixed(1)}</span>
+                          <span className="text-slate-600">{selectedShape.scale[i].toFixed(1)}</span>
                         </label>
                         <input
                           type="range" min={0.1} max={3} step={0.1}
@@ -838,7 +838,7 @@ export default function CADLab() {
                             newScale[i] = Number(e.target.value)
                             updateShape(selectedShapeIdx, { scale: newScale })
                           }}
-                          className="w-full h-1 bg-gray-700 rounded-lg appearance-none accent-purple-500"
+                          className="w-full h-1 bg-slate-100 rounded-lg appearance-none accent-purple-500"
                         />
                       </div>
                     ))}
@@ -846,9 +846,9 @@ export default function CADLab() {
                     {/* Position */}
                     {['X', 'Y', 'Z'].map((axis, i) => (
                       <div key={`pos-${axis}`}>
-                        <label className="text-[10px] text-gray-500 flex justify-between">
+                        <label className="text-[10px] text-slate-500 flex justify-between">
                           <span>Posición {axis}</span>
-                          <span className="text-gray-400">{selectedShape.position[i].toFixed(1)}</span>
+                          <span className="text-slate-600">{selectedShape.position[i].toFixed(1)}</span>
                         </label>
                         <input
                           type="range" min={-5} max={5} step={0.1}
@@ -858,34 +858,34 @@ export default function CADLab() {
                             newPos[i] = Number(e.target.value)
                             updateShape(selectedShapeIdx, { position: newPos })
                           }}
-                          className="w-full h-1 bg-gray-700 rounded-lg appearance-none accent-purple-500"
+                          className="w-full h-1 bg-slate-100 rounded-lg appearance-none accent-purple-500"
                         />
                       </div>
                     ))}
 
                     {/* Material */}
                     <div>
-                      <label className="text-[10px] text-gray-500 flex justify-between">
-                        <span>Metalness</span><span className="text-gray-400">{selectedShape.metalness.toFixed(1)}</span>
+                      <label className="text-[10px] text-slate-500 flex justify-between">
+                        <span>Metalness</span><span className="text-slate-600">{selectedShape.metalness.toFixed(1)}</span>
                       </label>
                       <input type="range" min={0} max={1} step={0.1} value={selectedShape.metalness}
                         onChange={(e) => updateShape(selectedShapeIdx, { metalness: Number(e.target.value) })}
-                        className="w-full h-1 bg-gray-700 rounded-lg appearance-none accent-purple-500" />
+                        className="w-full h-1 bg-slate-100 rounded-lg appearance-none accent-purple-500" />
                     </div>
                     <div>
-                      <label className="text-[10px] text-gray-500 flex justify-between">
-                        <span>Rugosidad</span><span className="text-gray-400">{selectedShape.roughness.toFixed(1)}</span>
+                      <label className="text-[10px] text-slate-500 flex justify-between">
+                        <span>Rugosidad</span><span className="text-slate-600">{selectedShape.roughness.toFixed(1)}</span>
                       </label>
                       <input type="range" min={0} max={1} step={0.1} value={selectedShape.roughness}
                         onChange={(e) => updateShape(selectedShapeIdx, { roughness: Number(e.target.value) })}
-                        className="w-full h-1 bg-gray-700 rounded-lg appearance-none accent-purple-500" />
+                        className="w-full h-1 bg-slate-100 rounded-lg appearance-none accent-purple-500" />
                     </div>
 
                     {/* Animate toggle */}
                     <button
                       onClick={() => updateShape(selectedShapeIdx, { animate: !selectedShape.animate })}
                       className={`w-full text-[10px] px-2.5 py-1.5 rounded-lg transition-colors ${
-                        selectedShape.animate ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-gray-700/40 text-gray-500'
+                        selectedShape.animate ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       {selectedShape.animate ? '⟳ Animación activa' : '○ Sin animación'}
@@ -893,7 +893,7 @@ export default function CADLab() {
                   </div>
                 )}
 
-                <button onClick={() => setBuilderShapes([])} className="w-full text-[10px] px-2.5 py-1.5 bg-gray-700/30 hover:bg-gray-700/50 text-gray-500 rounded-lg transition-colors flex items-center gap-1 justify-center">
+                <button onClick={() => setBuilderShapes([])} className="w-full text-[10px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-lg transition-colors flex items-center gap-1 justify-center">
                   <RotateCcw className="w-3 h-3" /> Limpiar escena
                 </button>
               </>

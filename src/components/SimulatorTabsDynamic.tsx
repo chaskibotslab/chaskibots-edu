@@ -70,6 +70,9 @@ const categories = [
 /** Simuladores con portada real (captura de su pantalla) en public/portadas/<id>.webp. */
 const PORTADAS = new Set(['chaskiblocks', 'chaskiblocks-ia', 'lego-ev3', 'lego-wedo', 'microbit', 'ai-lab', 'ai-terminal', 'cad-lab', 'python-ide', 'hacking-terminal', 'linux-terminal', 'roblox-editor'])
 
+/** Herramientas internas con tema claro (el resto son editores y terminales oscuros). */
+const CLAROS = new Set(['ai-lab', 'cad-lab', 'lego-ev3', 'lego-wedo', 'microbit'])
+
 const FONDOS: Record<string, string> = {
   bloques: 'linear-gradient(135deg,#f97316,#f59e0b)',
   python: 'linear-gradient(135deg,#2563eb,#06b6d4)',
@@ -337,7 +340,7 @@ export default function SimulatorTabsDynamic({ levelId, programId }: SimulatorTa
               </a>
             )}
           </header>
-          <div className={`min-h-0 flex-1 overflow-auto ${INTERNAL_TOOL_IDS.includes(abierto.id) ? 'bg-[#0b1020]' : 'bg-slate-50'}`}>
+          <div className={`min-h-0 flex-1 overflow-auto ${INTERNAL_TOOL_IDS.includes(abierto.id) && !CLAROS.has(abierto.id) ? 'bg-[#0b1020]' : 'bg-slate-50'}`}>
             {abierto.id === 'chaskiblocks-ia' ? <div className="h-full min-h-[560px]"><ChaskiBlocksIA /></div>
               : abierto.id === 'chaskiblocks' ? <div className="h-full min-h-[560px]"><BlocklyEditor userId={user?.id} userName={user?.name} /></div>
               : abierto.id === 'lego-ev3' ? <div className="h-full min-h-[560px]"><LegoEV3 /></div>
