@@ -177,10 +177,10 @@ export default function VoiceLab() {
   return (
     <div className="space-y-4">
       <div className="bg-pink-500/10 border border-pink-500/20 rounded-xl p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-pink-400 flex-shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 text-pink-700 flex-shrink-0 mt-0.5" />
         <div>
-          <h3 className="text-pink-300 text-sm font-bold">IA de voz</h3>
-          <p className="text-gray-400 text-xs mt-1">
+          <h3 className="text-pink-700 text-sm font-bold">IA de voz</h3>
+          <p className="text-slate-600 text-xs mt-1">
             Dos formas reales en que una IA entiende el habla: transcribir lo que dices (en español) o reconocer
             palabras clave específicas entrenadas de antemano.
           </p>
@@ -190,13 +190,13 @@ export default function VoiceLab() {
       <div className="flex gap-2 justify-center">
         <button
           onClick={() => { stopKeywordSpotting(); setVoiceMode('transcribe') }}
-          className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${voiceMode === 'transcribe' ? 'bg-pink-600 text-white' : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700'}`}
+          className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${voiceMode === 'transcribe' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
         >
           Transcribir mi voz
         </button>
         <button
           onClick={() => { stopTranscribe(); setVoiceMode('keywords') }}
-          className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${voiceMode === 'keywords' ? 'bg-pink-600 text-white' : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700'}`}
+          className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${voiceMode === 'keywords' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
         >
           Palabras clave (inglés)
         </button>
@@ -209,10 +209,10 @@ export default function VoiceLab() {
               <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {transcribeError}
             </div>
           )}
-          <div className="bg-labdark-bg rounded-xl p-5 min-h-[160px]">
-            <p className="text-gray-200 text-sm leading-relaxed">
-              {transcript || <span className="text-gray-600">Presiona el micrófono y habla en español...</span>}
-              <span className="text-gray-500 italic">{interim}</span>
+          <div className="bg-slate-50 rounded-xl p-5 min-h-[160px]">
+            <p className="text-slate-700 text-sm leading-relaxed">
+              {transcript || <span className="text-slate-400">Presiona el micrófono y habla en español...</span>}
+              <span className="text-slate-500 italic">{interim}</span>
             </p>
           </div>
           <div className="flex justify-center gap-2">
@@ -226,7 +226,7 @@ export default function VoiceLab() {
               </button>
             )}
             {transcript && (
-              <button onClick={() => setTranscript('')} className="px-4 py-2.5 bg-gray-700 hover:bg-gray-600 text-white rounded-xl text-xs">
+              <button onClick={() => setTranscript('')} className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-xs">
                 Limpiar
               </button>
             )}
@@ -245,22 +245,22 @@ export default function VoiceLab() {
               <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {kwError}
             </div>
           )}
-          <div className="bg-labdark-bg rounded-xl p-8 min-h-[160px] flex flex-col items-center justify-center gap-3">
+          <div className="bg-slate-50 rounded-xl p-8 min-h-[160px] flex flex-col items-center justify-center gap-3">
             {detectedWord ? (
               <>
-                <Volume2 className="w-10 h-10 text-pink-400" />
-                <span className="text-white text-3xl font-black">{detectedWord.word}</span>
-                <span className="text-gray-500 text-xs">{Math.round(detectedWord.score * 100)}% de confianza</span>
+                <Volume2 className="w-10 h-10 text-pink-700" />
+                <span className="text-slate-900 text-3xl font-black">{detectedWord.word}</span>
+                <span className="text-slate-500 text-xs">{Math.round(detectedWord.score * 100)}% de confianza</span>
               </>
             ) : (
-              <p className="text-gray-600 text-sm text-center">
+              <p className="text-slate-400 text-sm text-center">
                 {kwListening ? 'Escuchando... di una palabra en inglés' : 'Presiona el botón y di: yes, no, stop, go...'}
               </p>
             )}
           </div>
           <div className="flex justify-center">
             {!kwListening ? (
-              <button onClick={startKeywordSpotting} disabled={kwLoading} className="px-5 py-2.5 bg-pink-600 hover:bg-pink-500 disabled:bg-gray-600 text-white rounded-xl text-sm font-medium flex items-center gap-2">
+              <button onClick={startKeywordSpotting} disabled={kwLoading} className="px-5 py-2.5 bg-pink-600 hover:bg-pink-500 disabled:bg-slate-200 text-white rounded-xl text-sm font-medium flex items-center gap-2">
                 {kwLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mic className="w-4 h-4" />}
                 {kwLoading ? 'Cargando modelo...' : 'Empezar a escuchar'}
               </button>
