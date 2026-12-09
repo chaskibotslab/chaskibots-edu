@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
-import { LUCES, LARGO_MILO, PASO, CM_POR_UNIDAD, type MundoWeDo, type WeDoMotor } from './engineWeDo'
+import { LUCES, LARGO_MILO, PASO, CM_POR_UNIDAD, esVehiculo, type MundoWeDo, type WeDoMotor } from './engineWeDo'
 import { cargarLDraw, piezasPorPaso, aligerar } from '../ldraw'
 import { guiaWeDo, CM_POR_LDU, type GuiaWeDo, type ParteMovil } from './guiasWeDo'
 
@@ -23,7 +23,7 @@ const COLOR = {
 }
 
 // ─────────────────────────────────────── modelo con piezas reales
-const GUIA = { milo: guiaWeDo('milo')!, ventilador: guiaWeDo('ventilador')!, compuerta: guiaWeDo('compuerta')!, alarma: guiaWeDo('alarma')! }
+const GUIA = { milo: guiaWeDo('milo')!, ventilador: guiaWeDo('ventilador')!, compuerta: guiaWeDo('compuerta')!, alarma: guiaWeDo('alarma')!, bolido: guiaWeDo('bolido')!, condor: guiaWeDo('condor')!, grua: guiaWeDo('grua')! }
 
 /**
  * Modelo armado con piezas LEGO reales (el mismo .mpd de «Armar»). Sus partes móviles giran según el
@@ -220,6 +220,7 @@ function Planta({ x }: { x: number }) {
 }
 
 function MundoMilo({ motor, mundo }: { motor: WeDoMotor; mundo: MundoWeDo }) {
+  const guia = mundo.modelo === 'bolido' ? GUIA.bolido : GUIA.milo
   const largo = mundo.largo ?? 120
   return (
     <>
@@ -243,7 +244,7 @@ function MundoMilo({ motor, mundo }: { motor: WeDoMotor; mundo: MundoWeDo }) {
       {(mundo.objetos || []).map((o, i) => o.tipo === 'planta' ? <Planta key={i} x={o.x} />
         : <Ladrillo key={i} pos={[o.x + 0.8, 0, 0]} w={2} d={8} h={o.tipo === 'muro' ? 5 : 2} color={COLOR.gris} />)}
       {/* el frente del modelo (z en LDraw) mira hacia +x; la cara del sensor queda a LARGO_MILO del centro */}
-      <ModeloReal guia={GUIA.milo} motor={motor} sigue giroY={-Math.PI / 2} x={LARGO_MILO - GUIA.milo.medidas.frente * CM_POR_LDU}>
+      <ModeloReal guia={guia} motor={motor} sigue giroY={-Math.PI / 2} x={LARGO_MILO - guia.medidas.frente * CM_POR_LDU}>
         <Milo motor={motor} />
       </ModeloReal>
     </>
@@ -252,7 +253,7 @@ function MundoMilo({ motor, mundo }: { motor: WeDoMotor; mundo: MundoWeDo }) {
 
 // ───────────────────────────────────────── quien se acerca al sensor
 /** Figura (o barco) que se acerca al sensor. La mano del usuario manda si está puesta. */
-function Visitante({ motor, tipo, x0 = 4.2 }: { motor: WeDoMotor; tipo: 'persona' | 'ladron'; x0?: number }) {
+function Visitante({ motor, tipo, x0 = 4.2, z = 0, escala = 1 }: { motor: WeDoMotor; tipo: 'persona' | 'ladron'; x0?: number; z?: number; escala?: number }) {
   const g = useRef<THREE.Group>(null)
   useFrame(() => {
     if (!g.current) return
@@ -262,7 +263,7 @@ function Visitante({ motor, tipo, x0 = 4.2 }: { motor: WeDoMotor; tipo: 'persona
   })
   const cuerpo = tipo === 'ladron' ? COLOR.negro : COLOR.rojo
   return (
-    <group ref={g} position={[34, 0, 0]}>
+    <group ref={g} position={[34, 0, z]} scale={escala}>
       {[-0.45, 0.45].map(z => <mesh key={z} position={[0, 0.9, z]} castShadow><boxGeometry args={[0.8, 1.8, 0.75]} /><meshStandardMaterial color={COLOR.azul} /></mesh>)}
       <mesh position={[0, 2.8, 0]} castShadow><boxGeometry args={[1, 2, 1.9]} /><meshStandardMaterial color={cuerpo} /></mesh>
       <mesh position={[0, 4.5, 0]} castShadow><cylinderGeometry args={[0.75, 0.75, 1.3, 18]} /><meshStandardMaterial color={COLOR.piel} /></mesh>
@@ -352,6 +353,59 @@ function MundoCompuerta({ motor, mundo }: { motor: WeDoMotor; mundo: MundoWeDo }
   )
 }
 
+// ────────────────────────────────────────────────────────── Cóndor
+/** El cóndor planea en círculos sobre unas montañas; quien se acerca al nido pasa frente al sensor. */
+function MundoCondor({ motor }: { motor: WeDoMotor }) {
+  return (
+    <>
+      <Piso color="#dcfce7" />
+      {[[-13, -11, 7, '#94a3b8'], [-7, -15, 9.5, '#64748b'], [1, -14, 6, '#94a3b8']].map(([x, z, h, c], i) => (
+        <group key={i} position={[x as number, 0, z as number]}>
+          <mesh position={[0, (h as number) / 2, 0]} castShadow><coneGeometry args={[(h as number) * 0.62, h as number, 5]} /><meshStandardMaterial color={c as string} flatShading /></mesh>
+          <mesh position={[0, (h as number) * 0.86, 0]}><coneGeometry args={[(h as number) * 0.175, (h as number) * 0.285, 5]} /><meshStandardMaterial color="#f8fafc" flatShading /></mesh>
+        </group>
+      ))}
+      <ModeloReal guia={GUIA.condor} motor={motor} />
+      <Visitante motor={motor} tipo="persona" x0={4.8} z={Z_SENSOR} escala={0.8} />
+    </>
+  )
+}
+
+// ──────────────────────────────────────────────────────────── Grúa
+/** La carga cuelga del torno por un hilo: sube y baja con `motor.altura`. */
+function MundoGrua({ motor }: { motor: WeDoMotor }) {
+  const guia = GUIA.grua
+  const x0 = X_SENSOR - guia.medidas.frente * CM_POR_LDU
+  const torno = guia.medidas.torno || [200, -130, 0]
+  const tx = x0 + torno[0] * CM_POR_LDU, ty = -torno[1] * CM_POR_LDU, tz = 2.4 - torno[2] * CM_POR_LDU
+  const carga = useRef<THREE.Group>(null)
+  const hilo = useRef<THREE.Mesh>(null)
+  const ALTO_CARGA = 1.7
+  useFrame(() => {
+    const y = motor.altura
+    if (carga.current) carga.current.position.y = y
+    if (hilo.current) {
+      const largo = Math.max(0.05, ty - (y + ALTO_CARGA))
+      hilo.current.scale.y = largo
+      hilo.current.position.y = y + ALTO_CARGA + largo / 2
+    }
+  })
+  return (
+    <>
+      <Piso color="#e7e5e4" />
+      {/* zona de carga */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[tx, 0.02, tz]}><ringGeometry args={[1.5, 1.9, 32]} /><meshBasicMaterial color="#f59e0b" side={THREE.DoubleSide} /></mesh>
+      <ModeloReal guia={guia} motor={motor} x={x0} z={2.4} />
+      <mesh ref={hilo} position={[tx, ty / 2, tz]}><cylinderGeometry args={[0.05, 0.05, 1, 6]} /><meshStandardMaterial color={COLOR.oscuro} /></mesh>
+      <group ref={carga} position={[tx, 0, tz]}>
+        <Ladrillo pos={[0, 0, 0]} w={2} d={2} h={1.2} color={COLOR.cafe} />
+        <mesh position={[0, 1.5, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.22, 0.07, 8, 16]} /><meshStandardMaterial color={COLOR.gris} /></mesh>
+      </group>
+      <Visitante motor={motor} tipo="persona" x0={9} />
+    </>
+  )
+}
+
 // ────────────────────────────────────────────────────────── Alarma
 function MundoAlarma({ motor }: { motor: WeDoMotor }) {
   return (
@@ -373,7 +427,7 @@ function MundoAlarma({ motor }: { motor: WeDoMotor }) {
 // ───────────────────────────────────────────────────────── escena
 function Mundo({ motor, mundo, velocidad }: { motor: WeDoMotor; mundo: MundoWeDo; velocidad: number }) {
   const pendiente = useRef(0)
-  const milo = mundo.modelo === 'milo'
+  const milo = esVehiculo(mundo.modelo)
   const controles = useRef<any>(null)
   const camara = useThree(s => s.camera)
   const seguido = useRef(0)
@@ -390,7 +444,7 @@ function Mundo({ motor, mundo, velocidad }: { motor: WeDoMotor; mundo: MundoWeDo
       controles.current.target.x += dx
     }
   })
-  const centro: [number, number, number] = milo ? [8, 3, 0] : mundo.modelo === 'compuerta' ? [9, 2, 1] : mundo.modelo === 'ventilador' ? [0, 5, 1] : [1, 3, 0]
+  const centro: [number, number, number] = milo ? [8, 3, 0] : mundo.modelo === 'compuerta' ? [9, 2, 1] : mundo.modelo === 'ventilador' ? [0, 5, 1] : mundo.modelo === 'condor' ? [8, 4, 1] : mundo.modelo === 'grua' ? [1, 4, 1] : [1, 3, 0]
   return (
     <>
       <ambientLight intensity={0.85} />
@@ -399,7 +453,9 @@ function Mundo({ motor, mundo, velocidad }: { motor: WeDoMotor; mundo: MundoWeDo
       {milo ? <MundoMilo motor={motor} mundo={mundo} />
         : mundo.modelo === 'ventilador' ? <MundoVentilador motor={motor} />
           : mundo.modelo === 'compuerta' ? <MundoCompuerta motor={motor} mundo={mundo} />
-            : <MundoAlarma motor={motor} />}
+            : mundo.modelo === 'condor' ? <MundoCondor motor={motor} />
+              : mundo.modelo === 'grua' ? <MundoGrua motor={motor} />
+                : <MundoAlarma motor={motor} />}
       <OrbitControls ref={controles} target={centro} enablePan={false} minDistance={18} maxDistance={220} maxPolarAngle={Math.PI / 2.05} />
     </>
   )
@@ -407,8 +463,9 @@ function Mundo({ motor, mundo, velocidad }: { motor: WeDoMotor; mundo: MundoWeDo
 
 export default function EscenaWeDo({ motor, mundo, version, velocidad = 1 }: { motor: WeDoMotor; mundo: MundoWeDo; version: number; velocidad?: number }) {
   useEffect(() => { motor.cargar(mundo) }, [motor, mundo])
-  const milo = mundo.modelo === 'milo'
-  const camara: [number, number, number] = milo ? [0, 17, 34] : mundo.modelo === 'compuerta' ? [32, 24, -24] : mundo.modelo === 'ventilador' ? [34, 15, 20] : [21, 14, 21]
+  const milo = esVehiculo(mundo.modelo)
+  const camara: [number, number, number] = milo ? [0, 17, 34] : mundo.modelo === 'compuerta' ? [32, 24, -24] : mundo.modelo === 'condor' ? [36, 30, -30]
+    : mundo.modelo === 'ventilador' ? [34, 15, 20] : mundo.modelo === 'grua' ? [30, 15, 24] : [21, 14, 21]
   return (
     <Canvas key={`${mundo.modelo}-${version}`} shadows camera={{ position: camara, fov: milo ? 40 : 38 }} dpr={[1, 1.8]} style={{ background: 'linear-gradient(#e0f2fe,#f1f5f9)' }}>
       <Mundo motor={motor} mundo={mundo} velocidad={velocidad} />

@@ -2,7 +2,7 @@
 // de computadora). Abre el puerto USB, reinicia la placa con la señal DTR
 // (lo mismo que hace el Arduino IDE) y le pasa el puerto a los protocolos.
 
-import { cargarPrograma, DATOS_CARGA, ErrorCarga, programaDeHex, type Avance, type PlacaReal, type Puerto } from './protocolos'
+import { cargarPrograma, DATOS_CARGA, ErrorCarga, MAXIMO_BOOT_ANTIGUO, programaDeHex, type Avance, type PlacaReal, type Puerto } from './protocolos'
 
 /** Lo mínimo de Web Serial que usamos (TypeScript no trae estos tipos). */
 export interface PuertoUsb {
@@ -85,6 +85,7 @@ export async function cargarEnPlaca(usb: PuertoUsb, placa: PlacaReal, hex: strin
   const programa = programaDeHex(hex)
   if (programa.length > DATOS_CARGA[placa].maximo) throw new ErrorCarga('tamano')
   for (const velocidad of DATOS_CARGA[placa].velocidades) {
+    if (velocidad === 57600 && programa.length > MAXIMO_BOOT_ANTIGUO) continue // no cabría junto al bootloader antiguo
     await usb.open({ baudRate: velocidad, bufferSize: 4096 })
     const { puerto, cerrar } = conectar(usb)
     try {

@@ -160,10 +160,10 @@ export default function TeachableMachine() {
   return (
     <div className="space-y-4">
       <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
         <div>
-          <h3 className="text-emerald-300 text-sm font-bold">Entrena tu propia mini-IA</h3>
-          <p className="text-gray-400 text-xs mt-1">
+          <h3 className="text-emerald-700 text-sm font-bold">Entrena tu propia mini-IA</h3>
+          <p className="text-slate-600 text-xs mt-1">
             Esto NO es una simulación: le vas a enseñar a un modelo real (MobileNet + un clasificador entrenado por ti,
             en vivo, en tu navegador) a reconocer tus propias categorías. Muéstrale ejemplos de cada clase con la cámara,
             y luego pruébalo.
@@ -176,12 +176,12 @@ export default function TeachableMachine() {
       )}
 
       {!cameraActive ? (
-        <div className="border-2 border-dashed border-gray-600 rounded-xl p-12 text-center">
-          <Camera className="w-12 h-12 text-gray-500 mx-auto mb-3" />
+        <div className="border-2 border-dashed border-slate-200 rounded-xl p-12 text-center">
+          <Camera className="w-12 h-12 text-slate-500 mx-auto mb-3" />
           <button
             onClick={startCamera}
             disabled={modelLoading}
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-gray-600 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-2 mx-auto"
+            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-2 mx-auto"
           >
             {modelLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
             {modelLoading ? 'Cargando modelo base...' : 'Iniciar Cámara'}
@@ -201,17 +201,17 @@ export default function TeachableMachine() {
               {isPredicting && prediction && (
                 <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-3">
                   <div className="text-white text-sm font-bold">{prediction.label}</div>
-                  <div className="h-2 bg-gray-700 rounded-full mt-1 overflow-hidden">
+                  <div className="h-2 bg-slate-100 rounded-full mt-1 overflow-hidden">
                     <div className="h-full bg-emerald-400" style={{ width: `${prediction.confidence * 100}%` }} />
                   </div>
                 </div>
               )}
             </div>
             <div className="flex gap-2 justify-center">
-              <button onClick={stopCamera} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs flex items-center gap-1.5">
+              <button onClick={stopCamera} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs flex items-center gap-1.5">
                 <X className="w-3 h-3" /> Cerrar cámara
               </button>
-              <button onClick={resetAll} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs flex items-center gap-1.5">
+              <button onClick={resetAll} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs flex items-center gap-1.5">
                 <RotateCcw className="w-3 h-3" /> Reiniciar todo
               </button>
             </div>
@@ -219,23 +219,23 @@ export default function TeachableMachine() {
 
           {/* Classes + controls */}
           <div className="space-y-3">
-            <div className="bg-labdark-bg rounded-xl p-3 space-y-2">
+            <div className="bg-slate-50 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-white text-xs font-bold">Tus categorías</h4>
+                <h4 className="text-slate-900 text-xs font-bold">Tus categorías</h4>
                 {classes.length < 5 && (
-                  <button onClick={addClass} className="text-emerald-400 hover:text-emerald-300 text-xs flex items-center gap-1">
+                  <button onClick={addClass} className="text-emerald-700 hover:text-emerald-700 text-xs flex items-center gap-1">
                     <Plus className="w-3 h-3" /> Agregar
                   </button>
                 )}
               </div>
               {classes.map((c, idx) => (
-                <div key={idx} className="flex items-center gap-2 bg-gray-700/30 rounded-lg p-2">
+                <div key={idx} className="flex items-center gap-2 bg-slate-100 rounded-lg p-2">
                   <input
                     value={c.name}
                     onChange={e => renameClass(idx, e.target.value)}
-                    className="flex-1 bg-transparent text-gray-200 text-xs outline-none border-b border-transparent focus:border-emerald-500/50"
+                    className="flex-1 bg-transparent text-slate-700 text-xs outline-none border-b border-transparent focus:border-emerald-500/50"
                   />
-                  <span className="text-[10px] text-gray-500">{c.count} muestras</span>
+                  <span className="text-[10px] text-slate-500">{c.count} muestras</span>
                   <button
                     onMouseDown={() => startCapturing(idx)}
                     onMouseUp={stopCapturing}
@@ -243,25 +243,25 @@ export default function TeachableMachine() {
                     onTouchStart={() => startCapturing(idx)}
                     onTouchEnd={stopCapturing}
                     disabled={isPredicting}
-                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-gray-600 text-white rounded-md text-[10px] font-medium whitespace-nowrap"
+                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 text-white rounded-md text-[10px] font-medium whitespace-nowrap"
                   >
                     Mantén para capturar
                   </button>
                   {classes.length > 2 && (
-                    <button onClick={() => removeClass(idx)} className="text-gray-600 hover:text-red-400">
+                    <button onClick={() => removeClass(idx)} className="text-slate-400 hover:text-red-700">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   )}
                 </div>
               ))}
-              <p className="text-[10px] text-gray-500">Total: {totalSamples} muestras · mínimo 3 por categoría para predecir</p>
+              <p className="text-[10px] text-slate-500">Total: {totalSamples} muestras · mínimo 3 por categoría para predecir</p>
             </div>
 
             {!isPredicting ? (
               <button
                 onClick={startPredicting}
                 disabled={!canPredict}
-                className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-xl text-sm font-medium flex items-center justify-center gap-2"
+                className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-xl text-sm font-medium flex items-center justify-center gap-2"
               >
                 <Play className="w-4 h-4" /> {canPredict ? 'Probar mi IA' : `Captura al menos 3 muestras por clase`}
               </button>
@@ -272,8 +272,8 @@ export default function TeachableMachine() {
             )}
 
             <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-2.5">
-              <p className="text-emerald-300 text-[10px] font-bold mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3" /> ¿Cómo funciona?</p>
-              <p className="text-gray-500 text-[10px] leading-relaxed">
+              <p className="text-emerald-700 text-[10px] font-bold mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3" /> ¿Cómo funciona?</p>
+              <p className="text-slate-500 text-[10px] leading-relaxed">
                 MobileNet convierte cada imagen en un vector de características. Tu clasificador (KNN) memoriza esos
                 vectores por categoría, y al predecir busca cuáles ejemplos guardados se parecen más a lo que ve ahora.
               </p>
