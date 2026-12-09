@@ -18,6 +18,12 @@ export interface SpriteDef {
   visible: boolean
   rot: 'lr' | 'todo' | 'no'
   bloques: any
+  /** Efectos gráficos, de 0 a 100. No se guardan con el proyecto. */
+  efectos?: { transp?: number; color?: number; brillo?: number }
+  capa?: number
+  /** Solo en clones: id del personaje original. */
+  clonDe?: string
+  borrado?: boolean
 }
 
 export interface Proyecto {
@@ -77,6 +83,12 @@ const SONIDOS: Record<string, { ms: number; tocar: () => void }> = {
 
 export class Motor {
   sprites: SpriteDef[] = []
+  /** Copias creadas por el programa; desaparecen al detenerlo y no se guardan. */
+  clones: SpriteDef[] = []
+  listas: Record<string, any[]> = {}
+  private nClon = 0
+  private capaAlta = 0
+  private capaBaja = 0
   fondo = 'cielo'
   V: Record<string, any> = {}
   ef = new Map<string, Efimero>()
@@ -124,6 +136,8 @@ export class Motor {
     this.t0 = performance.now()
     this.respuesta = ''
     this.claseAnterior = ''
+    this.clones = []; this.listas = {}; this.nClon = 0; this.capaAlta = 0; this.capaBaja = 0
+    for (const s of this.sprites) { delete s.efectos; delete s.capa }
     for (const h of this.hilos) if (h.tipo === 'ev_bandera') this.lanzar(h)
     // Bloques «cuando la IA vea…»: se disparan al cambiar la clase reconocida
     this.reloj = setInterval(() => {
@@ -140,6 +154,8 @@ export class Motor {
     this.activo = false
     this.hilos = []
     this.hilosVivos = 0
+    for (const c of this.clones) { c.borrado = true; this.ef.delete(c.id) }
+    this.clones = []
     this.teclas.clear()
     clearInterval(this.reloj)
     if (this.pregunta) { const p = this.pregunta; this.pregunta = null; p.responder('') }
@@ -151,7 +167,7 @@ export class Motor {
 
   private lanzar(h: Hilo): Promise<void> {
     if (h.activo) return Promise.resolve()
-    const sprite = this.sprites.find(s => s.id === h.spriteId)
+    const sprite = this.sprites.find(s => s.id === h.spriteId) || this.clones.find(s => s.id === h.spriteId)
     if (!sprite) return Promise.resolve()
     const t = this.ficha
     h.activo = true
@@ -195,8 +211,14 @@ export class Motor {
 
   private objetivo(s: SpriteDef, o: string): { x: number; y: number; r: number } | null {
     if (o === '_puntero') return { x: this.raton.x, y: this.raton.y, r: 2 }
-    const otro = this.sprites.find(p => p.nombre === o && p.id !== s.id)
-    return otro && otro.visible ? { x: otro.x, y: otro.y, r: this.radio(otro) } : null
+    // Con clones puede haber varios con el mismo nombre: cuenta el más cercano
+    let otro: SpriteDef | null = null, mejor = Infinity
+    for (const p of [...this.sprites, ...this.clones]) {
+      if (p.nombre !== o || p === s || !p.visible) continue
+      const d = Math.hypot(p.x - s.x, p.y - s.y)
+      if (d < mejor) { mejor = d; otro = p }
+    }
+    return otro ? { x: otro.x, y: otro.y, r: this.radio(otro) } : null
   }
 
   // ------------------------------------------------- lo que pueden hacer los bloques
@@ -204,7 +226,7 @@ export class Motor {
     const m = this
     const ia = this.ia
     const e = this.efimero(s.id)
-    const pausa = (ms: number) => new Promise<void>((ok, mal) => setTimeout(() => (m.ficha !== t ? mal(new Detenido()) : ok()), ms))
+    const pausa = (ms: number) => new Promise<void>((ok, mal) => setTimeout(() => (m.ficha !== t || s.borrado ? mal(new Detenido()) : ok()), ms))
     const cuadro = () => pausa(33)
     const pedirCamara = () => { if (ia.camara === 'apagada') m.alPedirCamara() }
     const parte = (p: string) => ia.cuerpo[PARTES.find(x => x[1] === p || x[0] === p)?.[1] || p]
@@ -306,7 +328,52 @@ export class Motor {
       cronometro: () => Math.round((performance.now() - m.t0) / 100) / 10,
       reiniciarCrono: () => { m.t0 = performance.now() },
 
+      // clones
+      clonar: () => {
+        if (m.clones.length >= 150) return
+        const c: SpriteDef = { ...s, id: `${s.clonDe || s.id}#${++m.nClon}`, clonDe: s.clonDe || s.id, efectos: s.efectos ? { ...s.efectos } : undefined, bloques: null }
+        m.ef.set(c.id, { ...e, dice: '' })
+        m.clones.push(c)
+        for (const h of m.hilos.filter(x => x.spriteId === s.id && x.tipo !== 'ev_bandera')) {
+          const copia = { ...h, spriteId: c.id, activo: false }
+          m.hilos.push(copia)
+          if (copia.tipo === 'ctl_al_clonar') m.lanzar(copia)
+        }
+        m.sucio = true
+      },
+      borrarClon: () => {
+        if (!s.clonDe) return
+        s.borrado = true
+        m.clones = m.clones.filter(x => x !== s)
+        m.hilos = m.hilos.filter(h => h.spriteId !== s.id)
+        m.ef.delete(s.id)
+        m.sucio = true
+        throw new Detenido()
+      },
+
+      // efectos y capas
+      efecto: (cual: 'transp' | 'color' | 'brillo', n: unknown) => { s.efectos = { ...s.efectos, [cual]: limitar(numero(n), cual === 'brillo' ? -100 : 0, 100) }; m.sucio = true },
+      quitarEfectos: () => { delete s.efectos; m.sucio = true },
+      capa: (donde: string) => { s.capa = donde === 'frente' ? ++m.capaAlta : --m.capaBaja; m.sucio = true },
+      de: (dato: string, nombre: string) => {
+        const p = m.sprites.find(x => x.nombre === nombre)
+        if (!p) return 0
+        return dato === 'x' ? Math.round(p.x) : dato === 'y' ? Math.round(p.y) : dato === 'dir' ? p.dir : dato === 'tam' ? Math.round(p.tam) : p.disfraz + 1
+      },
+
+      // listas
+      lista: (nombre: string) => (m.listas[nombre] ||= []),
+      elemento: (nombre: string, n: unknown) => m.listas[nombre]?.[Math.round(numero(n)) - 1] ?? '',
+      cambio: () => { m.sucio = true },
+
       // operadores
+      letra: (n: unknown, texto: unknown) => String(texto ?? '').charAt(Math.round(numero(n)) - 1),
+      resto: (a: unknown, b: unknown) => { const d = numero(b); return d ? ((numero(a) % d) + d) % d : 0 },
+      funcion: (f: string, n: unknown) => {
+        const v = numero(n)
+        const r = f === 'abs' ? Math.abs(v) : f === 'sqrt' ? Math.sqrt(Math.max(0, v)) : f === 'floor' ? Math.floor(v) : f === 'ceil' ? Math.ceil(v) : f === 'sin' ? Math.sin(v * Math.PI / 180) : Math.cos(v * Math.PI / 180)
+        return Math.round(r * 1000) / 1000
+      },
       unir: (a: unknown, b: unknown) => String(a ?? '') + String(b ?? ''),
       contiene: (a: unknown, b: unknown) => String(a ?? '').toLowerCase().includes(String(b ?? '').toLowerCase()),
 
@@ -337,6 +404,9 @@ export class Motor {
       parteVisible: (p: string) => !!parte(p)?.ok,
       parteX: (p: string) => parte(p)?.x ?? 0,
       parteY: (p: string) => parte(p)?.y ?? 0,
+      parteDist: (a: string, b: string) => { const p = parte(a), q = parte(b); return p?.ok && q?.ok ? Math.round(Math.hypot(p.x - q.x, p.y - q.y)) : 0 },
+      dedos: () => ia.dedos,
+      gesto: (g: string) => ia.gesto === g,
       escuchar: async () => {
         if (!ia.vozDisponible()) { m.alError('Este navegador no reconoce la voz. Usa Google Chrome o Microsoft Edge.'); ia.oido = ''; await pausa(800); return }
         await ia.escuchar()

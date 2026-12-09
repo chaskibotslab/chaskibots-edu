@@ -490,7 +490,8 @@ export default function ChaskiBlocksIA() {
     const usaObjetos = /api\.obj[A-Z]/.test(c.codigo)
     // Qué parte del cuerpo pide el programa: las muñecas van por el detector de manos (preciso de cerca), el resto por MoveNet.
     const partes = [...c.codigo.matchAll(/api\.(?:irAParte|parteX|parteY|parteVisible)\("([^"]+)"/g)].map(m => m[1])
-    const usaMano = partes.some(p => p.includes('wrist'))
+    for (const m of c.codigo.matchAll(/api\.parteDist\("([^"]+)", "([^"]+)"/g)) partes.push(m[1], m[2])
+    const usaMano = partes.some(p => p.includes('wrist')) || /api\.(dedos|gesto)\(/.test(c.codigo)
     const usaCuerpo = partes.some(p => !p.includes('wrist'))
     ia.usar = { objetos: usaObjetos, cuerpo: usaCuerpo, mano: usaMano }
     if (usaClasificador || usaObjetos || usaCuerpo || usaMano) {
@@ -953,12 +954,14 @@ export default function ChaskiBlocksIA() {
                 </svg>
               )}
               <canvas ref={lienzoLapiz} width={ANCHO} height={ALTO} className="absolute inset-0" />
-              {sprites.map(s => s.visible && (
-                <div key={s.id} onPointerDown={e => alBajar(e, s)} className="absolute cursor-grab active:cursor-grabbing" style={{ left: ANCHO / 2 + s.x, top: ALTO / 2 - s.y, transform: 'translate(-50%, -50%)' }}>
+              {[...sprites, ...motor.clones].map(s => s.visible && (
+                <div key={s.id} onPointerDown={e => { if (s.clonDe) motor.clic(s.id); else alBajar(e, s) }} className="absolute cursor-grab active:cursor-grabbing"
+                  style={{ left: ANCHO / 2 + s.x, top: ALTO / 2 - s.y, transform: 'translate(-50%, -50%)', zIndex: s.capa || undefined, opacity: s.efectos?.transp ? 1 - s.efectos.transp / 100 : undefined,
+                    filter: s.efectos?.color || s.efectos?.brillo ? `hue-rotate(${(s.efectos.color || 0) * 3.6}deg) brightness(${1 + (s.efectos.brillo || 0) / 100})` : undefined }}>
                   <div style={{ transform: transformar(s), outline: s.id === actual && !ejecutando ? '1.5px dashed #2563eb' : undefined, outlineOffset: 3, borderRadius: 6 }}><Disfraz valor={s.disfraces[s.disfraz] || '❓'} px={48 * s.tam / 100} /></div>
                 </div>
               ))}
-              {sprites.map(s => {
+              {[...sprites, ...motor.clones].map(s => {
                 const e = motor.ef.get(s.id)
                 if (!s.visible || !e?.dice) return null
                 const izq = Math.max(6, Math.min(ANCHO - 176, ANCHO / 2 + s.x - 10))
@@ -972,6 +975,16 @@ export default function ChaskiBlocksIA() {
                   {variablesVisibles.map(v => (
                     <div key={v.id} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white/95 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
                       {v.name}<span className="cbia-num min-w-[22px] rounded-sm bg-slate-900 px-1.5 text-center text-white">{valor(motor.V[v.name])}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {Object.keys(motor.listas).length > 0 && (
+                <div className="pointer-events-none absolute right-1.5 top-1.5 flex max-w-[150px] flex-col gap-1">
+                  {Object.entries(motor.listas).map(([nombre, datos]) => (
+                    <div key={nombre} className="rounded border border-slate-300 bg-white/95 px-1.5 py-1 font-mono text-[11px] text-slate-700">
+                      <div className="flex items-center justify-between gap-2 font-semibold">{nombre}<span className="cbia-num rounded-sm bg-slate-900 px-1.5 text-white">{datos.length}</span></div>
+                      {datos.slice(-5).map((d, i) => <div key={i} className="truncate text-slate-500">{Math.max(0, datos.length - 5) + i + 1}. {String(d)}</div>)}
                     </div>
                   ))}
                 </div>
