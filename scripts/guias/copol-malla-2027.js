@@ -12,6 +12,7 @@ const MALLA = {
   'kit-copol-cuarto-egb': require('./copol-malla/cuarto.js'),
   'kit-copol-quinto-egb': require('./copol-malla/quinto.js'),
   'kit-copol-sexto-egb': require('./copol-malla/sexto.js'),
+  'kit-copol-septimo-egb': require('./copol-malla/septimo.js'),
 }
 
 module.exports = { MALLA }
