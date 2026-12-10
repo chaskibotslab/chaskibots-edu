@@ -106,6 +106,24 @@ async function main() {
       await rest('DELETE', `kit_esquemas?proyecto_id=eq.${id}`)
       await rest('POST', 'kit_esquemas', { proyecto_id: id, tipo: 'imagen', url: `${BASE}/storage/v1/object/public/kit-fotos/${destino}` })
     }
+    // Armado paso a paso: cada paso de la guía lleva su cuadro (el circuito como va quedando en ese momento).
+    const subidas = {}
+    const fotosPaso = async f => {
+      const nombre = dibujos[f.slug]
+      if (!nombre) return
+      for (const [i, paso] of f.guia.pasos.entries()) {
+        const cuadro = path.join(ROOT, 'public', 'kits', 'copol', 'pasos', `${nombre}-${i + 1}.webp`)
+        const archivo = fs.existsSync(cuadro) ? cuadro : path.join(ROOT, 'public', 'kits', 'copol', `${nombre}.webp`)
+        const buf = fs.readFileSync(archivo)
+        const destino = `copol/pasos/${nombre}-${require('crypto').createHash('sha1').update(buf).digest('hex').slice(0, 10)}.webp`
+        if (SUBIR && !subidas[destino]) {
+          const r = await fetch(`${BASE}/storage/v1/object/kit-fotos/${destino}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'image/webp', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000' }, body: buf })
+          if (!r.ok) throw new Error(`subir ${destino}: ${r.status} ${(await r.text()).slice(0, 200)}`)
+          subidas[destino] = true
+        }
+        paso.fotoUrl = `${BASE}/storage/v1/object/public/kit-fotos/${destino}`
+      }
+    }
     // Conexiones y programa de un proyecto con placa: se reemplazan completos.
     const tecnico = async (id, c) => {
       await rest('DELETE', `kit_conexiones?proyecto_id=eq.${id}`)
@@ -133,6 +151,7 @@ async function main() {
     let nuevas = 0, actualizadas = 0
     for (const f of filas) {
       const ya = actuales.find(p => p.slug === f.slug)
+      await fotosPaso(f)
       if (ya) {
         // No se pisa una foto o un video que el docente haya puesto a mano desde el editor.
         if (ya.guia?.reto?.fotoUrl) f.guia.reto.fotoUrl = ya.guia.reto.fotoUrl

@@ -366,7 +366,7 @@ const CUARTO = {
           duracion: '50 minutos',
           piezas: [{ ...TRANSISTOR, nombre: '2 transistores 2N2222A' }, MOTOR, DIODO, BOTON, R220, PILAS6, PROTO, JUMPERS],
           pasos: [
-            ['Coloca los dos transistores', 'Uno al lado del otro, con la cara plana hacia ti. Llámalos T1 (izquierda) y T2 (derecha).'],
+            ['Coloca los dos transistores', 'Uno al lado del otro, con la cara plana hacia ti. Como en el dibujo: T2 a la izquierda (mueve el motor) y T1 a la derecha (recibe la orden).'],
             ['Únelos en equipo', 'Emisor de T1 → base de T2. Colector de T1 → colector de T2. Emisor de T2 → línea azul (–).', 'Este equipo se llama par Darlington.'],
             ['Conecta el motor', 'Un cable del motor a la línea roja (+) y el otro a la fila de los colectores.'],
             ['Coloca el diodo', 'En paralelo con el motor: entre la línea roja y la fila de los colectores, con la franja hacia la línea roja.', 'Sin el diodo, el motor puede dañar los transistores al apagarse.'],
