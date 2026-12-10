@@ -76,3 +76,11 @@ export function embedUrl(url: string): string | null {
   if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`
   return null
 }
+
+// Conexiones que dibuja una lección. Las prácticas antiguas no guardan conexiones propias: sus pasos señalan
+// (por índice) las del proyecto principal. Una lección sin circuito —ofimática, simuladores— no hereda nada.
+export function conexionesDeLeccion<T>(guia: KitGuia | null | undefined, propias: T[], delPrincipal: T[] | undefined): T[] {
+  if (propias.length > 0) return propias
+  const usaCircuito = !!guia?.pasos.some(p => (p.conexiones?.length || 0) > 0 || (p.rieles?.length || 0) > 0)
+  return usaCircuito ? delPrincipal || [] : []
+}

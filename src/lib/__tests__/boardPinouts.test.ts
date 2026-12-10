@@ -18,3 +18,20 @@ describe('pinoutForConnections', () => {
     expect(pinoutForConnections('ESP32 DevKit V1 30 pines', ['GND', '5V']).label.toLowerCase()).toContain('esp32')
   })
 })
+
+import { conexionesDeLeccion } from '../kitGuia'
+
+describe('conexionesDeLeccion', () => {
+  const guia = (pasos: any[]) => ({ pasos } as any)
+  it('usa las conexiones propias si existen', () => {
+    expect(conexionesDeLeccion(guia([{}]), ['a'], ['p'])).toEqual(['a'])
+  })
+  it('una práctica que señala conexiones hereda las del proyecto principal', () => {
+    expect(conexionesDeLeccion(guia([{ conexiones: [0] }]), [], ['p'])).toEqual(['p'])
+    expect(conexionesDeLeccion(guia([{ rieles: ['GND'] }]), [], ['p'])).toEqual(['p'])
+  })
+  it('una lección sin circuito no hereda nada', () => {
+    expect(conexionesDeLeccion(guia([{ titulo: 'Portada' }]), [], ['p'])).toEqual([])
+    expect(conexionesDeLeccion(null, [], ['p'])).toEqual([])
+  })
+})

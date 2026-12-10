@@ -1,5 +1,6 @@
 'use client'
 
+import { conexionesDeLeccion } from '@/lib/kitGuia'
 import { useState } from 'react'
 import { Trophy, Wrench, Sparkles, Clock, ChevronRight, X, Target, Cable } from 'lucide-react'
 import { KitFichaProyecto, EsquemaBloque, fotoArmado } from './KitFichaContent'
@@ -148,7 +149,7 @@ export default function LeccionesProyectos({ proyectos, boardName }: { proyectos
                   proyectoId={selected.id}
                   slug={selected.slug}
                   guia={selected.guia}
-                  conexiones={selected.conexiones.length > 0 ? selected.conexiones : principal?.conexiones || []}
+                  conexiones={conexionesDeLeccion(selected.guia, selected.conexiones, principal?.conexiones)}
                   boardName={boardName}
                   codigo={selected.codigo?.contenido}
                   fotoArmadoUrl={fotoArmado(selected)}

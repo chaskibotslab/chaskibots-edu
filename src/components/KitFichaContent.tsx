@@ -1,5 +1,6 @@
 'use client'
 
+import { conexionesDeLeccion } from '@/lib/kitGuia'
 import {
   Cpu, School, DollarSign, Zap, ShieldAlert, Package, Target, Cable, Code2, Trophy, Wrench, Sparkles,
 } from 'lucide-react'
@@ -338,7 +339,7 @@ export function ProyectoCard({ proyecto: p, principal, boardName }: { proyecto: 
             proyectoId={p.id}
             slug={p.slug}
             guia={p.guia}
-            conexiones={p.conexiones.length > 0 ? p.conexiones : principal?.conexiones || []}
+            conexiones={conexionesDeLeccion(p.guia, p.conexiones, principal?.conexiones)}
             boardName={boardName}
             codigo={p.codigo?.contenido}
             fotoArmadoUrl={fotoArmado(p)}
