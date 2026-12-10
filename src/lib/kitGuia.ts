@@ -27,6 +27,8 @@ export interface GuiaPregunta {
 }
 
 export interface KitGuia {
+  /** Simulador de la plataforma con el que se trabaja esta clase: la lección muestra un botón que lo abre. */
+  simulador?: { nombre: string; url: string }
   reto: { texto: string; paraQue?: string; duracion?: string; fotoUrl?: string; videoUrl?: string }
   piezas: { nombre: string; paraQue: string; cuidado?: string; fotoUrl?: string }[]
   pasos: GuiaPaso[]
@@ -51,7 +53,11 @@ export function guiaVacia(): KitGuia {
 export function parseGuia(raw: unknown): KitGuia | null {
   const g = raw as Partial<KitGuia> | null
   if (!g || typeof g !== 'object' || !g.reto || typeof g.reto.texto !== 'string' || !Array.isArray(g.pasos)) return null
+  // Solo enlaces internos de la plataforma: nunca una dirección externa.
+  const sim = g.simulador
+  const simulador = sim && typeof sim.nombre === 'string' && typeof sim.url === 'string' && /^\/(?!\/)/.test(sim.url) ? { nombre: sim.nombre, url: sim.url } : null
   return {
+    ...(simulador ? { simulador } : {}),
     reto: g.reto,
     piezas: Array.isArray(g.piezas) ? g.piezas : [],
     pasos: g.pasos,
@@ -75,4 +81,12 @@ export function embedUrl(url: string): string | null {
   const drive = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/)
   if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`
   return null
+}
+
+// Conexiones que dibuja una lección. Las prácticas antiguas no guardan conexiones propias: sus pasos señalan
+// (por índice) las del proyecto principal. Una lección sin circuito —ofimática, simuladores— no hereda nada.
+export function conexionesDeLeccion<T>(guia: KitGuia | null | undefined, propias: T[], delPrincipal: T[] | undefined): T[] {
+  if (propias.length > 0) return propias
+  const usaCircuito = !!guia?.pasos.some(p => (p.conexiones?.length || 0) > 0 || (p.rieles?.length || 0) > 0)
+  return usaCircuito ? delPrincipal || [] : []
 }

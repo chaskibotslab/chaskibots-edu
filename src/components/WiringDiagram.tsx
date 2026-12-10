@@ -1,4 +1,4 @@
-import { pinoutForBoard, normalizePin, isPowerPin, isGroundPin } from '@/lib/boardPinouts'
+import { pinoutForConnections, normalizePin, isPowerPin, isGroundPin } from '@/lib/boardPinouts'
 import { partFor, sortPins, PART_WIDTH } from './WiringParts'
 
 // Diagrama de conexiones generado a partir de la tabla de conexiones del
@@ -32,6 +32,10 @@ interface Props {
   resaltar?: number[]
   /** Líneas de alimentación a resaltar ("5V", "GND"…). */
   rieles?: string[]
+  /** Índices que todavía no se han armado: sus cables no se dibujan (reproductor de armado). */
+  ocultar?: number[]
+  /** Los cables resaltados aparecen dibujándose (reproductor de armado). */
+  animar?: boolean
 }
 
 const SIGNAL_COLORS = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#0891B2', '#DB2777', '#CA8A04', '#4F46E5']
@@ -57,8 +61,8 @@ const short = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1).
 const cleanPinLabel = (s: string, max = 18) =>
   short(s.replace(/\s*v[ií]a\s+R?\s?\d+\s?k?(?:Ω|ohm)?/i, '').replace(/\s*\([^)]{3,}\)/g, '').trim(), max)
 
-export default function WiringDiagram({ boardName, conexiones, resaltar = [], rieles = [] }: Props) {
-  const base = pinoutForBoard(boardName)
+export default function WiringDiagram({ boardName, conexiones, resaltar = [], rieles = [], ocultar = [], animar = false }: Props) {
+  const base = pinoutForConnections(boardName, conexiones.map(c => c.pinPlaca))
   const known = new Set([...base.left, ...base.right])
   // 5V y VIN son el mismo pin en las placas que solo traen uno de los dos.
   const resolve = (raw: string) => {
@@ -173,11 +177,23 @@ export default function WiringDiagram({ boardName, conexiones, resaltar = [], ri
 
   // Un cable nunca se une a otro: empieza en un pin y termina en un punto. Donde dos se cruzan, solo se cruzan.
   const Wire = ({ d, color, strong }: { d: string; color: string; strong: boolean }) => (
-    <path d={d} fill="none" stroke={color} strokeWidth={strong ? 4.5 : 3} strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d={d} fill="none" stroke={color} strokeWidth={strong ? 4.5 : 3} strokeLinecap="round" strokeLinejoin="round"
+      {...(animar && strong ? { pathLength: 1, className: 'wd-trazo' } : {})}
+    />
   )
+  // Opacidad de lo que pertenece a la conexión i: visible, atenuado o (aún sin armar) invisible.
+  const op = (i: number) => (on(i) ? 1 : ocultar.includes(i) ? 0 : animar ? 0.42 : dim)
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Diagrama de conexiones" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+      {animar && (
+        <style>{`
+          .wd-trazo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wd-trazo 1.1s ease-out 0.25s forwards; }
+          @keyframes wd-trazo { to { stroke-dashoffset: 0; } }
+          @media (prefers-reduced-motion: reduce) { .wd-trazo { animation: none; stroke-dashoffset: 0; } }
+        `}</style>
+      )}
       <rect x="0" y="0" width={W} height={H} rx="18" fill="#FFFFFF" />
 
       {/* Protoboard: tira de alimentación */}
@@ -215,7 +231,7 @@ export default function WiringDiagram({ boardName, conexiones, resaltar = [], ri
         const y = targetY.get(c.i)!
         const x = railX(c.pin)
         return (
-          <g key={c.i} opacity={on(c.i) ? 1 : dim}>
+          <g key={c.i} opacity={op(c.i)}>
             <Wire d={`M${x},${y} H${pinX}`} color={wireColor(c)} strong={on(c.i) && focusing} />
             <circle cx={x} cy={y} r="4.5" fill={wireColor(c)} stroke="#FFFFFF" strokeWidth="1.5" />
           </g>
@@ -224,7 +240,7 @@ export default function WiringDiagram({ boardName, conexiones, resaltar = [], ri
 
       {/* Cables de señal */}
       {signal.map(c => (
-        <g key={c.i} opacity={on(c.i) ? 1 : dim}>
+        <g key={c.i} opacity={op(c.i)}>
           <Wire d={signalPath(c)} color={wireColor(c)} strong={on(c.i) && focusing} />
         </g>
       ))}
@@ -236,7 +252,7 @@ export default function WiringDiagram({ boardName, conexiones, resaltar = [], ri
         const y = targetY.get(c.i)!
         const x = compX - 50
         return (
-          <g key={`r${c.i}`} opacity={on(c.i) ? 1 : dim}>
+          <g key={`r${c.i}`} opacity={op(c.i)}>
             <rect x={x} y={y - 8} width="40" height="16" rx="5" fill="#F3E3B8" stroke="#8A6D2F" strokeWidth="1.2" />
             <text x={x + 20} y={y + 3.2} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#78350F">{value}</text>
           </g>

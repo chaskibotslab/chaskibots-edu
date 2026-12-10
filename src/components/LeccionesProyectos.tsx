@@ -1,7 +1,8 @@
 'use client'
 
+import { conexionesDeLeccion } from '@/lib/kitGuia'
 import { useState } from 'react'
-import { Trophy, Wrench, Sparkles, Clock, ChevronRight, X, Target, Cable } from 'lucide-react'
+import { Trophy, Wrench, Sparkles, Clock, ChevronRight, X, Target, Cable, MonitorPlay } from 'lucide-react'
 import { KitFichaProyecto, EsquemaBloque, fotoArmado } from './KitFichaContent'
 import ProyectoGuia from './ProyectoGuia'
 import ArduinoCodeViewer from './ArduinoCodeViewer'
@@ -64,6 +65,11 @@ function ProyectoRow({ proyecto, index, onSelect }: { proyecto: KitFichaProyecto
             <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${config.bg} ${config.color}`}>
               {config.label}
             </span>
+            {proyecto.guia?.simulador && (
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700">
+                <MonitorPlay className="w-3 h-3" /> {proyecto.guia.simulador.nombre}
+              </span>
+            )}
           </div>
         </div>
         <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-chaski-primary group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-3" />
@@ -148,7 +154,7 @@ export default function LeccionesProyectos({ proyectos, boardName }: { proyectos
                   proyectoId={selected.id}
                   slug={selected.slug}
                   guia={selected.guia}
-                  conexiones={selected.conexiones.length > 0 ? selected.conexiones : principal?.conexiones || []}
+                  conexiones={conexionesDeLeccion(selected.guia, selected.conexiones, principal?.conexiones)}
                   boardName={boardName}
                   codigo={selected.codigo?.contenido}
                   fotoArmadoUrl={fotoArmado(selected)}
