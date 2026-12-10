@@ -5,13 +5,35 @@ const P = (pregunta, opciones, explicacion) => ({ pregunta, opciones, correcta: 
 const paso = ([titulo, texto, consejo, conexiones, rieles]) => ({ titulo, texto, ...(consejo ? { consejo } : {}), ...(conexiones ? { conexiones } : {}), ...(rieles ? { rieles } : {}) })
 const falla = ([problema, revisa]) => ({ problema, revisa })
 
+// Simuladores de la plataforma: la clase que usa uno lleva un botón que lo abre directo.
+const SIMULADORES = {
+  ia: { nombre: 'ChaskiBlocks IA', url: '/simuladores?sim=chaskiblocks-ia' },
+  bloques: { nombre: 'ChaskiBlocks Robótica', url: '/simuladores?sim=chaskiblocks' },
+  microbit: { nombre: 'Simulador micro:bit', url: '/simuladores?sim=microbit' },
+  wedo: { nombre: 'Simulador LEGO WeDo 2.0', url: '/simuladores?sim=lego-wedo' },
+  cad: { nombre: 'Laboratorio CAD 3D', url: '/simuladores?sim=cad-lab' },
+  lab: { nombre: 'Laboratorio de robótica 3D', url: '/laboratorio' },
+}
+// Si la clase no lo indica con `sim`, se deduce del texto de las piezas y los pasos.
+const PISTAS = [['ia', /ChaskiBlocks IA/], ['bloques', /ChaskiBlocks/], ['microbit', /micro:bit/i], ['wedo', /WeDo/], ['cad', /Laboratorio CAD 3D/], ['lab', /Laboratorio de rob[oó]tica 3D/]]
+function simuladorDe(d) {
+  if (d.sim) return SIMULADORES[d.sim]
+  const texto = [...d.piezas.map(p => p.nombre), ...d.pasos.map(p => `${p[0]} ${p[1]}`)].join(' ')
+  const pista = PISTAS.find(([, re]) => re.test(texto))
+  return pista ? SIMULADORES[pista[0]] : null
+}
+
 /** Una clase: los textos van en forma corta y aquí se arma la guía de 6 etapas. */
 function clase(slug, titulo, descripcion, objetivos, d) {
+  const simulador = simuladorDe(d)
   return {
     slug, titulo, descripcion, objetivos,
+    // Circuito sin placa: nombre del dibujo en public/kits/copol (sin extensión), hecho con scripts/copol/dibujos-malla.js.
+    dibujo: d.dibujo || null,
     // Proyectos con placa: tabla de conexiones [componente, pin de la pieza, pin de la placa, nota] y programa completo.
     conexiones: d.conex || null, programa: d.programa || null,
     guia: {
+      ...(simulador ? { simulador } : {}),
       reto: { texto: d.reto, paraQue: d.paraQue, duracion: d.duracion || '40 minutos' },
       piezas: d.piezas,
       pasos: d.pasos.map(paso),

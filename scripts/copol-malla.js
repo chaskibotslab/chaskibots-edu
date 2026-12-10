@@ -93,6 +93,19 @@ async function main() {
     const actuales = proyectos.filter(p => p.kit_id === kitId)
     const filas = [], extras = {}
     for (const c of [...m.parciales.flatMap(([, cs]) => cs), m.principal]) if (c.conexiones) extras[c.slug] = c
+    // Circuito dibujado de una clase sin placa: se sube al almacenamiento y queda como esquema de la lección.
+    const dibujos = Object.fromEntries([...m.parciales.flatMap(([, cs]) => cs), m.principal].filter(c => c.dibujo).map(c => [c.slug, c.dibujo]))
+    const dibujar = async (id, nombre) => {
+      const archivo = path.join(ROOT, 'public', 'kits', 'copol', `${nombre}.webp`)
+      if (!fs.existsSync(archivo)) throw new Error(`Falta el dibujo ${nombre}.webp: corre node scripts/copol/dibujos-malla.js`)
+      if (!SUBIR) return
+      const buf = fs.readFileSync(archivo)
+      const destino = `copol/${nombre}-${require('crypto').createHash('sha1').update(buf).digest('hex').slice(0, 8)}.webp`
+      const r = await fetch(`${BASE}/storage/v1/object/kit-fotos/${destino}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'image/webp', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000' }, body: buf })
+      if (!r.ok) throw new Error(`subir ${destino}: ${r.status} ${(await r.text()).slice(0, 200)}`)
+      await rest('DELETE', `kit_esquemas?proyecto_id=eq.${id}`)
+      await rest('POST', 'kit_esquemas', { proyecto_id: id, tipo: 'imagen', url: `${BASE}/storage/v1/object/public/kit-fotos/${destino}` })
+    }
     // Conexiones y programa de un proyecto con placa: se reemplazan completos.
     const tecnico = async (id, c) => {
       await rest('DELETE', `kit_conexiones?proyecto_id=eq.${id}`)
@@ -126,7 +139,12 @@ async function main() {
         if (ya.guia?.reto?.videoUrl) f.guia.reto.videoUrl = ya.guia.reto.videoUrl
         await rest('PATCH', `kit_proyectos?id=eq.${ya.id}`, f); actualizadas++
         if (extras[f.slug]) await tecnico(ya.id, extras[f.slug])
-      } else { const r = await rest('POST', 'kit_proyectos', f); nuevas++; if (extras[f.slug] && r) await tecnico(r[0].id, extras[f.slug]) }
+        if (dibujos[f.slug]) await dibujar(ya.id, dibujos[f.slug])
+      } else {
+        const r = await rest('POST', 'kit_proyectos', f); nuevas++
+        if (extras[f.slug] && r) await tecnico(r[0].id, extras[f.slug])
+        if (dibujos[f.slug]) await dibujar(r ? r[0].id : null, dibujos[f.slug])
+      }
     }
     await rest('PATCH', `kits?id=eq.${encodeURIComponent(kitId)}`, { name: m.nombre, description: m.descripcion, proyecto_principal: m.proyectoPrincipal, ...(m.placa ? { placa_id: m.placa } : {}), ...(m.alimentacion ? { alimentacion: m.alimentacion } : {}), ...(m.notas ? { notas: m.notas } : {}) })
     console.log(`${kitId}: ${filas.length} clases de la malla (${nuevas} nuevas, ${actualizadas} actualizadas) · ${Object.keys(extras).length} con conexiones y programa · ${anteriores.length} proyectos ChaskiBots como adicionales (${movidas} movidos)`)

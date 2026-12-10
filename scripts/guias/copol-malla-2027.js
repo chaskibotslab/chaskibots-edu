@@ -9,6 +9,8 @@
  * La respuesta correcta de cada pregunta se escribe primera; scripts/copol-malla.js la reparte.
  */
 const MALLA = {
+  'kit-copol-segundo-egb': require('./copol-malla/segundo.js'),
+  'kit-copol-tercero-egb': require('./copol-malla/tercero.js'),
   'kit-copol-cuarto-egb': require('./copol-malla/cuarto.js'),
   'kit-copol-quinto-egb': require('./copol-malla/quinto.js'),
   'kit-copol-sexto-egb': require('./copol-malla/sexto.js'),

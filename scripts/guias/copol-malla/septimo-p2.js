@@ -11,6 +11,7 @@ module.exports = [
     'Dos cables hacen de sonda: cuando tocan agua, una corriente muy pequeña pasa a dos transistores y se enciende un LED.',
     ['Explicar cómo un sensor convierte algo físico en una señal eléctrica.', 'Amplificar una señal débil con dos transistores.'],
     {
+      dibujo: 'malla-7mo-detector-de-agua',
       reto: 'Vas a construir un detector de fugas: un LED que se enciende cuando dos cables tocan agua.',
       paraQue: 'El sensor de humedad de tu casa inteligente funciona con esta misma idea: el agua deja pasar un poco de corriente.',
       duracion: '40 minutos',

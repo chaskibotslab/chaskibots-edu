@@ -108,6 +108,7 @@ const ELECTRONICA = [
     'Se enciende un LED con su resistencia y se comprueba qué pasa al invertirlo: polaridad y circuito cerrado.',
     ['Identificar ánodo y cátodo de un LED.', 'Explicar por qué un LED necesita una resistencia.'],
     {
+      dibujo: 'malla-6to-led-y-resistencia',
       reto: 'Vas a encender un LED y a descubrir por qué al girarlo deja de funcionar.',
       paraQue: 'El LED y la resistencia son la pareja más usada de la electrónica. Tus proyectos con Arduino usarán diez de cada uno.',
       duracion: '35 minutos',
@@ -132,6 +133,7 @@ const ELECTRONICA = [
     'Dos LED conectados de dos formas: en serie comparten el camino; en paralelo cada uno tiene el suyo.',
     ['Diferenciar un circuito en serie de uno en paralelo.', 'Predecir qué pasa al quitar una pieza en cada caso.'],
     {
+      dibujo: 'malla-6to-paralelo',
       reto: 'Vas a conectar dos LED de dos maneras y a descubrir en cuál, si quitas uno, el otro sigue encendido.',
       paraQue: 'Las luces de tu casa están en paralelo: si se quema un foco, los demás siguen. Las series de Navidad antiguas estaban en serie.',
       piezas: [{ ...LED, nombre: '2 LED de 5 mm' }, { ...R220, nombre: '2 resistencias de 220 Ω' }, PILAS6, PROTO, JUMPERS],
@@ -156,6 +158,7 @@ const ELECTRONICA = [
     'Un botón enciende un buzzer (entrada de sí o no) y una perilla regula el brillo de un LED a través de un transistor (entrada gradual).',
     ['Distinguir una señal digital de una analógica.', 'Usar botonera y potenciómetro como entradas.'],
     {
+      dibujo: 'malla-6to-perilla-y-luz',
       reto: 'Vas a armar dos entradas: un botón que hace sonar un timbre y una perilla que sube y baja una luz.',
       paraQue: 'Arduino tiene pines digitales (sí o no) y analógicos (cuánto). Aquí ves la diferencia con tus propias manos.',
       duracion: '45 minutos',
@@ -181,6 +184,7 @@ const ELECTRONICA = [
     'Un botón enciende un motor a través de un transistor con diodo de protección.',
     ['Explicar qué es un actuador.', 'Armar una etapa de potencia con transistor y diodo.'],
     {
+      dibujo: 'malla-6to-motor-con-transistor',
       reto: 'Vas a encender un motor con un botón, sin que la corriente del motor pase por el botón.',
       paraQue: 'Un pin de Arduino da muy poca corriente. Para mover motores siempre hace falta una etapa de potencia como esta.',
       piezas: [MOTOR_DC, TRANSISTOR, DIODO, BOTON, R220, PILAS6, PROTO, JUMPERS],
