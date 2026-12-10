@@ -35,3 +35,16 @@ describe('conexionesDeLeccion', () => {
     expect(conexionesDeLeccion(null, [], ['p'])).toEqual([])
   })
 })
+
+import { parseGuia } from '../kitGuia'
+
+describe('parseGuia · simulador', () => {
+  const base = { reto: { texto: 'x' }, pasos: [] }
+  it('conserva un enlace interno', () => {
+    expect(parseGuia({ ...base, simulador: { nombre: 'micro:bit', url: '/simuladores?sim=microbit' } })?.simulador?.url).toBe('/simuladores?sim=microbit')
+  })
+  it('descarta enlaces externos', () => {
+    expect(parseGuia({ ...base, simulador: { nombre: 'x', url: 'https://otro.sitio' } })?.simulador).toBeUndefined()
+    expect(parseGuia({ ...base, simulador: { nombre: 'x', url: '//otro.sitio' } })?.simulador).toBeUndefined()
+  })
+})

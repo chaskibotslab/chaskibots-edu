@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import {
   Flag, Puzzle, Cable, Code2, FlaskConical, Award, ChevronLeft, ChevronRight, ChevronDown, Check, Lightbulb, AlertTriangle, CircleHelp,
-  RotateCcw, Star, Hand, PartyPopper, X, Play,
+  RotateCcw, Star, Hand, PartyPopper, X, Play, MonitorPlay, ExternalLink,
 } from 'lucide-react'
 import ArduinoCodeViewer from './ArduinoCodeViewer'
 import WiringDiagram, { WiringConnection } from './WiringDiagram'
@@ -142,6 +142,23 @@ export default function ProyectoGuia({ proyectoId, slug, guia, conexiones, board
   const idx = Math.max(0, visibles.findIndex(e => e.id === etapa))
   const mostrar = (id: EtapaId) => expandido || etapa === id
 
+  // Botón que lleva directo al simulador con el que se trabaja la clase (se abre en otra pestaña para no perder la lección).
+  const botonSimulador = guia.simulador && !expandido ? (
+    <a
+      href={guia.simulador.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-4 flex items-center gap-3 rounded-2xl bg-chaski-primary px-4 py-3 text-white shadow-sm active:scale-[0.99] transition-all hover:brightness-105"
+    >
+      <span className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0"><MonitorPlay className="w-5 h-5" /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-semibold text-sm">Abrir {guia.simulador.nombre}</span>
+        <span className="block text-xs text-white/80">Se abre en otra pestaña: esta clase queda aquí para seguir los pasos</span>
+      </span>
+      <ExternalLink className="w-4 h-4 flex-shrink-0 opacity-80" />
+    </a>
+  ) : null
+
   const reto = (
     <section>
       <Titulo icon={Flag}>El reto</Titulo>
@@ -153,6 +170,7 @@ export default function ProyectoGuia({ proyectoId, slug, guia, conexiones, board
         </div>
       )}
       {guia.reto.duracion && <p className="mt-3 text-xs text-slate-500">Tiempo estimado: {guia.reto.duracion}</p>}
+      {botonSimulador}
       <div className="mt-4"><Media fotoUrl={guia.reto.fotoUrl} videoUrl={guia.reto.videoUrl} alt="Proyecto terminado" /></div>
     </section>
   )
@@ -229,6 +247,7 @@ export default function ProyectoGuia({ proyectoId, slug, guia, conexiones, board
         </>
       ) : (
         <>
+          {botonSimulador && <div className="mb-4 -mt-1">{botonSimulador}</div>}
           {guia.pasos.length > 1 && (
             <button
               onClick={() => setAnimado(true)}
