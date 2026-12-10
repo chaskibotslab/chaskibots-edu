@@ -45,6 +45,20 @@ function revisar(kitId, m) {
     if (g.demuestra.preguntas.length < 3) e('menos de 3 preguntas')
     for (const q of g.demuestra.preguntas) if (q.opciones.length !== 3 || new Set(q.opciones).size !== 3 || !q.explicacion) e(`pregunta mal formada: ${q.pregunta}`)
     if (!c.objetivos?.length || !c.descripcion) e('falta descripción u objetivos')
+    // Proyectos con placa: la tabla de conexiones, los pasos y el programa deben coincidir.
+    if (c.conexiones) {
+      if (!c.programa) e('tiene conexiones pero no programa')
+      const usadas = new Set()
+      for (const p of g.pasos) for (const i of p.conexiones || []) { if (i < 0 || i >= c.conexiones.length) e(`paso «${p.titulo}» apunta a una conexión que no existe`); usadas.add(i) }
+      const sinPaso = c.conexiones.map((x, i) => (usadas.has(i) ? null : `${x[0]} ${x[1]}`)).filter(Boolean)
+      if (sinPaso.length) e(`conexiones que ningún paso arma: ${sinPaso.join(', ')}`)
+      for (const [comp, , pin] of c.conexiones) {
+        const m = /^(D|A)(\d+)$/.exec(pin)
+        if (!m) continue
+        const n = m[1] === 'A' ? `A${m[2]}` : m[2]
+        if (!new RegExp(`(^|[^\\w])${n}([^\\w]|$)`).test(c.programa)) e(`el pin ${pin} (${comp}) no aparece en el programa`)
+      }
+    }
   }
   return errores
 }
@@ -54,6 +68,13 @@ async function main() {
   const errores = kitIds.flatMap(k => revisar(k, MALLA[k]))
   if (errores.length) { console.error(errores.join('\n')); process.exit(1) }
 
+  if (process.argv.includes('--programas')) { // deja cada programa en una carpeta para compilarlo con arduino-cli
+    const dir = process.argv[process.argv.indexOf('--programas') + 1]
+    for (const k of kitIds) for (const c of [...MALLA[k].parciales.flatMap(([, cs]) => cs), MALLA[k].principal]) if (c.programa) {
+      const nombre = c.slug.replace(/-/g, '_'); fs.mkdirSync(path.join(dir, nombre), { recursive: true }); fs.writeFileSync(path.join(dir, nombre, `${nombre}.ino`), c.programa)
+    }
+    return
+  }
   const kits = await rest('GET', `kits?id=in.(${kitIds.join(',')})&select=*`)
   const proyectos = await rest('GET', `kit_proyectos?kit_id=in.(${kitIds.join(',')})&select=*`)
   if (SUBIR) {
@@ -70,7 +91,15 @@ async function main() {
     const m = MALLA[kitId], kit = kits.find(k => k.id === kitId)
     if (!kit) { console.log('¡No existe', kitId); continue }
     const actuales = proyectos.filter(p => p.kit_id === kitId)
-    const filas = []
+    const filas = [], extras = {}
+    for (const c of [...m.parciales.flatMap(([, cs]) => cs), m.principal]) if (c.conexiones) extras[c.slug] = c
+    // Conexiones y programa de un proyecto con placa: se reemplazan completos.
+    const tecnico = async (id, c) => {
+      await rest('DELETE', `kit_conexiones?proyecto_id=eq.${id}`)
+      await rest('POST', 'kit_conexiones', c.conexiones.map(([componente, pin_componente, pin_placa, nota], i) => ({ proyecto_id: id, componente, pin_componente, pin_placa, nota: nota || null, orden: i + 1 })))
+      await rest('DELETE', `kit_codigos?proyecto_id=eq.${id}`)
+      await rest('POST', 'kit_codigos', { proyecto_id: id, lenguaje: 'arduino', contenido: c.programa, version: 1 })
+    }
     m.parciales.forEach(([parcial, clases], i) => clases.forEach((c, j) => {
       const etiqueta = parcial.split(' · ')[0].replace('Parcial ', 'P')
       filas.push({ kit_id: kitId, slug: c.slug, titulo: `${etiqueta} · ${c.titulo}`, tipo: 'practica', orden: -1000 + (i + 1) * 100 + j + 1, descripcion: c.descripcion, objetivos: c.objetivos, guia: repartir(c.guia) })
@@ -96,10 +125,11 @@ async function main() {
         if (ya.guia?.reto?.fotoUrl) f.guia.reto.fotoUrl = ya.guia.reto.fotoUrl
         if (ya.guia?.reto?.videoUrl) f.guia.reto.videoUrl = ya.guia.reto.videoUrl
         await rest('PATCH', `kit_proyectos?id=eq.${ya.id}`, f); actualizadas++
-      } else { await rest('POST', 'kit_proyectos', f); nuevas++ }
+        if (extras[f.slug]) await tecnico(ya.id, extras[f.slug])
+      } else { const r = await rest('POST', 'kit_proyectos', f); nuevas++; if (extras[f.slug] && r) await tecnico(r[0].id, extras[f.slug]) }
     }
-    await rest('PATCH', `kits?id=eq.${encodeURIComponent(kitId)}`, { name: m.nombre, description: m.descripcion, proyecto_principal: m.proyectoPrincipal })
-    console.log(`${kitId}: ${filas.length} clases de la malla (${nuevas} nuevas, ${actualizadas} actualizadas) · ${anteriores.length} proyectos ChaskiBots como adicionales (${movidas} movidos)`)
+    await rest('PATCH', `kits?id=eq.${encodeURIComponent(kitId)}`, { name: m.nombre, description: m.descripcion, proyecto_principal: m.proyectoPrincipal, ...(m.placa ? { placa_id: m.placa } : {}), ...(m.alimentacion ? { alimentacion: m.alimentacion } : {}), ...(m.notas ? { notas: m.notas } : {}) })
+    console.log(`${kitId}: ${filas.length} clases de la malla (${nuevas} nuevas, ${actualizadas} actualizadas) · ${Object.keys(extras).length} con conexiones y programa · ${anteriores.length} proyectos ChaskiBots como adicionales (${movidas} movidos)`)
     for (const [parcial, clases] of m.parciales) console.log(`   ${parcial}: ${clases.map(c => c.titulo).join(' | ')}`)
     console.log(`   Proyecto integrador: ${pr.titulo}`)
   }
