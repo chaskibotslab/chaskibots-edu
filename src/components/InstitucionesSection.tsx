@@ -84,7 +84,7 @@ export default function InstitucionesSection() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-chaski-dark text-sm leading-tight group-hover:text-chaski-gold transition-colors">{curso.courseName}</h3>
-                    {curso.price != null && <p className="text-slate-400 text-xs mt-0.5">Kit ${curso.price}</p>}
+                    {!!curso.price && <p className="text-slate-400 text-xs mt-0.5">Kit ${curso.price}</p>}
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-chaski-gold group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                 </div>
