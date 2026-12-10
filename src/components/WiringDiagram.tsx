@@ -1,4 +1,4 @@
-import { pinoutForBoard, normalizePin, isPowerPin, isGroundPin } from '@/lib/boardPinouts'
+import { pinoutForConnections, normalizePin, isPowerPin, isGroundPin } from '@/lib/boardPinouts'
 import { partFor, sortPins, PART_WIDTH } from './WiringParts'
 
 // Diagrama de conexiones generado a partir de la tabla de conexiones del
@@ -58,7 +58,7 @@ const cleanPinLabel = (s: string, max = 18) =>
   short(s.replace(/\s*v[ií]a\s+R?\s?\d+\s?k?(?:Ω|ohm)?/i, '').replace(/\s*\([^)]{3,}\)/g, '').trim(), max)
 
 export default function WiringDiagram({ boardName, conexiones, resaltar = [], rieles = [] }: Props) {
-  const base = pinoutForBoard(boardName)
+  const base = pinoutForConnections(boardName, conexiones.map(c => c.pinPlaca))
   const known = new Set([...base.left, ...base.right])
   // 5V y VIN son el mismo pin en las placas que solo traen uno de los dos.
   const resolve = (raw: string) => {
