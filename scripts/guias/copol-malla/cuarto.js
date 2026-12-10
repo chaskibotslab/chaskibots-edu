@@ -110,6 +110,7 @@ const CUARTO = {
         'Se enciende cada luz del módulo de semáforo llevando un cable de una pata a otra.',
         ['Armar un circuito cerrado en la protoboard.', 'Reconocer positivo, negativo y el papel de la resistencia.'],
         {
+          dibujo: 'malla-4to-semaforo-a-mano',
           reto: 'Vas a encender la luz roja, la amarilla y la verde de tu semáforo, una por una, moviendo un solo cable.',
           paraQue: 'Todo circuito necesita un camino cerrado: sale del positivo, pasa por la pieza y vuelve al negativo. Es la idea más importante de la electrónica.',
           duracion: '35 minutos',
@@ -135,6 +136,7 @@ const CUARTO = {
         'Con una botonera se enciende la luz verde y suena el buzzer solo mientras se presiona.',
         ['Usar una botonera como entrada.', 'Conectar dos salidas en paralelo.'],
         {
+          dibujo: 'malla-4to-boton-luz-y-timbre',
           reto: 'Vas a armar un timbre: al presionar el botón suena el buzzer y se enciende la luz verde.',
           paraQue: 'El botón es una entrada (tú das la orden) y la luz y el sonido son salidas (el circuito responde). Así funcionan el timbre de tu casa y el botón del ascensor.',
           piezas: [BOTON, BUZZER, SEMAFORO, R220, PILAS6, PROTO, JUMPERS],
@@ -159,6 +161,7 @@ const CUARTO = {
         'Un transistor enciende la luz roja cuando recibe una corriente muy pequeña en su pata del centro.',
         ['Reconocer las tres patas del transistor.', 'Usar el transistor como interruptor.'],
         {
+          dibujo: 'malla-4to-transistor',
           reto: 'Vas a encender la luz roja sin tocar su cable: un botón envía una corriente pequeñita al transistor y él cierra el camino.',
           paraQue: 'Dentro de un celular hay miles de millones de transistores. Tu robot seguidor de luz usará este mismo truco para mover sus motores.',
           duracion: '45 minutos',
@@ -184,6 +187,7 @@ const CUARTO = {
         'Un potenciómetro decide cuánta corriente llega a la base del transistor, y con eso el brillo de la luz.',
         ['Usar un potenciómetro como entrada que cambia poco a poco.', 'Relacionar la corriente de la base con el brillo.'],
         {
+          dibujo: 'malla-4to-perilla-de-brillo',
           reto: 'Vas a cambiar el botón por una perilla: al girarla, la luz amarilla sube y baja de brillo.',
           paraQue: 'Un botón solo dice sí o no. Una perilla dice «un poco», «más», «mucho». El volumen de un parlante funciona así, y con esta perilla calibrarás tu robot.',
           piezas: [POT, TRANSISTOR, SEMAFORO, { ...R220, nombre: '2 resistencias de 220 Ω' }, PILAS6, PROTO, JUMPERS],
@@ -331,6 +335,7 @@ const CUARTO = {
         'Se conoce la LDR: puesta en fila con la luz verde, esta brilla al alumbrar el sensor con la linterna.',
         ['Comprobar que la resistencia de la LDR cambia con la luz.', 'Armar un circuito en serie.'],
         {
+          dibujo: 'malla-4to-sensor-de-luz',
           reto: 'Vas a hacer que la luz verde obedezca a tu linterna: brilla cuando alumbras el sensor y se apaga cuando lo tapas.',
           paraQue: 'La LDR es el «ojo» de tu robot. El brillo automático del celular y las luces de la calle usan un sensor como este.',
           duracion: '35 minutos',
@@ -355,6 +360,7 @@ const CUARTO = {
         'Un botón enciende un motor a través de dos transistores unidos (par Darlington), con un diodo de protección.',
         ['Explicar por qué un motor necesita una etapa de potencia.', 'Armar un par Darlington con diodo de protección.'],
         {
+          dibujo: 'malla-4to-motor-con-transistores',
           reto: 'Vas a encender un motor con un botón, pero la corriente del motor no pasará por el botón: la manejarán dos transistores en equipo.',
           paraQue: 'Un sensor de luz entrega una corriente muy pequeña y un motor necesita mucha. Dos transistores, uno detrás de otro, multiplican esa corriente. Es el «músculo» de tu robot.',
           duracion: '50 minutos',
@@ -381,6 +387,7 @@ const CUARTO = {
         'La LDR reemplaza al botón: el motor gira cuando la linterna alumbra el sensor, y la perilla ajusta la sensibilidad.',
         ['Unir sensor, etapa de potencia y motor.', 'Calibrar un umbral con el potenciómetro.'],
         {
+          dibujo: 'malla-4to-medio-robot',
           reto: 'Vas a armar la mitad de tu robot: un sensor de luz que enciende un motor. Con la perilla decidirás cuánta luz hace falta.',
           paraQue: 'Aquí se juntan todas las clases: sensor (entrada), transistores (proceso) y motor (salida). El robot completo son dos mitades como esta.',
           duracion: '50 minutos',
@@ -433,6 +440,7 @@ const CUARTO = {
     'El robot completo: dos sensores de luz, dos pares de transistores y dos motores. Persigue la luz de la linterna.',
     ['Integrar sensores, etapa de potencia y motores en un robot que funciona solo.', 'Calibrar y mejorar un prototipo con pruebas.'],
     {
+      dibujo: 'malla-4to-robot-seguidor',
       reto: 'Vas a terminar tu robot seguidor de luz: cuando lo alumbres con la linterna, avanzará hacia ella y girará para seguirla.',
       paraQue: 'Es un robot de verdad, sin computadora: siente (LDR), decide (transistores) y actúa (motores). Los girasoles y los paneles solares que siguen al sol hacen lo mismo.',
       duracion: '2 clases de 45 minutos',

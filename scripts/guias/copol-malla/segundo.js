@@ -166,6 +166,7 @@ const COBRE_Y_MOTOR = [
     'Sobre una cartulina se pegan dos caminos de cinta de cobre que llevan la energía del portapilas hasta un LED.',
     ['Construir un circuito sobre papel.', 'Entender que el cobre conduce la electricidad.'],
     {
+      dibujo: 'malla-2do-camino-de-cobre',
       reto: 'Vas a dibujar un circuito con cinta de cobre, sin protoboard.',
       paraQue: 'Dentro de los aparatos, la electricidad viaja por caminos de cobre como estos.',
       piezas: [PORTA, COBRE, LED('rojo'), R100, PINZA, { nombre: 'Cartulina', paraQue: 'La base de tu circuito.' }],
@@ -262,6 +263,7 @@ const ROBOT = [
     'Se instalan en la caja los dos LED blancos con caminos de cobre y se prueban con las pilas.',
     ['Llevar un circuito de la protoboard a un objeto real.', 'Trabajar con orden: un camino + y un camino –.'],
     {
+      dibujo: 'malla-2do-ojos-de-luz',
       reto: 'Vas a ponerle ojos que brillan a tu robot.',
       paraQue: 'Pasar de la protoboard a un objeto real es lo que hacen los fabricantes de juguetes.',
       piezas: [CAJA, { ...LED('blanco'), nombre: '2 LED blancos' }, COBRE, PORTA],

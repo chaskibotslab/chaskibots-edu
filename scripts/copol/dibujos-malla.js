@@ -148,14 +148,123 @@ D['malla-6to-motor-con-transistor'] = etapa('6.º EGB · EL MOTOR Y SU TRANSISTO
 D['malla-7mo-detector-de-agua'] = etapa('7.º EGB · DETECTOR DE AGUA', 'El agua deja pasar una corriente muy pequeña entre las dos puntas', '6 V',
   { carga: [r('220 Ω'), led('rojo')], base: 'sonda' }, ['El dibujo muestra un', 'transistor. Con dos unidos', '(emisor del 1.º a la base', 'del 2.º) el detector es', 'mucho más sensible.'])
 
+// ───────────────────────── piezas y trazados añadidos (4.º, y los que faltaban de 2.º, 3.º, 6.º y 7.º) ─────────────────────────
+PIEZA.ldr = (x, y, p, lado) => `<circle cx="${x}" cy="${y}" r="30" fill="#f08c00" stroke="#8a4b00" stroke-width="3"/><path d="M ${x - 18} ${y - 10} h 36 v 7 h -36 v 7 h 36 v 7 h -36" fill="none" stroke="#7a2e00" stroke-width="4"/>` + rot(x, y, p.etiqueta || 'LDR (sensor de luz)', lado)
+PIEZA.cap = (x, y, p, lado) => `<rect x="${x - 26}" y="${y - 42}" width="52" height="84" rx="10" fill="#1c4fd4"/><rect x="${x + 8}" y="${y - 42}" width="18" height="84" rx="6" fill="#dee2e6"/>` + txt(x - 34, y - 40, '+', { size: 26, fill: ROJO, a: 'middle' }) + rot(x, y, p.etiqueta || 'Capacitor', lado)
+const transistor = (x, y, nombre, lado = 'izq') => {
+  const pata = dx => `<line x1="${x + dx}" y1="${y + 62}" x2="${x + dx}" y2="${y + 130}" stroke="${GRIS}" stroke-width="6"/>`
+  const letra = (dx, l) => txt(x + dx, y + 58, l, { size: 19, fill: '#fff', a: 'middle' })
+  return pata(-26) + pata(0) + pata(26) + `<path d="M ${x - 36} ${y + 66} L ${x - 36} ${y + 26} Q ${x - 36} ${y} ${x} ${y} Q ${x + 36} ${y} ${x + 36} ${y + 26} L ${x + 36} ${y + 66} Z" fill="#202020"/>` +
+    letra(-24, 'E') + letra(0, 'B') + letra(24, 'C') + (lado === 'izq' ? txt(x - 50, y + 30, nombre, { size: 20, a: 'end' }) : txt(x, y - 12, nombre, { size: 20, a: 'middle' }))
+}
+const rH = (xc, y, valor, etiqueta) => `<rect x="${xc - 46}" y="${y - 17}" width="92" height="34" rx="15" fill="#ecd3a0" stroke="#9a7648" stroke-width="3"/>` +
+  (BANDAS[valor] || BANDAS['220 Ω']).map((c, i) => `<rect x="${xc - 28 + i * 17}" y="${y - 16}" width="9" height="32" fill="${c}"/>`).join('') + txt(xc, y - 30, etiqueta || valor, { size: 19, a: 'middle' })
+const diodoEn = (xl, ym) => cable([[xl, ym - 78], [xl - 90, ym - 78], [xl - 90, ym + 78], [xl, ym + 78]], GRIS) +
+  `<rect x="${xl - 104}" y="${ym - 30}" width="28" height="60" rx="4" fill="#212529"/><rect x="${xl - 104}" y="${ym - 30}" width="28" height="12" fill="#ced4da"/>` + txt(xl - 116, ym - 2, 'Diodo', { size: 20, a: 'end' }) + txt(xl - 116, ym + 24, '(franja arriba)', { size: 17, w: 'normal', a: 'end' })
+
+/** Una llave (botón o interruptor) corta la línea roja; después de ella salen varias ramas. */
+function conLlave(titulo, sub, tipo, llave, rotulo, lista, notas) {
+  const xs = lista.length === 2 ? [480, 760] : [440, 650, 850]
+  return lienzo(titulo, sub, fuente(tipo) + `<line x1="330" y1="${Y1}" x2="330" y2="330" stroke="${GRIS}" stroke-width="6"/>` + nudo(330, Y1, ROJO) + PIEZA[llave.t](330, 290, llave, 'der') +
+    cable([[330, 330], [330, 380], [900, 380]], ROJO) + txt(620, 366, rotulo, { size: 19, fill: ROJO, w: 'normal', a: 'middle' }) +
+    lista.map((p, i) => rama(xs[i], p, { y1: 380 })).join('') + nota(1045, 300, 330, '¿Qué armas hoy?', notas))
+}
+
+/** Dos transistores en equipo (T1 manda a T2) que mueven un motor. La orden llega por un botón o por la LDR con su perilla. */
+function par(titulo, sub, orden, notas) {
+  const xl = 590, yFin = 640, ym = 420, xp = 860
+  let s = fuente('6 V') + `<line x1="${xl}" y1="${Y1}" x2="${xl}" y2="${yFin}" stroke="${GRIS}" stroke-width="6"/>` + nudo(xl, Y1, ROJO) + PIEZA.motor(xl, ym, { etiqueta: 'Motor' }, 'der') + diodoEn(xl, ym) +
+    cable([[466, 700], [466, 740], [xl, 740], [xl, yFin]]) + cable([[414, 700], [414, Y2]]) + nudo(414, Y2) +                // T2: colector al motor, emisor al negativo
+    cable([[674, 700], [674, 765], [440, 765], [440, 700]], '#2f9e44') +                                                    // emisor de T1 → base de T2
+    cable([[726, 700], [726, 714], [775, 714], [775, 548], [xl, 548]]) + nudo(xl, 548) +                                    // colector de T1 → colectores
+    cable([[700, 700], [700, 790], [xp, 790]], AZUL) + rH(790, 790, '220 Ω', '220 Ω') +
+    transistor(440, 570, 'T2') + transistor(700, 570, 'T1')
+  if (orden === 'boton') s += cable([[xp, Y1], [xp, 790]], AZUL) + nudo(xp, Y1, ROJO) + PIEZA.btn(xp, 440, { etiqueta: 'Botón' }, 'der')
+  if (orden === 'luz') s += cable([[xp, Y1], [xp, 790]], AZUL) + nudo(xp, Y1, ROJO) + PIEZA.ldr(xp, 400, { etiqueta: 'LDR' }, 'der') +
+    cable([[700, 790], [700, 816], [940, 816], [940, 730]], AZUL) + nudo(700, 790, AZUL) + cable([[970, 700], [985, 700], [985, Y2]]) + nudo(985, Y2) +
+    PIEZA.pot(940, 700, { etiqueta: ' ' }, 'der') + txt(940, 655, 'Perilla', { size: 20, a: 'middle' })
+  return lienzo(titulo, sub, s + nota(1045, 250, 330, '¿Qué armas hoy?', notas))
+}
+
+/** Circuito sobre cartulina: dos caminos de cinta de cobre y las piezas pegadas entre ellos. */
+function cobre(titulo, sub, lista, notas, conR) {
+  const xs = lista.length === 1 ? [620] : [500, 760], tira = y => `<rect x="300" y="${y - 12}" width="680" height="24" rx="6" fill="#d9822b" stroke="#a85d12" stroke-width="2"/>`
+  return lienzo(titulo, sub, `<rect x="270" y="150" width="740" height="740" rx="14" fill="#fdf6e3" stroke="#d8c9a0" stroke-width="3"/>` + txt(990, 880, 'cartulina o caja', { size: 18, w: 'normal', fill: '#8a7a50', a: 'end' }) +
+    fuente('3 V') + (conR ? PIEZA.r(92, 380, { valor: '100 Ω' }, 'der') : '') + tira(Y1) + tira(Y2) + txt(640, Y1 + 44, 'camino de cobre +', { size: 19, fill: '#a85d12', a: 'middle' }) + txt(640, Y2 - 26, 'camino de cobre –', { size: 19, fill: '#a85d12', a: 'middle' }) +
+    lista.map((p, i) => rama(xs[i], p, { y1: Y1 + 60, y2: Y2 - 60, nudos: false }) + cable([[xs[i], Y1], [xs[i], Y1 + 60]], GRIS) + cable([[xs[i], Y2 - 60], [xs[i], Y2]], GRIS)).join('') + nota(1045, 300, 330, '¿Qué armas hoy?', notas))
+}
+
+// 2.º y 3.º: los que faltaban
+D['malla-2do-camino-de-cobre'] = cobre('2.º EGB · UN CAMINO DE COBRE', 'Dos tiras de cobre que no se tocan llevan la energía al LED', [[led('rojo')]],
+  ['Pata larga del LED sobre', 'el camino +, pata corta', 'sobre el camino –.', '', 'La resistencia va en el', 'cable rojo de las pilas.'], true)
+D['malla-2do-ojos-de-luz'] = cobre('2.º EGB · LOS OJOS DE LUZ', 'Por dentro de la caja: un camino une las patas largas y otro las cortas', [[led('blanco', 'Ojo 1')], [led('blanco', 'Ojo 2')]],
+  ['Las dos patas largas', 'al camino +.', 'Las dos patas cortas', 'al camino –.', '', 'Los caminos no se tocan.'])
+D['malla-3ro-dos-motores'] = conLlave('3.º EGB · DOS MOTORES A LA VEZ', 'Los dos motores en paralelo, con un solo interruptor', '9 V', { t: 'int', etiqueta: 'Interruptor' }, 'después del interruptor',
+  [[{ t: 'motor', etiqueta: 'Motor izq.' }], [{ t: 'motor', etiqueta: 'Motor der.' }]], ['Los cables del segundo', 'motor van en las mismas', 'filas que los del primero.', '', 'Si giran al revés uno del', 'otro, intercambia los', 'cables de un solo motor.'])
+D['malla-3ro-faros'] = ramas('3.º EGB · FAROS Y LUZ DE FIESTA', 'Cada luz con su propia resistencia', '9 V', [[r('470 Ω'), led('amarillo', 'Faro')], [r('470 Ω'), led('multicolor', 'Luz de fiesta')]],
+  ['Dos caminos en paralelo,', 'cada uno con su', 'resistencia de 470 Ω.', '', 'Las dos luces usan la', 'misma batería.'])
+
+// 4.º EGB · 6 V (4 pilas AAA)
+D['malla-4to-semaforo-a-mano'] = lienzo('4.º EGB · EL SEMÁFORO A MANO', 'Una resistencia y un cable viajero que eliges dónde conectar', fuente('6 V') +
+  `<line x1="330" y1="${Y1}" x2="330" y2="400" stroke="${GRIS}" stroke-width="6"/>` + nudo(330, Y1, ROJO) + PIEZA.r(330, 300, { valor: '220 Ω' }, 'der') +
+  cable([[330, 400], [330, 440], [480, 440], [480, 500]], AZUL) + txt(500, 476, 'cable viajero', { size: 19, fill: AZUL }) +
+  [[480, 'rojo', 'R'], [650, 'amarillo', 'Y'], [820, 'verde', 'G']].map(([x, c, l]) => `<line x1="${x}" y1="500" x2="${x}" y2="760" stroke="${GRIS}" stroke-width="6"/>` + PIEZA.led(x, 630, { color: c, etiqueta: `pata ${l}` }, 'der') +
+    `<circle cx="${x}" cy="500" r="11" fill="#fff" stroke="${AZUL}" stroke-width="5"/>`).join('') +
+  cable([[480, 760], [820, 760]], GRIS) + cable([[650, 760], [650, Y2]], GRIS) + nudo(650, Y2) + txt(670, 808, 'pata GND', { size: 19 }) +
+  `<rect x="420" y="540" width="500" height="190" rx="16" fill="none" stroke="#adb5bd" stroke-width="3" stroke-dasharray="10 8"/>` + txt(430, 530, 'módulo semáforo', { size: 18, w: 'normal', fill: '#868e96' }) +
+  nota(1045, 300, 330, '¿Qué armas hoy?', ['El cable viajero lleva', 'la corriente a una sola', 'luz a la vez.', '', 'Muévelo de R a Y', 'y luego a G.']))
+D['malla-4to-boton-luz-y-timbre'] = conLlave('4.º EGB · BOTÓN, LUZ Y TIMBRE', 'Una orden, dos resultados: luz y sonido', '6 V', { t: 'btn', etiqueta: 'Botonera' }, 'fila de la orden',
+  [[r('220 Ω'), led('verde', 'Luz G')], [{ t: 'buzzer' }]], ['Al presionar, la corriente', 'llega a la fila de la orden', 'y se reparte en dos', 'caminos.', '', 'Pata larga del buzzer', 'hacia la fila de la orden.'])
+D['malla-4to-transistor'] = etapa('4.º EGB · EL TRANSISTOR: UN INTERRUPTOR QUE OBEDECE', 'El botón solo da la orden; la luz pasa por el transistor', '6 V',
+  { carga: [r('220 Ω'), led('rojo', 'Luz R')], base: 'boton' }, ['Cara plana hacia ti:', 'emisor, base, colector.', '', 'Una corriente pequeña', 'en la base deja pasar', 'una grande a la luz.'])
+D['malla-4to-perilla-de-brillo'] = etapa('4.º EGB · LA PERILLA DE BRILLO', 'La perilla regula la corriente de la base y, con ella, la luz', '6 V',
+  { carga: [r('220 Ω'), led('amarillo', 'Luz Y')], base: 'perilla' }, ['Orillas de la perilla a', 'las dos líneas; el centro,', 'a la resistencia de la base.', '', 'Gira despacio de un', 'tope al otro.'])
+D['malla-4to-sensor-de-luz'] = ramas('4.º EGB · EL SENSOR DE LUZ', 'Con más luz, la LDR deja pasar más corriente', '6 V', [[r('220 Ω'), { t: 'ldr' }, led('verde', 'Luz G')]],
+  ['Todo en un solo camino.', '', 'Alumbra la LDR con la', 'linterna: la luz verde', 'brilla más.', 'Tápala: casi se apaga.'])
+D['malla-4to-motor-con-transistores'] = par('4.º EGB · EL MOTOR CON DOS TRANSISTORES', 'T1 recibe la orden y manda a T2, que mueve el motor', 'boton',
+  ['Cable verde: emisor de', 'T1 a la base de T2.', 'Los dos colectores van', 'juntos al motor.', '', 'El diodo protege a los', 'transistores.'])
+D['malla-4to-medio-robot'] = par('4.º EGB · MEDIO ROBOT: UN OJO Y UNA RUEDA', 'La luz en la LDR da la orden; la perilla ajusta la sensibilidad', 'luz',
+  ['Igual que la clase', 'anterior, sin botón.', '', 'Con luz en la LDR,', 'el motor gira.', 'Gira la perilla hasta que', 'el motor apenas se detenga.'])
+D['malla-4to-robot-seguidor'] = (() => {
+  const ojo = (x, l) => PIEZA.ldr(x, 250, { etiqueta: ' ' }, 'der') + txt(x, 200, l, { size: 20, a: 'middle' })
+  const rueda = (x, l) => `<rect x="${x - 28}" y="640" width="56" height="150" rx="14" fill="#212529"/>` + txt(x, 830, l, { size: 20, a: 'middle' })
+  const mitad = (x, l) => `<rect x="${x - 70}" y="440" width="140" height="80" rx="12" fill="#e7f5ff" stroke="${AZUL}" stroke-width="3"/>` + txt(x, 476, 'Medio robot', { size: 18, a: 'middle' }) + txt(x, 502, l, { size: 17, w: 'normal', a: 'middle' })
+  return lienzo('4.º EGB · ROBOT SEGUIDOR DE LUZ', 'Visto desde arriba: dos «medios robots» con los ojos cruzados',
+    `<rect x="330" y="300" width="560" height="470" rx="26" fill="#f8f0dc" stroke="#c9b27a" stroke-width="4"/>` + txt(610, 345, 'ADELANTE', { size: 20, fill: '#8a7a50', a: 'middle' }) + txt(610, 750, 'ATRÁS', { size: 20, fill: '#8a7a50', a: 'middle' }) +
+    rueda(302, 'Motor izquierdo') + rueda(918, 'Motor derecho') +
+    cable([[470, 280], [470, 380], [750, 440]], ROJO, 7) + cable([[750, 280], [750, 380], [470, 440]], AZUL, 7) +
+    cable([[470, 520], [470, 600], [330, 715]], AZUL, 7) + cable([[750, 520], [750, 600], [890, 715]], ROJO, 7) +
+    mitad(470, 'mueve la izquierda') + mitad(750, 'mueve la derecha') + ojo(470, 'LDR izquierda') + ojo(750, 'LDR derecha') +
+    `<circle cx="610" cy="330" r="0"/>` + nota(1045, 280, 330, '¿Qué armas hoy?', ['Cada mitad es el circuito', '«Medio robot».', '', 'La LDR izquierda maneja', 'el motor DERECHO y la', 'derecha el IZQUIERDO:', 'así gira hacia la luz.']))
+})()
+
+// 6.º y 7.º: los que faltaban
+D['malla-6to-capacitor'] = (() => {
+  const x = 440, y = 570, xl = 590, yFin = 640, xp = 800
+  return lienzo('6.º EGB · EL CAPACITOR: LUZ DE CORTESÍA', 'El capacitor guarda energía y la suelta poco a poco por la perilla', fuente('6 V') +
+    rama(xl, [r('220 Ω'), led('rojo')], { y2: yFin, nudos: false }) + nudo(xl, Y1, ROJO) + cable([[x + 26, 700], [x + 26, 740], [xl, 740], [xl, yFin]]) + cable([[x - 26, 700], [x - 26, Y2]]) + nudo(x - 26, Y2) +
+    cable([[x, 700], [x, 790], [xp, 790], [xp, 560]], AZUL) + rH(660, 790, '220 Ω', '220 Ω (base)') + transistor(x, y, '2N2222A') +
+    cable([[xp, Y1], [xp, 560]], AZUL) + nudo(xp, Y1, ROJO) + PIEZA.btn(xp, 330, { etiqueta: 'Botonera' }, 'der') + nudo(xp, 480, AZUL) + txt(xp + 18, 466, 'punto de carga', { size: 19, fill: AZUL }) +
+    cable([[xp, 480], [930, 480], [930, Y2]], GRIS) + nudo(930, Y2) + PIEZA.cap(930, 640, { etiqueta: ' ' }, 'der') + txt(930, 580, 'Capacitor', { size: 20, a: 'middle' }) +
+    PIEZA.pot(xp, 660, { etiqueta: ' ' }, 'der') + txt(xp - 44, 668, 'Perilla', { size: 20, a: 'end' }) +
+    nota(1045, 250, 330, '¿Qué armas hoy?', ['Al presionar, el capacitor', 'se carga y la luz enciende.', '', 'Al soltar, la luz sigue', 'encendida un momento.', 'La perilla cambia', 'cuánto dura.']))
+})()
+D['malla-7mo-el-rele'] = lienzo('7.º EGB · EL RELÉ: UN INTERRUPTOR QUE OBEDECE', 'El botón da la orden; el relé cierra el camino del ventilador', fuente('6 V') +
+  cable([[420, Y1], [420, 420], [470, 420]], ROJO) + nudo(420, Y1, ROJO) + cable([[470, 500], [380, 500], [380, Y2]]) + nudo(380, Y2) +
+  cable([[470, 580], [420, 580], [420, 700]], AZUL) + cable([[420, 700], [420, Y2]], AZUL) + nudo(420, Y2) + PIEZA.btn(420, 720, { etiqueta: ' ' }, 'der') + txt(462, 728, 'Botonera', { size: 20 }) +
+  cable([[820, Y1], [820, 420], [740, 420]], ROJO) + nudo(820, Y1, ROJO) + cable([[740, 500], [900, 500], [900, Y2]], GRIS) + nudo(900, Y2) + PIEZA.motor(900, 660, { helice: true, etiqueta: ' ' }, 'der') + txt(900, 740, 'Ventilador', { size: 20, a: 'middle' }) +
+  `<rect x="470" y="370" width="270" height="260" rx="14" fill="#1c7ed6"/><rect x="560" y="410" width="110" height="150" rx="8" fill="#1864ab"/>` + txt(615, 494, 'RELÉ', { size: 26, fill: '#fff', a: 'middle' }) +
+  [['VCC', 420], ['GND', 500], ['IN', 580]].map(([l, yy]) => txt(482, yy + 7, l, { size: 19, fill: '#fff' })).join('') + [['COM', 420], ['NO', 500], ['NC', 580]].map(([l, yy]) => txt(728, yy + 7, l, { size: 19, fill: '#fff', a: 'end' })).join('') +
+  nota(1045, 300, 330, '¿Qué armas hoy?', ['Lado izquierdo: la orden', '(VCC, GND e IN).', 'Lado derecho: el camino', 'del ventilador (COM y NO).', '', 'Al presionar, el relé', 'hace «clic» y cierra.']))
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true })
   for (const [n, svg] of Object.entries(D)) await sharp(Buffer.from(svg)).webp({ quality: 88 }).toFile(path.join(OUT, `${n}.webp`))
   console.log(Object.keys(D).length, 'dibujos en', OUT)
-  const dir = process.argv[2]
+  const dir = process.argv[2], filtro = process.argv[3]
   if (dir) {
     fs.mkdirSync(dir, { recursive: true })
-    const ids = Object.keys(D), cols = 3, w = 700, h = 460
+    const ids = Object.keys(D).filter(i => !filtro || new RegExp(filtro).test(i)), cols = 3, w = 700, h = 460
     const celdas = await Promise.all(ids.map(async (id, i) => ({ input: await sharp(Buffer.from(D[id])).resize(w, h).png().toBuffer(), left: (i % cols) * w, top: Math.floor(i / cols) * h })))
     await sharp({ create: { width: cols * w, height: Math.ceil(ids.length / cols) * h, channels: 3, background: '#ffffff' } }).composite(celdas).png().toFile(path.join(dir, 'todos.png'))
   }

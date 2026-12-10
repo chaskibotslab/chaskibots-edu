@@ -209,6 +209,7 @@ const ELECTRONICA = [
     'Un capacitor guarda energía: al soltar el botón, el LED no se apaga de golpe sino poco a poco.',
     ['Explicar qué hace un capacitor.', 'Relacionar la carga guardada con el tiempo de apagado.'],
     {
+      dibujo: 'malla-6to-capacitor',
       reto: 'Vas a hacer una luz que, al soltar el botón, se queda encendida un momento y se apaga despacio, como la del techo de un auto.',
       paraQue: 'Los capacitores suavizan cambios bruscos. En tus proyectos filtrarán el «ruido» eléctrico de los motores.',
       piezas: [CAP, TRANSISTOR, POT, LED, BOTON, { ...R220, nombre: '2 resistencias de 220 Ω' }, PILAS6, PROTO, JUMPERS],

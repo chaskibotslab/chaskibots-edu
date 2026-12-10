@@ -193,6 +193,7 @@ const MOTORES = [
     'Los dos motores se conectan en paralelo. Se descubre qué pasa cuando uno gira al revés que el otro.',
     ['Conectar dos motores en paralelo.', 'Predecir el movimiento según el giro de cada rueda.'],
     {
+      dibujo: 'malla-3ro-dos-motores',
       reto: 'Vas a encender dos ruedas a la vez y a descubrir cómo hacer que un carrito vaya recto.',
       paraQue: 'Un carrito de dos motores avanza, retrocede o gira según hacia dónde gire cada rueda.',
       piezas: [BAT, PROTO, INTERRUPTOR, MOTOR(2), JUMPERS],
@@ -265,6 +266,7 @@ const CARRITO = [
     'Se instalan en el carrito un faro amarillo y una luz multicolor, cada uno con su resistencia.',
     ['Agregar luces a un proyecto con motores.', 'Usar cinta de cobre o cables para llevar la energía.'],
     {
+      dibujo: 'malla-3ro-faros',
       reto: 'Vas a ponerle faros a tu carrito.',
       paraQue: 'Los autos reales tienen un circuito para los motores y otro para las luces, alimentados por la misma batería.',
       piezas: [CAJA, LED('amarillo'), LED('multicolor'), R470(2), { nombre: 'Cinta de cobre o cables jumper', paraQue: 'Llevan la energía hasta las luces.' }, PROTO],

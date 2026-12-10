@@ -37,6 +37,7 @@ module.exports = [
     'Un botón da la orden y el relé cierra otro circuito, separado, que enciende el ventilador. Se escucha el «clic» del relé.',
     ['Explicar cómo funciona un relé y para qué se usa.', 'Distinguir el circuito de control del circuito de potencia.'],
     {
+      dibujo: 'malla-7mo-el-rele',
       reto: 'Vas a encender un ventilador con un botón que no toca al ventilador: quien hace el trabajo es un relé.',
       paraQue: 'Con relés, una señal pequeña enciende focos, bombas y electrodomésticos. Es la pieza clave de la domótica.',
       duracion: '40 minutos',
