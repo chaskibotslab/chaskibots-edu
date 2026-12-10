@@ -164,7 +164,7 @@ function AcademiaKitPageInner({ kitId }: { kitId: string }) {
           </button>
           <div className="flex-1 min-w-0">
             <h1 className="text-white font-semibold truncate">{kit.name}</h1>
-            <p className="text-xs text-white/40 truncate">{kit.schoolName} — Kit ${kit.price}</p>
+            <p className="text-xs text-white/40 truncate">{kit.schoolName}{kit.price ? ` — Kit $${kit.price}` : ''}</p>
           </div>
           <Link href="/" className="p-1.5 rounded-lg text-white/60 hover:bg-white/10 hover:text-chaski-primary transition-colors active:scale-[0.98]">
             <Home className="w-5 h-5" />

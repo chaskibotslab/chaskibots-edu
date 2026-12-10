@@ -139,7 +139,7 @@ export function KitHeaderMateriales({ kit }: { kit: KitFichaDetalle }) {
             hint={kit.placa.voltajeLogico ? `${kit.placa.voltajeLogico} • ${kit.placa.conectorUsb}` : undefined}
           />
         )}
-        {kit.price != null && (
+        {!!kit.price && (
           <StatCard icon={DollarSign} iconBg="bg-emerald-100" iconColor="text-emerald-600" label="Precio del kit" value={`$${kit.price}`} />
         )}
         {kit.alimentacion && (
