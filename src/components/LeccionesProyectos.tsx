@@ -1,8 +1,8 @@
 'use client'
 
 import { conexionesDeLeccion } from '@/lib/kitGuia'
-import { useState } from 'react'
-import { Trophy, Wrench, Sparkles, Clock, ChevronRight, X, Target, Cable, MonitorPlay } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Trophy, Wrench, Sparkles, Clock, ChevronRight, ChevronDown, X, Target, Cable, MonitorPlay } from 'lucide-react'
 import { KitFichaProyecto, EsquemaBloque, fotoArmado } from './KitFichaContent'
 import ProyectoGuia from './ProyectoGuia'
 import ArduinoCodeViewer from './ArduinoCodeViewer'
@@ -40,7 +40,7 @@ function duracionEstimada(p: KitFichaProyecto): string {
   return `~${base} min`
 }
 
-function ProyectoRow({ proyecto, index, onSelect }: { proyecto: KitFichaProyecto; index: number; onSelect: () => void }) {
+function ProyectoRow({ proyecto, index, onSelect, titulo }: { proyecto: KitFichaProyecto; index: number; onSelect: () => void; titulo?: string }) {
   const config = typeConfig[proyecto.tipo]
   const Icon = config.icon
   return (
@@ -56,7 +56,7 @@ function ProyectoRow({ proyecto, index, onSelect }: { proyecto: KitFichaProyecto
           </span>
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="font-semibold text-chaski-dark truncate group-hover:text-chaski-primary transition-colors">{proyecto.titulo}</h4>
+          <h4 className="font-semibold text-chaski-dark truncate group-hover:text-chaski-primary transition-colors">{titulo ?? proyecto.titulo}</h4>
           {proyecto.descripcion && <p className="text-sm text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">{proyecto.descripcion}</p>}
           <div className="flex items-center gap-2.5 mt-2.5">
             <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
@@ -78,16 +78,47 @@ function ProyectoRow({ proyecto, index, onSelect }: { proyecto: KitFichaProyecto
   )
 }
 
+// Sección que se abre y se cierra: así un curso con muchas lecciones no se ve como una lista interminable.
+function Seccion({ titulo, detalle, abierta, onToggle, children }: { titulo: string; detalle: string; abierta: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+      <button type="button" onClick={onToggle} aria-expanded={abierta} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 transition-colors active:scale-[0.995]">
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-chaski-dark truncate">{titulo}</span>
+          <span className="block text-xs text-slate-500">{detalle}</span>
+        </span>
+        <ChevronDown className={`w-5 h-5 text-slate-400 flex-shrink-0 transition-transform duration-200 ${abierta ? 'rotate-180' : ''}`} />
+      </button>
+      {abierta && <div className="px-3 pb-3 space-y-2.5">{children}</div>}
+    </div>
+  )
+}
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
 export default function LeccionesProyectos({ proyectos, boardName }: { proyectos: KitFichaProyecto[]; boardName?: string | null }) {
   const [selected, setSelected] = useState<KitFichaProyecto | null>(null)
   const practicas = proyectos.filter(p => p.tipo === 'practica')
   const principal = proyectos.find(p => p.tipo === 'principal') || null
   const adicionales = proyectos.filter(p => p.tipo === 'adicional')
 
+  // Las clases de la malla llevan el parcial en el título («P2 · …»): se agrupan por parcial.
+  const grupos: { clave: string; titulo: string; items: { p: KitFichaProyecto; titulo: string; index: number }[] }[] = []
+  practicas.forEach((p, i) => {
+    const m = p.titulo.match(/^P(\d+) · (.+)$/)
+    const clave = m ? `parcial-${m[1]}` : 'practicas'
+    let g = grupos.find(x => x.clave === clave)
+    if (!g) { g = { clave, titulo: m ? `Parcial ${m[1]}` : 'Práctica previa', items: [] }; grupos.push(g) }
+    g.items.push({ p, titulo: m ? m[2] : p.titulo, index: i + 1 })
+  })
+  const plegable = practicas.length + adicionales.length > 8
+  const [abierta, setAbierta] = useState<string | null>(grupos[0]?.clave ?? null)
+  const alternar = (clave: string) => setAbierta(a => (a === clave ? null : clave))
+
   return (
     <>
       <div className="space-y-7">
-        {practicas.length > 0 && (
+        {practicas.length > 0 && !plegable && (
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-chaski-primary/80 mb-2.5">Práctica previa</p>
             <p className="text-xs text-slate-400 mb-2.5 -mt-1.5">Antes del proyecto principal, practica con cada pieza por separado.</p>
@@ -98,13 +129,27 @@ export default function LeccionesProyectos({ proyectos, boardName }: { proyectos
             </div>
           </div>
         )}
+        {practicas.length > 0 && plegable && (
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-chaski-primary/80 mb-2.5">Clases del año</p>
+            <div className="space-y-2.5">
+              {grupos.map(g => (
+                <Seccion key={g.clave} titulo={g.titulo} detalle={plural(g.items.length, 'clase', 'clases')} abierta={abierta === g.clave} onToggle={() => alternar(g.clave)}>
+                  {g.items.map(({ p, titulo, index }) => (
+                    <ProyectoRow key={p.id} proyecto={p} titulo={titulo} index={index} onSelect={() => setSelected(p)} />
+                  ))}
+                </Seccion>
+              ))}
+            </div>
+          </div>
+        )}
         {principal && (
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-chaski-primary/70 mb-2.5">Proyecto principal</p>
             <ProyectoRow proyecto={principal} index={practicas.length + 1} onSelect={() => setSelected(principal)} />
           </div>
         )}
-        {adicionales.length > 0 && (
+        {adicionales.length > 0 && !plegable && (
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Proyectos adicionales</p>
             <div className="space-y-2.5">
@@ -112,6 +157,16 @@ export default function LeccionesProyectos({ proyectos, boardName }: { proyectos
                 <ProyectoRow key={p.id} proyecto={p} index={practicas.length + i + 2} onSelect={() => setSelected(p)} />
               ))}
             </div>
+          </div>
+        )}
+        {adicionales.length > 0 && plegable && (
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Para seguir aprendiendo</p>
+            <Seccion titulo="Proyectos adicionales" detalle={plural(adicionales.length, 'proyecto extra', 'proyectos extra')} abierta={abierta === 'adicionales'} onToggle={() => alternar('adicionales')}>
+              {adicionales.map((p, i) => (
+                <ProyectoRow key={p.id} proyecto={p} index={practicas.length + i + 2} onSelect={() => setSelected(p)} />
+              ))}
+            </Seccion>
           </div>
         )}
       </div>
