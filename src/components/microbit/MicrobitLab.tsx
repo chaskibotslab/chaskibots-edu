@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconoEmoji } from '@/components/IconoEmoji'
 import { Play, Square, Maximize2, Minimize2, Trophy, Loader2, ChevronDown, ChevronUp, Lightbulb, Wand2, Eraser, ChevronRight, Volume2, VolumeX, Copy, Check, Hand, Usb, Download, X } from 'lucide-react'
 import { useExpand } from '@/hooks/useExpand'
+import ControlPasos from '@/components/simuladores/ControlPasos'
+import { conPasos } from '@/lib/pasosBloques'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { MicrobitMotor, crearApi, type Gesto } from './motor'
 import { definirBloquesMicrobit, crearTemaMicrobit, crearGeneradorJS, crearGeneradorPython, compilarJS, compilarPython, cederEnBucles, TOOLBOX_MICROBIT } from './bloques'
@@ -133,7 +135,7 @@ export default function MicrobitLab() {
     if (!listo) return
     setAviso(''); setLogrado(false); setConfirma('')
     let codigo = ''
-    try { codigo = compilarJS(libs.current.js, ws.current) } catch (err: any) { setAviso('No pude leer el programa: ' + (err?.message || err)); return }
+    try { codigo = conPasos(libs.current.js, () => compilarJS(libs.current.js, ws.current)) } catch (err: any) { setAviso('No pude leer el programa: ' + (err?.message || err)); return }
     if (!codigo.trim()) { motor.detener(); setAviso('Tu programa está vacío. Arrastra bloques dentro de «▶ al iniciar» o de otro evento y pulsa Ejecutar. Los bloques sueltos no se ejecutan.'); return }
     const ficha = motor.nuevaEjecucion()
     try {
@@ -276,6 +278,7 @@ export default function MicrobitLab() {
               {sonido ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
           </div>
+          <ControlPasos pasos={motor.pasos} corriendo={e.corriendo} espacio={() => ws.current} />
 
           {/* Placa */}
           <div className="relative rounded-xl border border-slate-300 bg-gradient-to-b from-white to-slate-50 px-3 pb-2 pt-3 shadow-sm">

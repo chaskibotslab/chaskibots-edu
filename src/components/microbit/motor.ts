@@ -7,6 +7,7 @@
  * El reloj es reemplazable para poder probar las clases sin esperar (ver probarMicrobit.test.ts).
  */
 import { aLeds, columnasDeTexto, dibujoDeIcono, FLECHAS, ledsDeLetra } from './fuente'
+import { PasosBloques } from '@/lib/pasosBloques'
 
 export type Boton = 'A' | 'B' | 'AB'
 export type Gesto = 'agitar' | 'izquierda' | 'derecha' | 'logo_arriba' | 'logo_abajo' | 'pantalla_arriba' | 'pantalla_abajo'
@@ -53,6 +54,8 @@ export class MicrobitMotor {
   silenciado = false
   corriendo = false
   reloj: Reloj = RELOJ_REAL
+  /** Bloque en marcha y ritmo del programa. */
+  pasos = new PasosBloques()
   alError: ((mensaje: string) => void) | null = null
 
   private ficha = 0
@@ -82,7 +85,7 @@ export class MicrobitMotor {
     this.inicio = this.reloj.ahora(); this.corriendo = true
     return ++this.ficha
   }
-  detener() { this.ficha++; this.corriendo = false; this.manejadores = []; this.callar() }
+  detener() { this.ficha++; this.corriendo = false; this.manejadores = []; this.pasos.reiniciar(); this.callar() }
 
   registrar(clave: string, fn: () => Promise<void>) { this.manejadores.push({ clave, fn, ocupado: false }) }
   private fallo = (e: unknown) => { if (!(e instanceof Detenido) && (e as Error)?.name !== 'Detenido') this.alError?.('Error en el programa: ' + ((e as Error)?.message || e)) }
@@ -177,6 +180,8 @@ export function crearApi(m: MicrobitMotor, ficha: number) {
 
   return {
     vivo: () => m.vivo(ficha),
+    paso: async (id: string) => { await m.pasos.entrar(id); revisar() },
+    fin: (id: string) => m.pasos.salir(id),
     tick: () => pausa(1),
     pausa,
     // eventos

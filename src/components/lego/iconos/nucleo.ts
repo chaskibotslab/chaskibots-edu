@@ -76,9 +76,9 @@ export const numero = (v: number | string, porDefecto: number) => { const x = Nu
 
 /**
  * Escribe el código del programa. `linea` da la instrucción de cada bloque normal; los grupos
- * de «repetir» se arman aquí. Un «repetir» sin «fin» llega hasta el final y un «fin» suelto no hace nada.
+ * de «repetir» se arman aquí. Con `pasos`, cada bloque avisa cuándo empieza y termina. Un «repetir» sin «fin» llega hasta el final y un «fin» suelto no hace nada.
  */
-export function generar(programa: Icono[], linea: (i: Icono) => string | null): string {
+export function generar(programa: Icono[], linea: (i: Icono) => string | null, pasos = false): string {
   const lineas: string[] = []
   let abiertos = 0
   const cerrar = () => { abiertos--; lineas.push(`${'  '.repeat(abiertos + 1)}await api.tick();`, `${'  '.repeat(abiertos)}}`) }
@@ -89,7 +89,7 @@ export function generar(programa: Icono[], linea: (i: Icono) => string | null): 
       lineas.push(veces <= 0 ? `${sangria}while (api.vivo()) {` : `${sangria}for (let _i${abiertos} = 0; _i${abiertos} < ${veces} && api.vivo(); _i${abiertos}++) {`)
       abiertos++
     } else if (i.tipo === FIN) { if (abiertos > 0) cerrar() }
-    else { const l = linea(i); if (l) lineas.push(sangria + l) }
+    else { const l = linea(i); if (l) lineas.push(sangria + (pasos ? `await api.paso(${JSON.stringify(i.id)}); ${l} api.fin(${JSON.stringify(i.id)});` : l)) }
   }
   while (abiertos > 0) cerrar()
   return lineas.join('\n')

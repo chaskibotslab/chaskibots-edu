@@ -15,6 +15,8 @@ import {
 import { IconoEmoji } from '@/components/IconoEmoji'
 import { useExpand } from '@/hooks/useExpand'
 import { useRanuraSimulador } from '@/hooks/useRanuraSimulador'
+import ControlPasos from '@/components/simuladores/ControlPasos'
+import { conPasos } from '@/lib/pasosBloques'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { WeDoMotor, LUCES, type Inclinacion } from './engineWeDo'
 import { crearApiWeDo, SONIDOS } from './apiWeDo'
@@ -23,7 +25,7 @@ import { CURSOS_W, MISIONES_W, MODELOS } from './misionesWeDo'
 import { HubWeDo, bluetoothDisponible, motivoSinBluetooth, type EstadoHub, type PiezaPuerto } from './bluetoothWeDo'
 import { tocarSonido, tocarTono, tocarNotas } from './sonidoWeDo'
 import EditorIconos from '../iconos/EditorIconos'
-import type { Icono } from '../iconos/nucleo'
+import { defDe, textoValor, type Icono } from '../iconos/nucleo'
 import { cambiarProyecto, listarProyectos } from '../iconos/proyectos'
 import { KIT_WEDO, codigoIconos, desdeBloques } from './iconosWeDo'
 
@@ -72,6 +74,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
   const [version, setVersion] = useState(0)
   const [velocidad, setVelocidad] = useState(1)
   const [corriendo, setCorriendo] = useState(false)
+  const [enMarcha, setEnMarcha] = useState<string[]>([])
   const [logrado, setLogrado] = useState(false)
   const [guiaAbierta, setGuiaAbierta] = useState(true)
   const [aviso, setAviso] = useState('')
@@ -202,7 +205,11 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
     return () => ro.disconnect()
   }, [])
 
-  const compilar = (): string => (modoRef.current === 'iconos' ? codigoIconos(iconosRef.current) : libs.current.gen.workspaceToCode(ws.current))
+  const compilar = (pasos = false): string => {
+    if (modoRef.current === 'iconos') return codigoIconos(iconosRef.current, pasos)
+    const { gen } = libs.current, texto = (): string => gen.workspaceToCode(ws.current)
+    return pasos ? conPasos(gen, texto) : texto()
+  }
 
   const marcarLogro = useCallback((id: string) => {
     setLogrado(true)
@@ -214,7 +221,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
     setAviso(''); setLogrado(false); setConfirma('')
     motor.detener(); motor.reiniciar(); motor.mano = mano
     let codigo = ''
-    try { codigo = compilar() } catch (e: any) { setAviso('No pude leer el programa: ' + (e?.message || e)); return }
+    try { codigo = compilar().trim() && compilar(true) } catch (e: any) { setAviso('No pude leer el programa: ' + (e?.message || e)); return }
     if (!codigo.trim()) { setAviso(modoRef.current === 'iconos' ? 'Toca un bloque de la paleta de abajo para ponerlo después de «Al iniciar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».' : 'Arrastra bloques debajo de «▶ al empezar» y pulsa Ejecutar. Si no sabes por dónde empezar, pulsa «Ver solución».'); return }
     setCorriendo(true)
     const token = motor.nuevaEjecucion()
@@ -335,7 +342,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
         {/* Editor de bloques */}
         <div className="relative min-h-[520px] flex-1 border-slate-300 bg-white lg:min-h-[320px] lg:border-r">
           <div ref={divBloques} className={`absolute inset-x-0 bottom-0 top-12 lg:top-0 ${modo === 'texto' ? '' : 'invisible'}`} />
-          {modo === 'iconos' && <div className="absolute inset-x-0 bottom-0 top-12 lg:top-0"><EditorIconos kit={KIT_WEDO} programa={iconos} onCambio={cambiarIconos} bloqueado={corriendo} onEjecutar={ejecutar} onParar={parar} /></div>}
+          {modo === 'iconos' && <div className="absolute inset-x-0 bottom-0 top-12 lg:top-0"><EditorIconos kit={KIT_WEDO} programa={iconos} onCambio={cambiarIconos} bloqueado={corriendo} enMarcha={enMarcha} onEjecutar={ejecutar} onParar={parar} /></div>}
           {!listo && <div className="absolute inset-0 grid place-items-center bg-white text-sm text-slate-500"><Loader2 className="h-6 w-6 animate-spin" /></div>}
           <div className="absolute inset-x-2 top-2 z-10 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [&>*]:shrink-0 lg:left-auto">
             <div className="flex overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-300" title="Cómo quieres programar">
@@ -369,6 +376,11 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
             </div>
             <button onClick={reiniciar} title="Vuelve todo al inicio" className="ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-200"><RotateCcw className="h-3.5 w-3.5" /> Reiniciar</button>
           </div>
+          <ControlPasos
+            pasos={motor.pasos} corriendo={corriendo} espacio={() => (modo === 'texto' ? ws.current : null)} onActivos={setEnMarcha}
+            nombreDe={id => { const i = modo === 'iconos' ? iconos.find(x => x.id === id) : undefined; return i ? [defDe(KIT_WEDO, i.tipo)?.nombre, textoValor(KIT_WEDO, i)].filter(Boolean).join(' · ') : null }}
+            bloqueado={estadoHub.conectado ? 'Con el hub real el programa va a velocidad normal' : undefined}
+          />
 
           {/* Escena 3D */}
           <div className="relative w-full shrink-0 overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm" style={{ aspectRatio: '4 / 3' }}>

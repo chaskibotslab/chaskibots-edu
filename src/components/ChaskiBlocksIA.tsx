@@ -18,6 +18,8 @@ import {
 import { useAuth } from '@/components/AuthProvider'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { ANCHO, ALTO, FONDOS, CATEGORIAS, TOOLBOX, BLOQUES_SOMBRERO, OBJETOS, dinamicos, definirBloques, crearTema, crearGenerador } from './chaskiblocks/bloques'
+import ControlPasos from '@/components/simuladores/ControlPasos'
+import { conPasos, sinPaso } from '@/lib/pasosBloques'
 import { Motor, miraIzquierda, type Proyecto, type SpriteDef, type ScriptCompilado } from './chaskiblocks/motor'
 import { MotorIA } from './chaskiblocks/ia'
 import { proyectoNuevo, proyectoInicial, type Actividad } from './chaskiblocks/actividades'
@@ -445,7 +447,7 @@ export default function ChaskiBlocksIA() {
           Blockly.serialization.workspaces.load({ blocks: s.bloques, variables: p.variables || [] }, h)
           gen.init(h)
           const partes = h.getTopBlocks(true).filter((b: any) => BLOQUES_SOMBRERO.includes(b.type) && b.isEnabled()).map((b: any) => {
-            const c = gen.blockToCode(b)
+            const c = gen.blockToCode(sinPaso(b))
             return { tipo: b.type as string, arg: String(b.getFieldValue('K') ?? b.getFieldValue('M') ?? b.getFieldValue('C') ?? ''), cuerpo: Array.isArray(c) ? c[0] : c }
           })
           const previo = gen.finish('')
@@ -482,7 +484,7 @@ export default function ChaskiBlocksIA() {
     if (!listo) return
     setAviso(null)
     let c: ReturnType<typeof compilar>
-    try { c = compilar() } catch (e: any) { setAviso({ tipo: 'error', texto: 'No pude leer el programa: ' + (e?.message || e) }); return }
+    try { c = conPasos(libs.current.gen, compilar) } catch (e: any) { setAviso({ tipo: 'error', texto: 'No pude leer el programa: ' + (e?.message || e) }); return }
     if (!c.scripts.length) { setAviso({ tipo: 'error', texto: 'Falta un bloque de Eventos. Empieza tu programa con «al presionar Iniciar».' }); return }
     for (const v of proyecto.current.variables || []) if (!(v.name in motor.V)) motor.V[v.name] = 0
 
@@ -938,6 +940,7 @@ export default function ChaskiBlocksIA() {
             <button onClick={() => setRejilla(r => !r)} aria-pressed={rejilla} title="Mostrar u ocultar la cuadrícula de coordenadas" aria-label="Cuadrícula de coordenadas" className={`ml-auto rounded-md border p-1.5 ${rejilla ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}><Grid3x3 className="h-3.5 w-3.5" /></button>
             <button onClick={reiniciarEscenario} title="Limpiar el escenario: borra los dibujos y las variables" aria-label="Limpiar el escenario" className="rounded-md border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-50"><RotateCcw className="h-3.5 w-3.5" /></button>
           </div>
+          <ControlPasos pasos={motor.pasos} corriendo={ejecutando} espacio={() => ws.current} />
 
           <div ref={marcoEscenario} className="relative w-full shrink-0 touch-none select-none overflow-hidden rounded-lg border border-slate-300 bg-white" style={{ aspectRatio: `${ANCHO} / ${ALTO}` }}
             onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar} onPointerDown={() => { motor.raton.abajo = true }}>
