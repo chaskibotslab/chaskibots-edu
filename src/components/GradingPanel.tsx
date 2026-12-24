@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { EDUCATION_LEVELS } from '@/lib/constants'
 import { useAuth } from '@/components/AuthProvider'
-import * as XLSX from 'xlsx'
+import { descargarExcel, hojaDe, type Hoja } from '@/lib/excel'
 
 interface TeacherCourseAssignment {
   courseId: string
@@ -326,8 +326,7 @@ export default function GradingPanel({ initialLevelId = '' }: GradingPanelProps)
     const levelName = EDUCATION_LEVELS.find(l => l.id === selectedLevel)?.name || 'Todos'
     const dateStr = new Date().toISOString().slice(0, 10)
     
-    // Crear workbook
-    const wb = XLSX.utils.book_new()
+    const hojas: Hoja[] = []
     
     // Función para agregar hoja de estudiantes
     const addStudentsSheet = () => {
@@ -341,10 +340,7 @@ export default function GradingPanel({ initialLevelId = '' }: GradingPanelProps)
           'Total Calificaciones': summary?.totalGrades || 0
         }
       })
-      const ws = XLSX.utils.json_to_sheet(data)
-      // Ajustar ancho de columnas
-      ws['!cols'] = [{ wch: 25 }, { wch: 15 }, { wch: 30 }, { wch: 10 }, { wch: 18 }]
-      XLSX.utils.book_append_sheet(wb, ws, 'Estudiantes')
+      hojas.push(hojaDe('Estudiantes', data, [25, 15, 30, 10, 18]))
     }
     
     // Función para agregar hoja de calificaciones
@@ -359,9 +355,7 @@ export default function GradingPanel({ initialLevelId = '' }: GradingPanelProps)
         'Fecha Calificación': g.gradedAt ? new Date(g.gradedAt).toLocaleDateString('es-EC') : '',
         'Calificado Por': g.gradedBy || ''
       }))
-      const ws = XLSX.utils.json_to_sheet(data)
-      ws['!cols'] = [{ wch: 25 }, { wch: 15 }, { wch: 18 }, { wch: 12 }, { wch: 30 }, { wch: 15 }, { wch: 18 }, { wch: 15 }]
-      XLSX.utils.book_append_sheet(wb, ws, 'Calificaciones')
+      hojas.push(hojaDe('Calificaciones', data, [25, 15, 18, 12, 30, 15, 18, 15]))
     }
     
     // Función para agregar hoja de resumen/ranking
@@ -376,9 +370,7 @@ export default function GradingPanel({ initialLevelId = '' }: GradingPanelProps)
         'Lecciones Completadas': s.completedLessons,
         'Última Actividad': s.lastActivity ? new Date(s.lastActivity).toLocaleDateString('es-EC') : ''
       }))
-      const ws = XLSX.utils.json_to_sheet(data)
-      ws['!cols'] = [{ wch: 10 }, { wch: 25 }, { wch: 15 }, { wch: 10 }, { wch: 18 }, { wch: 20 }, { wch: 15 }]
-      XLSX.utils.book_append_sheet(wb, ws, 'Ranking')
+      hojas.push(hojaDe('Ranking', data, [10, 25, 15, 10, 18, 20, 15]))
     }
     
     let filename = ''
@@ -401,7 +393,7 @@ export default function GradingPanel({ initialLevelId = '' }: GradingPanelProps)
     }
     
     // Generar y descargar archivo
-    XLSX.writeFile(wb, filename)
+    descargarExcel(hojas, filename).catch(() => alert('No se pudo crear el archivo de Excel. Inténtalo otra vez.'))
   }
 
   const filteredStudents = students.filter(s => 
