@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 
-vi.mock('../ui/Escena3D', () => ({ EscenaArena: (p: { sensores?: boolean }) => <div data-testid="escena" data-sensores={String(!!p.sensores)} /> }))
+vi.mock('../ui/Escena3D', () => ({ EscenaArena: (p: { sensores?: boolean; corriente?: boolean }) => <div data-testid="escena" data-sensores={String(!!p.sensores)} data-corriente={String(!!p.corriente)} /> }))
 vi.mock('../ui/EditorCodigo', () => ({ default: ({ codigo, soloLectura }: { codigo: string; soloLectura?: boolean }) => <textarea data-testid="editor" readOnly={soloLectura} value={codigo} onChange={() => {}} /> }))
 vi.mock('../ui/taller/ControlRemoto', () => ({ default: () => <div data-testid="control" /> }))
 vi.mock('../ui/taller/PanelCircuito', () => ({ default: () => <div data-testid="circuito" /> }))
@@ -38,6 +38,19 @@ describe('Probar: la escena a pantalla completa con una barra corta y un cajón'
     rerender(<Probar doc={doc} s={simFalsa({ robotCambio: true })} nivel="baja" onNivel={() => {}} onIrA={() => {}} />)
     expect(screen.getByText(/El robot cambió/)).toBeInTheDocument()
     expect(screen.getByText('Sin programa · el robot cambió')).toBeInTheDocument()
+  })
+
+  it('«Corriente» dibuja lo que pasa por los cables, acerca la cámara y explica los colores', async () => {
+    const s = simFalsa()
+    render(<Probar doc={doc} s={s} nivel="baja" onNivel={() => {}} onIrA={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Corriente' }))
+    expect(await screen.findByTestId('escena')).toHaveAttribute('data-corriente', 'true')
+    expect(s.setCamara).toHaveBeenCalledWith('seguir')
+    expect(screen.getByText(/Ejecuta el programa para ver qué pasa/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Señales' }))
+    expect(screen.getByText(/Ejecuta el programa para ver cómo cambia cada pin/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Corriente' }))
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-corriente', 'false')
   })
 
   it('con el programa corriendo muestra Pausa, Detener y Reiniciar, y el estado con la placa', () => {

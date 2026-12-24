@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import {
   AlertTriangle, Camera, ChevronDown, ChevronUp, CircuitBoard, Code2, Eye, Gamepad2, Gauge, Loader2, Map as MapIcon, Maximize2, Minimize2,
-  Navigation, Pause, Pencil, Play, Power, RotateCcw, RotateCw, Send, Square, Terminal, Timer, Trash2, Upload, Video, X, ZoomIn, ZoomOut,
+  Navigation, Pause, Pencil, Play, Power, RotateCcw, RotateCw, Send, Square, Terminal, Timer, Trash2, Upload, Video, Waves, X, Zap, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { pieza } from '../../catalogo/piezas'
 import { GRAVEDADES, type Gravedad } from '../../engine/fisica/mundo'
@@ -22,14 +22,17 @@ import { infoPlaca } from '../../engine/placa'
 import { estadoRadio } from '../../engine/radio'
 import ControlRemoto from './ControlRemoto'
 import PanelCircuito from './PanelCircuito'
+import Senales from './Senales'
+import { COLORES_FLUJO } from '../../engine/flujo'
 import { Carrera, Combate, HUD, PanelPines } from './Indicadores'
 import type { SimulacionTaller } from './useSimulacion'
 
 const EscenaArena = dynamic(() => import('../Escena3D').then(m => m.EscenaArena), { ssr: false })
 
-type Pestana = 'serial' | 'pines' | 'problemas'
+type Pestana = 'serial' | 'senales' | 'pines' | 'problemas'
 const CLAVE_CAJON = 'chaskibots-lab:cajon'
 const CLAVE_SENSORES = 'chaskibots-lab:sensores'
+const CLAVE_CORRIENTE = 'chaskibots-lab:corriente'
 
 interface Props {
   doc: RobotDoc
@@ -51,6 +54,14 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
   // «Sensores»: dibujar en la arena lo que ve cada sensor; se recuerda entre sesiones.
   const [sensores, setSensores] = useState(() => { try { return localStorage.getItem(CLAVE_SENSORES) === '1' } catch { return false } })
   const verSensores = (si: boolean) => { setSensores(si); try { localStorage.setItem(CLAVE_SENSORES, si ? '1' : '0') } catch { /* modo privado */ } }
+  // «Corriente»: puntos que recorren los cables según lo que pasa en la simulación.
+  const [corriente, setCorriente] = useState(() => { try { return localStorage.getItem(CLAVE_CORRIENTE) === '1' } catch { return false } })
+  const verCorriente = (si: boolean) => {
+    setCorriente(si)
+    // De lejos los cables no se distinguen: la cámara se acerca y sigue al robot.
+    if (si && !banco && s.camara === 'libre') { s.setCamara('seguir'); setZoom(z => ({ n: z.n + 1, factor: 0.42 })) }
+    try { localStorage.setItem(CLAVE_CORRIENTE, si ? '1' : '0') } catch { /* modo privado */ }
+  }
   const abiertoSolo = useRef(false)
   const [entrada, setEntrada] = useState('')
   const serialRef = useRef<HTMLPreElement>(null)
@@ -138,6 +149,9 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
               <Eye className="h-4 w-4" /> Sensores
             </button>
           )}
+          <button onClick={() => verCorriente(!corriente)} aria-pressed={corriente} className={`${boton} ${corriente ? '!bg-lab-acento/10 text-lab-acento' : ''}`} title="Ver por qué cables pasa energía o una señal, y hacia dónde">
+            <Zap className="h-4 w-4" /> Corriente
+          </button>
           {!banco && (
             <button onClick={() => setControl(c => !c)} className={`${boton} ${control ? '!bg-lab-acento/10 text-lab-acento' : ''}`} title="Control remoto: manejar el robot con teclado, botones o un control">
               <Gamepad2 className="h-4 w-4" /> Control
@@ -165,13 +179,14 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
       <div className="flex min-h-0 flex-1">
         <div className="lab-escena relative min-h-0 min-w-0 flex-1 overflow-hidden">
           {sim ? (
-            <EscenaArena sim={sim} modoCamara={s.camara} versionArena={s.versionArena} nivel={nivel} onNivel={onNivel} zoom={zoom} sensores={sensores} />
+            <EscenaArena sim={sim} modoCamara={s.camara} versionArena={s.versionArena} nivel={nivel} onNivel={onNivel} zoom={zoom} sensores={sensores} corriente={corriente} />
           ) : (
             <div className="flex h-full items-center justify-center gap-2 text-sm text-lab-suave">
               <Loader2 className="h-5 w-5 animate-spin" /> Preparando física…
             </div>
           )}
           {sim && <HUD tele={tele} robot={!banco} python={python} />}
+          {sim && corriente && <LeyendaCorriente encendido={sinPlaca ? s.encendido : corriendo} sinPlaca={sinPlaca} />}
           {sim && banco && <PanelCircuito sim={sim} tele={tele} silencio={s.silencio} onSilencio={s.setSilencio} onGesto={s.activarSonido} />}
           {sim && tele?.carrera && <Carrera carrera={tele.carrera} onReiniciar={s.reiniciar} />}
           {sim && s.arena.competencia && <Combate sim={sim} tele={tele} reglamento={s.arena.competencia} doc={doc} onReiniciar={s.reiniciar} />}
@@ -233,6 +248,7 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
           <div className="flex h-9 shrink-0 items-center border-b border-lab-borde/20 text-xs">
             {([
               ['serial', 'Monitor serie', Terminal, 0],
+              ['senales', 'Señales', Waves, 0],
               ['pines', 'Pines y sensores', CircuitBoard, 0],
               ['problemas', 'Problemas', AlertTriangle, nProblemas],
             ] as const).map(([id, txt, Icon, n]) => (
@@ -264,6 +280,7 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
                   </div>
                 </div>
               )}
+              {pestana === 'senales' && <Senales doc={doc} sim={sim} corriendo={corriendo} />}
               {pestana === 'pines' && <PanelPines tele={tele} />}
               {pestana === 'problemas' && (
                 <div className="space-y-1.5 p-3 text-xs">
@@ -280,6 +297,21 @@ export default function Probar({ doc, s, nivel, onNivel, onIrA }: Props) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Qué significa cada color de la vista «Corriente». */
+function LeyendaCorriente({ encendido, sinPlaca }: { encendido: boolean; sinPlaca: boolean }) {
+  const filas = [['Energía', COLORES_FLUJO.energia], ['Regreso a tierra', COLORES_FLUJO.tierra], ['Señales de los pines', COLORES_FLUJO.senal], ['Motores y LED', COLORES_FLUJO.motor]] as const
+  return (
+    <div className="lab-vidrio pointer-events-none absolute bottom-12 left-3 z-10 max-w-[15rem] px-3 py-2 text-xs">
+      {encendido ? (
+        <ul className="space-y-1">
+          {filas.map(([txt, color]) => <li key={txt} className="flex items-center gap-2 text-lab-tinta2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />{txt}</li>)}
+          <li className="pt-0.5 text-lab-suave">Más rápido significa más fuerza.</li>
+        </ul>
+      ) : <p className="text-lab-tinta2">{sinPlaca ? 'Enciende el circuito' : 'Ejecuta el programa'} para ver qué pasa por cada cable.</p>}
     </div>
   )
 }

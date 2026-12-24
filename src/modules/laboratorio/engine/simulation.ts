@@ -20,6 +20,7 @@ import type { WorkerIn, WorkerOut } from './avr.worker'
 import type { PythonIn } from './python.worker'
 import { planCircuito, type ControlesCircuito, type EstadoCircuito, type PlanCircuito } from './circuito'
 import { avisosEnsamblaje } from './ensamblaje'
+import type { EstadoFlujo } from './flujo'
 import { Limpieza } from './limpieza'
 import { Cronometro, type EstadoCarrera } from './cronometro'
 import { Mundo, iniciarRapier, type Gravedad } from './fisica/mundo'
@@ -235,6 +236,20 @@ export class Simulacion {
   get pinesActuales(): Record<string, PinReport> { return this.cargado ? this.pines : {} }
   get lecturasActuales(): LecturaSensor[] { return this.sensores }
   get circuitoActual(): EstadoCircuito | null { return this.estadoCircuito }
+
+  /** Segundos simulados desde que arrancó el programa. */
+  get tiempo(): number { return this.tiempoSim }
+
+  /** Lo que circula ahora por los cables (ver flujo.ts). Sin programa la placa se dibuja sin energía. */
+  get estadoFlujo(): EstadoFlujo {
+    const motores: Record<string, number> = {}
+    for (const r of this.fisica.ruedas) motores[r.motor] = r.volts
+    return {
+      encendido: this.plan.mcu ? this.cargado : !this.controles.pilaApagada,
+      pines: this.pinesActuales, lecturas: this.sensores, circuito: this.estadoCircuito, motores,
+      botones: this.controles.botones, vLogica: infoPlaca(this.doc).vLogica,
+    }
+  }
 
   /** Presionar o soltar un pulsador de la protoboard. */
   presionar(inst: string, presionado: boolean) {

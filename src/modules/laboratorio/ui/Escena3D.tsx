@@ -410,7 +410,7 @@ export function pisoAula(arena: Simulacion['arena']): number {
   return -GROSOR_PISO
 }
 
-export function EscenaArena({ sim, modoCamara, versionArena, nivel, onNivel, zoom, sensores = false }: { sim: Simulacion; modoCamara: ModoCamara; versionArena: number; nivel: NivelCalidad; onNivel: (n: NivelCalidad) => void; zoom?: PedidoZoom; sensores?: boolean }) {
+export function EscenaArena({ sim, modoCamara, versionArena, nivel, onNivel, zoom, sensores = false, corriente = false }: { sim: Simulacion; modoCamara: ModoCamara; versionArena: number; nivel: NivelCalidad; onNivel: (n: NivelCalidad) => void; zoom?: PedidoZoom; sensores?: boolean; corriente?: boolean }) {
   const q = CALIDADES[nivel]
   const arena = sim.arena
   const bajo = pisoAula(arena)
@@ -427,7 +427,7 @@ export function EscenaArena({ sim, modoCamara, versionArena, nivel, onNivel, zoo
       {arena.banco ? <Mesa3D /> : <Arena3D sim={sim} version={versionArena} bajo={bajo} onColocar={colocar} />}
       {sim.limpieza && <Polvo sim={sim} version={versionArena} />}
       {!arena.banco && !sim.limpieza && <Rastro sim={sim} version={versionArena} />}
-      {arena.banco ? <Robot3D doc={sim.doc} sim={sim} /> : <ArrastreRobot sim={sim}><Robot3D doc={sim.doc} sim={sim} /></ArrastreRobot>}
+      {arena.banco ? <Robot3D doc={sim.doc} sim={sim} corriente={corriente} /> : <ArrastreRobot sim={sim}><Robot3D doc={sim.doc} sim={sim} corriente={corriente} /></ArrastreRobot>}
       {sensores && !arena.banco && <Sensores3D sim={sim} />}
       {arena.senuelo && <Senuelo3D sim={sim} />}
       {arena.banco && sim.plan.ultrasonidos.length > 0 && <Mano3D sim={sim} />}
