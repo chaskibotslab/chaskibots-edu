@@ -56,6 +56,8 @@ const y = (a: any, b: any) => B('logic_operation', { fields: { OP: 'AND' }, inpu
 const o = (a: any, b: any) => B('logic_operation', { fields: { OP: 'OR' }, inputs: { A: { block: a }, B: { block: b } } })
 const esperarHasta = (cond: any) => B('ctl_esperar_hasta', { inputs: { C: { block: cond } } })
 const parteY = (parte: string) => B('ia_parte_y', { fields: { P: parte } })
+const haceGesto = (g: string) => B('ia_gesto', { fields: { G: g } })
+const cara = (e: string) => B('ia_cara', { fields: { E: e } })
 const cuenta = (objeto: string) => B('ia_obj_cuenta', { fields: { O: objeto } })
 /** Una pregunta de trivia: suma 10 puntos si la respuesta contiene la clave; si no, quita una vida. */
 const pregunta = (texto: string, clave: string, explicacion: string) => [
@@ -91,6 +93,8 @@ export interface Actividad {
   /** La idea de inteligencia artificial que se aprende, en palabras de niño. */
   idea: string
   necesita: string
+  /** La IA no reconoce nada hasta que el alumno graba sus ejemplos. */
+  entrenas?: boolean
   pasos: string[]
   reto: string
   solucion: () => Proyecto
@@ -156,6 +160,7 @@ export const ACTIVIDADES: Actividad[] = [
     ], { variables: variables('puntos') }),
   },
   {
+    entrenas: true,
     id: 'semaforo', emoji: '🚦', titulo: 'Semáforo inteligente', nivel: 'Inicial', tipo: 'IA · Imagen', minutos: 25,
     resumen: 'Entrena a la IA para reconocer verde y rojo. El carro avanza solo cuando ve verde.',
     idea: 'La IA aprende con ejemplos. Tú le muestras muchas fotos de «verde» y de «rojo», y ella encuentra sola en qué se parecen. Así aprenden a ver los carros autónomos.',
@@ -178,25 +183,26 @@ export const ACTIVIDADES: Actividad[] = [
     ], { clases: ['Verde', 'Rojo'] }),
   },
   {
-    id: 'piedra-papel', emoji: '✌️', titulo: 'Piedra, papel o tijera', nivel: 'Avanzado', tipo: 'IA · Imagen', minutos: 40,
-    resumen: 'Enseña a la IA a reconocer tu mano y juega contra Chaski.',
-    idea: 'Clasificar es poner cada cosa en su grupo. Tu modelo tiene tres grupos (piedra, papel, tijera) y decide a cuál se parece más lo que ve. Con más ejemplos y más variados, se equivoca menos.',
-    necesita: 'Cámara y tu mano.',
+    id: 'piedra-papel', emoji: '✌️', titulo: 'Piedra, papel o tijera', nivel: 'Avanzado', tipo: 'IA · Cuerpo', minutos: 35,
+    resumen: 'Juega contra Chaski con tu mano de verdad. La IA ya sabe reconocer los tres gestos.',
+    idea: 'La IA encuentra 21 puntos en tu mano (las articulaciones) y con ellos sabe qué dedos están estirados. Se entrenó con miles de fotos de manos de muchas personas, por eso reconoce la tuya sin que grabes nada.',
+    necesita: 'Cámara y tu mano, a unos 50 cm y con buena luz.',
     pasos: [
-      'Abre «Entrenar modelo». Graba unos 25 ejemplos de tu mano en cada clase: Piedra (puño), Papel (mano abierta) y Tijera (dos dedos). Cambia la posición y la distancia.',
-      'Crea tres variables: «yo», «robot» y «puntos».',
-      'Chaski cuenta: «decir Piedra, papel o… durante 1.5 segundos» y «decir ¡tijera! durante 0.8 segundos».',
-      'Guarda tu jugada como número: «si ¿la IA ve Piedra?»: fijar yo a 1; Papel: 2; Tijera: 3.',
+      'Crea tres variables: «yo», «robot» y «puntos». Enciende el video para verte en el escenario.',
+      'Chaski cuenta: «decir Piedra, papel o… durante 1.5 segundos» y «decir ¡tijera! durante 1 segundo».',
+      'Guarda tu jugada como número con «¿mi mano hace…?» (IA · Cuerpo): puño fija «yo» a 1; mano abierta, a 2; paz (dos dedos), a 3.',
       'Chaski elige al azar: «fijar robot a número al azar entre 1 y 3» y «cambiar al disfraz número (robot + 1)» para mostrar su mano.',
       'Decide quién gana: si yo = robot es empate. Ganas si (yo − robot) es 1 o es −2. Si ganas, suma 1 a puntos.',
+      'Si «yo» es 0, la IA no vio ningún gesto: que Chaski lo diga y no cuente la ronda.',
       'Mete todo dentro de un «por siempre» para jugar muchas rondas.',
     ],
     reto: 'Agrega una variable «puntos robot» y termina el juego cuando alguien llegue a 5.',
     solucion: () => proyecto('Piedra, papel o tijera', 'cielo', [
-      personaje('s1', 'Chaski', ['🤖', '✊', '✋', '✌️'], 0, -20, bloques(guion(40, 40, bandera(), fijar('puntos', n(0)), siempre(
-        disfraz(1), decir('Piedra, papel o…', 1.5), decir('¡tijera!', 0.8),
+      personaje('s1', 'Chaski', ['🤖', '✊', '✋', '✌️'], 0, -20, bloques(guion(40, 40, bandera(), fijar('puntos', n(0)), video(true), siempre(
+        disfraz(1), decir('Piedra, papel o…', 1.5), decir('¡tijera!', 1),
         fijar('yo', n(0)),
-        si(iaVe('Piedra'), fijar('yo', n(1))), si(iaVe('Papel'), fijar('yo', n(2))), si(iaVe('Tijera'), fijar('yo', n(3))),
+        si(haceGesto('puno'), fijar('yo', n(1))), si(haceGesto('abierta'), fijar('yo', n(2))), si(haceGesto('paz'), fijar('yo', n(3))),
+        siSino(comparar(con(leer('yo'), n(0)), 'EQ', n(0)), [decir('No vi tu mano. Otra vez.', 1.5)], [
         fijar('robot', con(B('math_random_int', { inputs: { FROM: n(1), TO: n(3) } }), n(1))),
         B('ap_disfraz_num', { inputs: { N: con(suma(con(leer('robot'), n(1)), n(1)), n(1)) } }),
         siSino(comparar(con(leer('yo'), n(0)), 'EQ', con(leer('robot'), n(0))),
@@ -205,35 +211,37 @@ export const ACTIVIDADES: Actividad[] = [
             A: { block: comparar(con(resta(con(leer('yo'), n(0)), con(leer('robot'), n(0))), n(0)), 'EQ', n(1)) },
             B: { block: comparar(con(resta(con(leer('yo'), n(0)), con(leer('robot'), n(0))), n(0)), 'EQ', n(-2)) } } }),
             [sumar('puntos', 1), sonido('moneda'), decir('¡Ganaste!', 2)],
-            [sonido('láser'), decir('¡Gané yo!', 2)])])))), { tam: 180 }),
-    ], { clases: ['Piedra', 'Papel', 'Tijera'], variables: variables('yo', 'robot', 'puntos') }),
+            [sonido('láser'), decir('¡Gané yo!', 2)])])])))), { tam: 120 }),
+    ], { variables: variables('yo', 'robot', 'puntos') }),
   },
   {
     id: 'reciclaje', emoji: '♻️', titulo: 'Robot reciclador', nivel: 'Intermedio', tipo: 'IA · Imagen', minutos: 35,
-    resumen: 'La IA mira un residuo y Chaski te dice en qué tacho va.',
-    idea: 'La IA puede ayudar a cuidar el planeta. En las plantas de reciclaje hay cámaras con IA que separan los residuos. Tu modelo hace lo mismo en pequeño.',
-    necesita: 'Cámara y residuos limpios: una botella plástica, una hoja de papel y una cáscara de fruta.',
+    resumen: 'Muestra un residuo a la cámara y Chaski te dice en qué tacho va. Ya viene entrenado con fotos reales.',
+    idea: 'Las plantas de reciclaje usan cámaras con IA para separar residuos. Este modelo aprendió con más de 2.000 fotos reales de TrashNet, un conjunto de datos libre de la Universidad de Stanford. Aun así se equivoca: con vidrio y plástico transparentes, incluso las personas dudan.',
+    necesita: 'Cámara, un fondo claro (una hoja o la mesa) y residuos limpios: botella de plástico, papel o cartón, frasco de vidrio, lata.',
     pasos: [
-      'Abre «Entrenar modelo» y graba unos 20 ejemplos por clase: Plástico (botella), Papel (hoja) y Orgánico (cáscara). Gira cada objeto mientras grabas.',
+      'Pon el residuo delante de un fondo claro, que ocupe casi toda la imagen, y mira en «IA en vivo» qué clase reconoce y con cuánta seguridad.',
       'Con Chaski: «cuando la IA vea Plástico» → «enviar el mensaje plastico» y «decir en voz alta Plástico: va al tacho azul».',
-      'Haz lo mismo para Papel (mensaje «papel», tacho gris) y Orgánico (mensaje «organico», tacho verde).',
+      'Haz lo mismo con Papel o cartón (tacho gris), Vidrio (tacho blanco) y Metal (tacho azul, con los reciclables).',
       'Selecciona el Tacho. «al recibir el mensaje plastico» → «cambiar al disfraz número 2» (azul).',
-      'Agrega «al recibir papel» → disfraz 3 (gris) y «al recibir organico» → disfraz 4 (verde).',
-      'Presiona Iniciar y muestra cada residuo a la cámara.',
+      'Agrega «al recibir papel» → disfraz 3 (gris), «al recibir vidrio» → disfraz 4 (blanco) y «al recibir metal» → disfraz 2 (azul).',
+      'Prueba diez residuos y anota cuántos acierta. Si uno falla siempre, abre «Entrenar modelo» y graba unos 15 ejemplos en su clase.',
     ],
-    reto: 'Agrega la clase «Nada» (la mesa vacía) para que Chaski no hable cuando no hay residuo.',
+    reto: 'Usa «seguridad de la IA»: si es menor que 70, que Chaski diga «No estoy seguro, revísalo tú». Así trabajan las plantas reales.',
     solucion: () => proyecto('Robot reciclador', 'pradera', [
       personaje('s1', 'Chaski', ['🤖'], -110, -40, bloques(
-        guion(40, 40, bandera(), decir('Muéstrame un residuo', 3)),
-        guion(40, 170, cuandoVea('Plástico'), enviar('plastico'), hablar('Plástico: va al tacho azul')),
-        guion(40, 330, cuandoVea('Papel'), enviar('papel'), hablar('Papel: va al tacho gris')),
-        guion(40, 490, cuandoVea('Orgánico'), enviar('organico'), hablar('Orgánico: va al tacho verde'))), { tam: 150 }),
-      personaje('s2', 'Tacho', ['🗑️', '🟦', '⬜', '🟩'], 120, -40, bloques(
+        guion(40, 40, bandera(), video(true), decir('Muéstrame un residuo', 3)),
+        guion(40, 240, cuandoVea('Plástico'), enviar('plastico'), hablar('Plástico: va al tacho azul')),
+        guion(40, 420, cuandoVea('Papel o cartón'), enviar('papel'), hablar('Papel o cartón: va al tacho gris')),
+        guion(40, 600, cuandoVea('Vidrio'), enviar('vidrio'), hablar('Vidrio: va al tacho blanco')),
+        guion(40, 780, cuandoVea('Metal'), enviar('metal'), hablar('Metal: va al tacho azul, con los reciclables'))), { tam: 110 }),
+      personaje('s2', 'Tacho', ['🗑️', '🟦', '🩶', '⬜'], 150, -90, bloques(
         guion(40, 40, bandera(), disfraz(1)),
         guion(40, 170, alRecibir('plastico'), disfraz(2), sonido('pop')),
         guion(40, 330, alRecibir('papel'), disfraz(3), sonido('pop')),
-        guion(40, 490, alRecibir('organico'), disfraz(4), sonido('pop'))), { tam: 170 }),
-    ], { clases: ['Plástico', 'Papel', 'Orgánico'] }),
+        guion(40, 490, alRecibir('vidrio'), disfraz(4), sonido('pop')),
+        guion(40, 650, alRecibir('metal'), disfraz(2), sonido('pop'))), { tam: 130 }),
+    ], { clases: ['Plástico', 'Papel o cartón', 'Vidrio', 'Metal'], modelo: '/modelos-ia/reciclaje.json' }),
   },
   {
     id: 'payaso', emoji: '🤡', titulo: 'Nariz de payaso', nivel: 'Inicial', tipo: 'IA · Cuerpo', minutos: 15,
@@ -324,6 +332,86 @@ export const ACTIVIDADES: Actividad[] = [
         si(oyo('adiós'), hablar('Hasta luego'), B('ctl_detener', { fields: { Q: 'todo' } }))))), { tam: 160 }),
     ]),
   },
+  // ------------------------------------------------------------ casos del mundo real
+  {
+    id: 'sueno', emoji: '😴', titulo: 'Detector de sueño al volante', nivel: 'Intermedio', tipo: 'IA · Cuerpo', minutos: 35,
+    resumen: 'La cámara vigila tus ojos y suena una alarma si los cierras más de un segundo.',
+    idea: 'Muchos camiones y autos modernos llevan esta misma cámara. La clave no es detectar un ojo cerrado, porque parpadeamos unas 15 veces por minuto, sino medir cuánto tiempo sigue cerrado.',
+    necesita: 'Cámara a la altura de la cara y buena luz. Con lentes oscuros no funciona.',
+    pasos: [
+      'Crea la variable «cerrados». Al iniciar, fíjala a 0 y enciende el video.',
+      'Dentro de un «por siempre» usa «si … si no» con «ojos cerrados en mi cara > 50» (IA · Cuerpo).',
+      'Si están cerrados, «sumar 1 a cerrados». Si no, «fijar cerrados a 0» y «cambiar al disfraz número 1».',
+      'Agrega «esperar 0.2 segundos» para medir cinco veces por segundo.',
+      'Si «cerrados > 5» (más de un segundo), cambia al disfraz 2, haz sonar la alarma y di «¡Despierta!».',
+      'Prueba parpadeando normal: la alarma no debe sonar. Después cierra los ojos dos segundos.',
+    ],
+    reto: 'Los bostezos también avisan del cansancio: cuenta cuántas veces «boca abierta» pasa de 60 y recomienda descansar al tercero.',
+    solucion: () => proyecto('Detector de sueño', 'noche', [
+      personaje('s1', 'Copiloto', ['😀', '😠'], 150, -90, bloques(guion(40, 40, bandera(), fijar('cerrados', n(0)), video(true), siempre(
+        siSino(comparar(con(cara('ojos_cerrados'), n(0)), 'GT', n(50)), [sumar('cerrados', 1)], [fijar('cerrados', n(0)), disfraz(1)]),
+        esperar(0.2),
+        si(comparar(con(leer('cerrados'), n(0)), 'GT', n(5)), disfraz(2), sonido('alarma'), decir('¡Despierta! Detente a descansar.', 1))))), { tam: 110 }),
+    ], { variables: variables('cerrados') }),
+  },
+  {
+    id: 'sin-tocar', emoji: '💡', titulo: 'Interruptor sin tocar', nivel: 'Inicial', tipo: 'IA · Cuerpo', minutos: 20,
+    resumen: 'Enciende y apaga la luz con un gesto, como en los hospitales, donde se evita tocar botones.',
+    idea: 'Un gesto se vuelve una orden. En un quirófano el médico cambia de imagen sin tocar nada, para no ensuciarse las manos. La IA reconoce la forma de la mano y tu programa decide qué hacer.',
+    necesita: 'Cámara y tu mano, a unos 50 cm.',
+    pasos: [
+      'El Foco tiene dos disfraces: apagado y encendido. Al iniciar, usa el disfraz 1 y enciende el video.',
+      'Dentro de un «por siempre»: «si ¿mi mano hace mano abierta? entonces» cambia al disfraz 2.',
+      'Agrega otro «si»: con puño, vuelve al disfraz 1.',
+      'Prueba con cada mano, de cerca y de lejos. ¿Hasta qué distancia funciona?',
+    ],
+    reto: 'Agrega un ventilador: que encienda con «pulgar arriba» y se apague con «pulgar abajo».',
+    solucion: () => proyecto('Interruptor sin tocar', 'noche', [
+      personaje('s1', 'Foco', ['🌙', '💡'], 150, 70, bloques(guion(40, 40, bandera(), disfraz(1), video(true), siempre(
+        si(haceGesto('abierta'), disfraz(2)), si(haceGesto('puno'), disfraz(1))))), { tam: 130 }),
+    ]),
+  },
+  {
+    id: 'puerta', emoji: '🏠', titulo: 'Puerta automática', nivel: 'Inicial', tipo: 'IA · Objetos', minutos: 20,
+    resumen: 'La puerta se abre cuando la IA ve a una persona, y se cierra cuando ya no hay nadie.',
+    idea: 'Una puerta con sensor de movimiento también se abre si pasa un perro. Con IA, la puerta sabe qué está viendo: aquí solo se abre para personas.',
+    necesita: 'Cámara.',
+    pasos: [
+      'La Puerta tiene dos disfraces: cerrada (rojo) y abierta (verde). Al iniciar, usa el 1 y enciende el video.',
+      'Dentro de un «por siempre» usa «si … si no» con «¿la IA detecta persona?» (IA · Objetos).',
+      'Si hay una persona, cambia al disfraz 2. Si no, espera 1 segundo y vuelve al disfraz 1.',
+      'Sal de la imagen y vuelve a entrar. Prueba también con un peluche: ¿se abre?',
+    ],
+    reto: 'Haz un control de acceso: que solo abra si ve una persona y además hace el gesto «paz».',
+    solucion: () => proyecto('Puerta automática', 'blanco', [
+      personaje('s1', 'Puerta', ['🔴', '🟢'], 170, -80, bloques(guion(40, 40, bandera(), disfraz(1), video(true), siempre(
+        siSino(detecta('person'), [disfraz(2)], [esperar(1), disfraz(1)]), esperar(0.2)))), { tam: 130 }),
+    ]),
+  },
+  {
+    id: 'postura', emoji: '🧒', titulo: 'Entrenador de postura', nivel: 'Intermedio', tipo: 'IA · Cuerpo', minutos: 35,
+    resumen: 'Te avisa cuando te encorvas frente a la computadora, comparando tu postura con la que tenías al empezar.',
+    idea: 'El programa no sabe cuál es una buena postura para ti: primero la mide y la guarda. Eso se llama calibrar, y lo hacen casi todos los aparatos que miden el cuerpo.',
+    necesita: 'Cámara que vea tu cabeza y tus dos hombros.',
+    pasos: [
+      'Crea las variables «buena» y «ahora». Enciende el video, usa «esperar hasta que ¿la IA ve mi nariz?» y di «Siéntate derecho» durante 4 segundos.',
+      'Calibra: «fijar buena a (y de mi nariz − y de mi hombro derecho)». Es la altura de tu cabeza sobre el hombro.',
+      'Dentro de un «por siempre», mide lo mismo en «ahora».',
+      'Si «ahora» es menor que «buena − 15», te encorvaste: cambia al disfraz 2 y avisa. Si no, usa el disfraz 1.',
+      'Espera 1 segundo entre medidas. Prueba acercando la cabeza a la pantalla.',
+    ],
+    reto: 'Agrega un contador de avisos y, al llegar a 5, recomienda levantarte y estirar.',
+    solucion: () => {
+      const altura = () => resta(con(parteY('nose'), n(0)), con(parteY('right_shoulder'), n(0)))
+      return proyecto('Entrenador de postura', 'cielo', [
+        personaje('s1', 'Entrenador', ['😀', '😠'], 170, -100, bloques(guion(40, 40, bandera(), video(true), esperarHasta(B('ia_parte_visible', { fields: { P: 'nose' } })), decir('Siéntate derecho', 4), fijar('buena', v(altura())), sonido('campana'), siempre(
+          fijar('ahora', v(altura())),
+          siSino(comparar(con(leer('ahora'), n(0)), 'LT', v(resta(con(leer('buena'), n(0)), n(15)))), [disfraz(2), decir('Endereza la espalda', 1.5)], [disfraz(1)]),
+          esperar(1)))), { tam: 100 }),
+      ], { variables: variables('buena', 'ahora') })
+    },
+  },
+
   // ------------------------------------------------------------ nivel avanzado
   {
     id: 'pong', emoji: '⚽', titulo: 'Pong contra la computadora', nivel: 'Avanzado', tipo: 'Programación', minutos: 45,
@@ -401,6 +489,7 @@ export const ACTIVIDADES: Actividad[] = [
     ], { variables: variables('puntos', 'vidas') }),
   },
   {
+    entrenas: true,
     id: 'calidad', emoji: '✅', titulo: 'Control de calidad con IA', nivel: 'Avanzado', tipo: 'IA · Imagen', minutos: 45,
     resumen: 'Como en una fábrica: la IA revisa piezas, cuenta buenas y defectuosas, y solo decide cuando está segura.',
     idea: 'Un modelo siempre responde algo, aunque dude. Por eso se usa un umbral: si la seguridad es menor al 80 %, el sistema no decide. Además cuenta cada pieza una sola vez esperando a que la mesa quede vacía.',

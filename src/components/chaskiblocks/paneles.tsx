@@ -62,6 +62,7 @@ export function PanelActividades({ alElegir, alCerrar }: { alElegir: (a: Activid
                 <div className="mb-1 flex flex-wrap items-center gap-1.5">
                   <Etiqueta tipo={a.tipo} />
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{a.nivel}</span>
+                  <Entrena a={a} />
                   <span className="ml-auto flex items-center gap-0.5 text-[11px] text-slate-500"><Clock className="h-3 w-3" />{a.minutos} min</span>
                 </div>
                 <h3 className="text-sm font-bold text-slate-900">{a.titulo}</h3>
@@ -79,6 +80,7 @@ export function PanelActividades({ alElegir, alCerrar }: { alElegir: (a: Activid
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 <Etiqueta tipo={vista.tipo} />
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{vista.nivel}</span>
+                <Entrena a={vista} />
                 <span className="flex items-center gap-0.5 text-[11px] text-slate-500"><Clock className="h-3 w-3" />{vista.minutos} min · {vista.pasos.length} pasos</span>
               </div>
               <p className="text-sm text-slate-700">{vista.resumen}</p>
@@ -119,6 +121,13 @@ function CampoNombre({ valor, alCambiar, etiqueta }: { valor: string; alCambiar:
   const confirmar = () => { const v = texto.trim().slice(0, 18); if (v && v !== valor) alCambiar(v); else setTexto(valor) }
   return <input value={texto} onChange={e => setTexto(e.target.value)} onBlur={confirmar} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} aria-label={etiqueta}
     className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-semibold text-slate-900 focus:border-slate-500 focus:outline-none" />
+}
+
+/** Dice de entrada si la IA ya reconoce al abrir o si hay que enseñarle primero. */
+function Entrena({ a }: { a: Actividad }) {
+  if (a.entrenas) return <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tú entrenas la IA</span>
+  if (!a.tipo.startsWith('IA')) return null
+  return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Funciona al abrir</span>
 }
 
 export function PanelEntrenar({ ia, clases, miniaturas, alGrabar, alRenombrar, alAgregarClase, alQuitarClase, alBorrarClase, alCerrar }: {

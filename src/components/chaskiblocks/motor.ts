@@ -36,6 +36,8 @@ export interface Proyecto {
   variables: any[]
   clases: string[]
   entrenamiento?: any
+  /** Entrenamiento con fotos reales que viene con el sitio (archivo en /modelos-ia). */
+  modelo?: string
 }
 
 export interface ScriptCompilado { spriteId: string; tipo: string; arg: string; fn: (api: any, V: any) => Promise<void> }
@@ -412,6 +414,8 @@ export class Motor {
       parteY: (p: string) => parte(p)?.y ?? 0,
       parteDist: (a: string, b: string) => { const p = parte(a), q = parte(b); return p?.ok && q?.ok ? Math.round(Math.hypot(p.x - q.x, p.y - q.y)) : 0 },
       dedos: () => ia.dedos,
+      cara: (e: 'ojos_cerrados' | 'boca_abierta' | 'sonrisa' | 'cejas') => ia.cara?.[e] ?? 0,
+      caraVisible: () => !!ia.cara?.visible,
       gesto: (g: string) => ia.gesto === g,
       escuchar: async () => {
         if (!ia.vozDisponible()) { m.alError('Este navegador no reconoce la voz. Usa Google Chrome o Microsoft Edge.'); ia.oido = ''; await pausa(800); return }

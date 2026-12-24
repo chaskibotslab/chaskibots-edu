@@ -1,0 +1,11 @@
+Modelos de IA de ChaskiBlocks
+
+efficientdet_lite2.tflite, face_landmarker.task, gesture_recognizer.task,
+mobilenet_v3_large.tflite, pose_landmarker_lite.task y mediapipe/
+  Google MediaPipe. Licencia Apache 2.0. https://ai.google.dev/edge/mediapipe
+
+reciclaje.json
+  Entrenado por ChaskiBots con las 2.390 fotos de plástico, papel, cartón, vidrio
+  y metal de TrashNet (Gary Thung y Mindy Yang). Licencia MIT, Copyright (c) 2017 Gary Thung.
+  https://github.com/garythung/trashnet
+  Acierto medido con fotos que no vio al entrenar: 91 %.
