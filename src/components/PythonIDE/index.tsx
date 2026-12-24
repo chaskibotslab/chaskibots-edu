@@ -9,7 +9,7 @@ import {
   Loader2, Package, Maximize2, Minimize2, X, FileArchive,
   GraduationCap, Trophy, Star, CheckCircle2, Circle, ClipboardCheck,
   Rocket, Brain, Zap, Database, Globe, Cpu, Eye, AlertTriangle, Save,
-  Camera, VideoOff, Usb, Unplug
+  Camera, VideoOff, Usb, Unplug, Footprints
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useAuth } from '@/components/AuthProvider'
@@ -21,6 +21,7 @@ import {
   onSerialStateChange, onSerialLine, connectSerial, disconnectSerial,
 } from '@/lib/pythonRunner'
 
+const PasoAPaso = dynamic(() => import('@/components/PasoAPaso'), { ssr: false })
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false })
 
 // ============================================================
@@ -219,6 +220,7 @@ export default function PythonIDE({ toolMode }: { toolMode?: boolean } = {}) {
   const [isSending, setIsSending] = useState(false)
   const [sendSuccess, setSendSuccess] = useState(false)
   
+  const [pasoAPaso, setPasoAPaso] = useState<string | null>(null)
   const outputRef = useRef<HTMLDivElement>(null)
   const runShortcutRef = useRef<() => void>(() => {})
 
@@ -873,6 +875,14 @@ export default function PythonIDE({ toolMode }: { toolMode?: boolean } = {}) {
                 {isRunning ? 'Ejecutando...' : 'Ejecutar'}
                 {!isRunning && <span className="hidden sm:inline text-[9px] font-normal opacity-70 ml-0.5">⌘/Ctrl+Enter</span>}
               </button>
+              <button
+                onClick={() => setPasoAPaso(files[activeFile].content)}
+                disabled={isRunning || !pyodideReady}
+                title="Ver qué hace cada línea y cómo cambian las variables"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-600 px-3 py-1.5 text-xs font-medium text-gray-200 transition-transform duration-150 hover:bg-gray-700/50 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Footprints className="h-3.5 w-3.5" /> Paso a paso
+              </button>
               {isRunning && (
                 <button onClick={() => setIsRunning(false)} className="flex items-center gap-1 px-3 py-1.5 bg-red-600/80 hover:bg-red-500 text-white rounded-lg text-xs transition-colors">
                   <Square className="w-3 h-3" /> Stop
@@ -1144,6 +1154,8 @@ export default function PythonIDE({ toolMode }: { toolMode?: boolean } = {}) {
           </div>
         )}
       </div>
+
+      {pasoAPaso !== null && <PasoAPaso codigo={pasoAPaso} titulo={files[activeFile].name} onCerrar={() => setPasoAPaso(null)} />}
 
       {/* Lightbox: ampliar gráficos/imágenes de la terminal (clic para cerrar) */}
       {lightboxImg && (

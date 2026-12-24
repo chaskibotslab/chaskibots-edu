@@ -15,6 +15,8 @@
  *  - Tracebacks de Python limpios
  */
 
+import { MAX_MS, MAX_PASOS, PY_TRAZAR, type Traza } from './pythonPasos'
+
 declare global {
   interface Window {
     loadPyodide: any
@@ -614,6 +616,26 @@ export async function runPython(code: string, opts: PyRunOptions = {}): Promise<
   pyodide.setStderr()
 
   return { lines, images, error, elapsedMs }
+}
+
+/**
+ * Corre un programa de clase en su propio espacio y con límite de tiempo.
+ * Con `registrar` anota cada paso para la animación «Ver paso a paso».
+ */
+export async function trazarPython(code: string, registrar: boolean, onStatus?: (msg: string) => void): Promise<Traza> {
+  const pyodide = await ensurePyodide(onStatus)
+  window.__chaskiInput = (promptText: string) => window.prompt(promptText || 'Entrada (input):')
+  try {
+    await withTimeout(pyodide.loadPackagesFromImports(code), 20000, 'timeout instalando paquetes')
+  } catch { /* si falta un paquete, el import lo dirá con su propio error */ }
+  const espacio = pyodide.toPy({})
+  try {
+    pyodide.runPython(PY_TRAZAR, { globals: espacio })
+    const trazar = espacio.get('__chaski_trazar')
+    try {
+      return JSON.parse(trazar(code, registrar, MAX_PASOS, MAX_MS)) as Traza
+    } finally { trazar.destroy() }
+  } finally { espacio.destroy() }
 }
 
 /** Instala un paquete explícitamente (botones de pip install) */

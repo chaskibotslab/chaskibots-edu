@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -9,10 +9,14 @@ import Footer from '@/components/Footer'
 import {
   BookOpen, Code, Play, ChevronRight, ChevronLeft, Copy, Check,
   Lightbulb, Terminal, ArrowLeft, Loader2, RotateCcw, Zap,
-  CheckCircle2, ChevronDown, Eye, EyeOff, Brain, Circle
+  CheckCircle2, ChevronDown, Brain, Circle, Footprints
 } from 'lucide-react'
 import { useAuth } from '@/components/AuthProvider'
 
+import { trazarPython } from '@/lib/pythonRunner'
+import { pareceCodigoPython, revisarReto, type Revision } from '@/lib/pythonPasos'
+
+const PasoAPaso = dynamic(() => import('@/components/PasoAPaso'), { ssr: false })
 const AILab = dynamic(() => import('@/components/AILab'), { ssr: false })
 
 interface Example {
@@ -54,6 +58,15 @@ interface Course {
   title: string
 }
 
+interface Salida { texto: string; error: string | null }
+
+// Solo el curso de Python corre siempre aquí; en Linux y Hacking hay comandos de terminal.
+const TERMINALES: Record<string, { sim: string; nombre: string }> = {
+  linux: { sim: 'linux-terminal', nombre: 'Terminal de Linux' },
+  hacking: { sim: 'hacking-terminal', nombre: 'Terminal de Hacking' },
+  'hacking-etico': { sim: 'linux-terminal', nombre: 'Terminal de Linux' },
+}
+
 export default function LessonPage() {
   const params = useParams()
   const { courseSlug, moduleSlug, lessonSlug } = params as { courseSlug: string; moduleSlug: string; lessonSlug: string }
@@ -67,13 +80,15 @@ export default function LessonPage() {
   
   // Code editor state
   const [code, setCode] = useState('')
-  const [output, setOutput] = useState<string[]>([])
+  const [output, setOutput] = useState<Salida | null>(null)
   const [isRunning, setIsRunning] = useState(false)
   const [copied, setCopied] = useState<number | null>(null)
   const [activeChallenge, setActiveChallenge] = useState(0)
   const [showHints, setShowHints] = useState(false)
   const [challengeCode, setChallengeCode] = useState('')
-  const [challengeOutput, setChallengeOutput] = useState<string[]>([])
+  const [challengeOutput, setChallengeOutput] = useState<Salida | null>(null)
+  const [revision, setRevision] = useState<Revision[] | null>(null)
+  const [pasoAPaso, setPasoAPaso] = useState<{ codigo: string; titulo: string } | null>(null)
   const [lessonCompleted, setLessonCompleted] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -130,120 +145,34 @@ export default function LessonPage() {
     }).catch(() => {})
   }
 
-  // Simple Python simulator
-  const runPython = (sourceCode: string): string[] => {
-    const results: string[] = []
-    const variables: Record<string, any> = {}
-    const lines = sourceCode.split('\n')
-
-    const evaluateExpr = (expr: string): any => {
-      expr = expr.trim()
-      if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) {
-        return expr.slice(1, -1)
-      }
-      if (expr.startsWith('f"') || expr.startsWith("f'")) {
-        let str = expr.slice(2, -1)
-        str = str.replace(/\{([^}]+)\}/g, (_, varExpr) => {
-          const fmt = varExpr.split(':')
-          const val = evaluateExpr(fmt[0].trim())
-          return String(val)
-        })
-        return str
-      }
-      if (!isNaN(Number(expr))) return Number(expr)
-      if (expr === 'True') return true
-      if (expr === 'False') return false
-      if (expr === 'None') return null
-      if (variables[expr] !== undefined) return variables[expr]
-      
-      // Basic arithmetic
-      if (expr.includes('+') || expr.includes('-') || expr.includes('*') || expr.includes('/') || expr.includes('%') || expr.includes('**')) {
-        try {
-          let evalExpr = expr
-          Object.keys(variables).forEach(v => {
-            evalExpr = evalExpr.replace(new RegExp(`\\b${v}\\b`, 'g'), JSON.stringify(variables[v]))
-          })
-          return eval(evalExpr)
-        } catch { return expr }
-      }
-      return expr
-    }
-
+  const correr = async (fuente: string): Promise<Salida> => {
+    setIsRunning(true)
     try {
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim()
-        if (!line || line.startsWith('#')) continue
-
-        if (line.startsWith('print(')) {
-          const content = line.slice(6, -1)
-          const parts = content.split(',').map(p => String(evaluateExpr(p.trim())))
-          results.push(parts.join(' '))
-        } else if (line.includes('=') && !line.includes('==') && !line.startsWith('if') && !line.startsWith('for') && !line.startsWith('while')) {
-          const eqIdx = line.indexOf('=')
-          const varName = line.slice(0, eqIdx).trim()
-          const value = line.slice(eqIdx + 1).trim()
-          if (!varName.includes(' ') && !varName.includes('(')) {
-            variables[varName] = evaluateExpr(value)
-          }
-        } else if (line.startsWith('for ') && line.endsWith(':')) {
-          const match = line.match(/for\s+(\w+)\s+in\s+range\((.+)\):/)
-          if (match) {
-            const [, varName, rangeArgs] = match
-            const args = rangeArgs.split(',').map(a => Number(evaluateExpr(a.trim())))
-            const start = args.length >= 2 ? args[0] : 0
-            const end = args.length >= 2 ? args[1] : args[0]
-            const bodyLines: string[] = []
-            i++
-            while (i < lines.length && (lines[i].startsWith('    ') || lines[i].startsWith('\t') || lines[i].trim() === '')) {
-              if (lines[i].trim()) bodyLines.push(lines[i].trim())
-              i++
-            }
-            i--
-            for (let n = start; n < end; n++) {
-              variables[varName] = n
-              for (const bl of bodyLines) {
-                if (bl.startsWith('print(')) {
-                  const content = bl.slice(6, -1)
-                  const parts = content.split(',').map(p => String(evaluateExpr(p.trim())))
-                  results.push(parts.join(' '))
-                } else if (bl.includes('=') && !bl.includes('==')) {
-                  const eq = bl.indexOf('=')
-                  const vn = bl.slice(0, eq).trim()
-                  const vv = bl.slice(eq + 1).trim()
-                  variables[vn] = evaluateExpr(vv)
-                }
-              }
-            }
-          }
-        }
-      }
-    } catch (err: any) {
-      results.push(`Error: ${err.message}`)
+      const t = await trazarPython(fuente, false)
+      return { texto: t.salida, error: t.error }
+    } catch {
+      return { texto: '', error: 'No se pudo cargar Python. Revisa tu conexión a internet e inténtalo otra vez.' }
+    } finally {
+      setIsRunning(false)
     }
-
-    return results.length > 0 ? results : ['(Programa ejecutado sin salida)']
   }
 
-  const handleRun = () => {
-    setIsRunning(true)
-    setTimeout(() => {
-      setOutput(runPython(code))
-      setIsRunning(false)
-    }, 300)
-  }
+  const handleRun = async () => { setOutput(null); setOutput(await correr(code)) }
 
-  const handleRunChallenge = () => {
-    setIsRunning(true)
-    setTimeout(() => {
-      setChallengeOutput(runPython(challengeCode))
-      setIsRunning(false)
-    }, 300)
+  const handleRunChallenge = async () => {
+    setChallengeOutput(null)
+    setRevision(null)
+    const esperado = lesson?.challenges?.[activeChallenge]?.expected_output
+    const r = await correr(challengeCode)
+    setChallengeOutput(r)
+    const lineas = esperado && !r.error ? revisarReto(esperado, r.texto) : []
+    if (lineas.length) setRevision(lineas)
   }
 
   const loadExample = (idx: number) => {
     if (lesson?.examples?.[idx]) {
       setCode(lesson.examples[idx].code)
-      setOutput([])
+      setOutput(null)
     }
   }
 
@@ -280,12 +209,17 @@ export default function LessonPage() {
 
   // Render markdown-like theory (simple)
   const renderTheory = (text: string) => {
+    return text.replace(/\r\n/g, '\n').split(/^```\w*[ \t]*$/m).map((parte, n) => n % 2
+      ? <pre key={n} className="my-3 overflow-x-auto rounded-xl bg-[#1e1e2e] p-4 font-mono text-sm leading-6 text-[#cdd6f4]">{parte.replace(/^\n|\n$/g, '')}</pre>
+      : <Fragment key={n}>{renderTexto(parte)}</Fragment>)
+  }
+
+  const renderTexto = (text: string) => {
     return text.split('\n').map((line, i) => {
       if (line.startsWith('# ')) return <h1 key={i} className="text-2xl font-black text-slate-900 mt-6 mb-3">{line.slice(2)}</h1>
       if (line.startsWith('## ')) return <h2 key={i} className="text-xl font-bold text-slate-800 mt-5 mb-2">{line.slice(3)}</h2>
       if (line.startsWith('### ')) return <h3 key={i} className="text-lg font-semibold text-slate-700 mt-4 mb-2">{line.slice(4)}</h3>
       if (line.startsWith('- ')) return <li key={i} className="text-slate-600 ml-4 mb-1 list-disc">{formatInline(line.slice(2))}</li>
-      if (line.startsWith('```')) return null
       if (line.startsWith('|')) {
         const cells = line.split('|').filter(c => c.trim())
         if (cells.every(c => c.trim().match(/^-+$/))) return null
@@ -305,6 +239,8 @@ export default function LessonPage() {
   }
 
   const formatInline = (text: string) => {
+    // El texto de la lección puede traer <etiquetas> como ejemplo: se muestran, no se interpretan.
+    text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     // Bold
     text = text.replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-900">$1</strong>')
     // Inline code
@@ -365,9 +301,27 @@ export default function LessonPage() {
     )
   }
 
+  const terminal = TERMINALES[courseSlug]
+  /** Python se ejecuta en la página; los comandos se practican en su terminal. */
+  const botones = (fuente: string, titulo: string, ejecutar: () => void) => terminal && !pareceCodigoPython(fuente) ? (
+    <Link href={`/simuladores?sim=${terminal.sim}`} className="flex min-h-[2.5rem] items-center gap-1.5 rounded-lg bg-chaski-dark px-4 text-sm font-medium text-white">
+      <Terminal className="h-4 w-4" /> Abrir {terminal.nombre}
+    </Link>
+  ) : (
+    <>
+      <button onClick={() => setPasoAPaso({ codigo: fuente, titulo })} disabled={isRunning || !fuente.trim()} className="flex min-h-[2.5rem] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-transform duration-150 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-50">
+        <Footprints className="h-4 w-4" /> Paso a paso
+      </button>
+      <button onClick={ejecutar} disabled={isRunning || !fuente.trim()} className="flex min-h-[2.5rem] items-center gap-1.5 rounded-lg bg-chaski-dark px-4 text-sm font-medium text-white transition-transform duration-150 active:scale-[0.97] disabled:opacity-50">
+        {isRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} {isRunning ? 'Ejecutando' : 'Ejecutar'}
+      </button>
+    </>
+  )
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <Header />
+      {pasoAPaso && <PasoAPaso codigo={pasoAPaso.codigo} titulo={pasoAPaso.titulo} onCerrar={() => setPasoAPaso(null)} />}
       <main className="flex-1 py-4 px-4">
         <div className="max-w-6xl mx-auto animate-fade-in">
           {/* Breadcrumb */}
@@ -474,18 +428,9 @@ export default function LessonPage() {
 
               {/* Right: Code Editor */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between px-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <h3 className="font-bold text-slate-900 text-sm">Editor</h3>
-                  <button
-                    onClick={handleRun}
-                    disabled={isRunning}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all active:scale-[0.98] ${
-                      isRunning ? 'bg-slate-100 text-slate-400' : 'bg-gradient-to-r ' + courseGradient + ' text-white hover:shadow-md'
-                    }`}
-                  >
-                    {isRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-                    Ejecutar
-                  </button>
+                  <div className="flex gap-2">{botones(code, lesson.examples?.find(e => e.code === code)?.title ?? lesson.title, handleRun)}</div>
                 </div>
                 <div className="bg-[#1e1e2e] rounded-xl overflow-hidden border border-slate-700 shadow-lg">
                   <div className="flex items-center gap-1.5 px-4 py-2 bg-[#181825] border-b border-slate-700">
@@ -505,16 +450,14 @@ export default function LessonPage() {
                 </div>
 
                 {/* Output */}
-                {output.length > 0 && (
+                {output && (
                   <div className="bg-[#1e1e2e] rounded-xl overflow-hidden border border-slate-700">
                     <div className="flex items-center gap-2 px-4 py-2 bg-[#181825] border-b border-slate-700">
                       <Terminal className="w-3.5 h-3.5 text-green-400" />
                       <span className="text-xs text-slate-400 font-mono">Salida</span>
                     </div>
                     <div className="p-4 font-mono text-sm max-h-48 overflow-y-auto">
-                      {output.map((line, i) => (
-                        <div key={i} className="text-green-300">{line}</div>
-                      ))}
+                      <TextoSalida r={output} />
                     </div>
                   </div>
                 )}
@@ -534,7 +477,8 @@ export default function LessonPage() {
                       onClick={() => {
                         setActiveChallenge(idx)
                         setChallengeCode(lesson.challenges[idx].starter_code)
-                        setChallengeOutput([])
+                        setChallengeOutput(null)
+                        setRevision(null)
                         setShowHints(false)
                       }}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-all active:scale-[0.98] ${
@@ -561,7 +505,7 @@ export default function LessonPage() {
                       {lesson.challenges[activeChallenge].description}
                     </p>
                     
-                    <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
+                    <div className={`bg-slate-50 rounded-lg p-3 border border-slate-200 ${lesson.challenges[activeChallenge].expected_output ? '' : 'hidden'}`}>
                       <p className="text-xs font-medium text-slate-500 mb-1">Salida esperada:</p>
                       <pre className="text-sm font-mono text-slate-700 whitespace-pre-wrap">
                         {lesson.challenges[activeChallenge].expected_output}
@@ -594,25 +538,16 @@ export default function LessonPage() {
 
                 {/* Challenge editor */}
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between px-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                     <h3 className="font-bold text-slate-900 text-sm">Tu solución</h3>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
-                        onClick={() => { setChallengeCode(lesson.challenges[activeChallenge].starter_code); setChallengeOutput([]) }}
+                        onClick={() => { setChallengeCode(lesson.challenges[activeChallenge].starter_code); setChallengeOutput(null); setRevision(null) }}
                         className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all active:scale-[0.98]"
                       >
-                        <RotateCcw className="w-3 h-3" /> Reset
+                        <RotateCcw className="w-3 h-3" /> Empezar de nuevo
                       </button>
-                      <button
-                        onClick={handleRunChallenge}
-                        disabled={isRunning}
-                        className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-[0.98] ${
-                          isRunning ? 'bg-slate-100 text-slate-400' : 'bg-gradient-to-r ' + courseGradient + ' text-white hover:shadow-md'
-                        }`}
-                      >
-                        {isRunning ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
-                        Ejecutar
-                      </button>
+                      {botones(challengeCode, lesson.challenges[activeChallenge].title, handleRunChallenge)}
                     </div>
                   </div>
                   <div className="bg-[#1e1e2e] rounded-xl overflow-hidden border border-slate-700 shadow-lg">
@@ -631,16 +566,15 @@ export default function LessonPage() {
                     />
                   </div>
 
-                  {challengeOutput.length > 0 && (
+                  {revision && <Resultado revision={revision} onCompletar={user?.id && !lessonCompleted ? markComplete : undefined} />}
+                  {challengeOutput && (
                     <div className="bg-[#1e1e2e] rounded-xl overflow-hidden border border-slate-700">
                       <div className="flex items-center gap-2 px-4 py-2 bg-[#181825] border-b border-slate-700">
                         <Terminal className="w-3.5 h-3.5 text-green-400" />
                         <span className="text-xs text-slate-400 font-mono">Resultado</span>
                       </div>
                       <div className="p-4 font-mono text-sm max-h-48 overflow-y-auto">
-                        {challengeOutput.map((line, i) => (
-                          <div key={i} className="text-green-300">{line}</div>
-                        ))}
+                        <TextoSalida r={challengeOutput} />
                       </div>
                     </div>
                   )}
@@ -662,6 +596,42 @@ export default function LessonPage() {
         </div>
       </main>
       <Footer />
+    </div>
+  )
+}
+
+function TextoSalida({ r }: { r: Salida }) {
+  return (
+    <>
+      {r.texto && <pre className="whitespace-pre-wrap text-green-300">{r.texto}</pre>}
+      {r.error && <p className="mt-1 whitespace-pre-wrap text-red-300">{r.error}</p>}
+      {!r.texto && !r.error && <p className="text-slate-400">El programa terminó sin mostrar nada. Usa print() para ver un resultado.</p>}
+    </>
+  )
+}
+
+/** Compara lo que imprimió el alumno con lo que pide el desafío, línea por línea. */
+function Resultado({ revision, onCompletar }: { revision: Revision[]; onCompletar?: () => void }) {
+  const bien = revision.every(r => r.ok)
+  return (
+    <div role="status" className={`rounded-xl border p-4 ${bien ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}>
+      <p className={`text-sm font-semibold ${bien ? 'text-emerald-900' : 'text-amber-900'}`}>
+        {bien ? 'Desafío resuelto: tu salida coincide con la esperada.' : `Vas ${revision.filter(r => r.ok).length} de ${revision.length} líneas. Revisa las marcadas.`}
+      </p>
+      <ul className="mt-2 space-y-1 font-mono text-sm">
+        {revision.slice(0, 16).map((r, i) => (
+          <li key={i} className="reto-linea flex items-start gap-2" style={{ animationDelay: `${i * 45}ms` }}>
+            {r.ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-label="Correcta" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-label="Falta" />}
+            <span className={r.ok ? 'text-emerald-900' : 'text-amber-900'}>{r.linea}</span>
+          </li>
+        ))}
+      </ul>
+      {bien && onCompletar && <button onClick={onCompletar} className="mt-3 flex min-h-[2.5rem] items-center gap-1.5 rounded-lg bg-emerald-700 px-4 text-sm font-medium text-white transition-transform duration-150 active:scale-[0.97]"><CheckCircle2 className="h-4 w-4" /> Marcar la clase como completada</button>}
+      <style>{`
+        .reto-linea { animation: reto-linea .3s cubic-bezier(.22,1,.36,1) backwards; }
+        @keyframes reto-linea { from { opacity: 0; transform: translateY(6px); } }
+        @media (prefers-reduced-motion: reduce) { .reto-linea { animation: none; } }
+      `}</style>
     </div>
   )
 }

@@ -5,7 +5,7 @@
 // forma que el robot: lo que cuelga de un servo gira con él y las ruedas
 // giran sobre su eje. En el taller muestra además los puntos de encastre.
 
-import { createRef, Suspense, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
+import { createRef, Suspense, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
@@ -17,6 +17,7 @@ import type { RobotFisico } from '../engine/fisica/robotFisico'
 import type { PiezaEnRobot, RobotDoc } from '../robots/doc'
 import { useCalidad } from './calidad'
 import { infoPlaca } from '../engine/placa'
+import { COLORES_FLUJO, leerFlujo, planFlujo } from '../engine/flujo'
 import {
   ArduinoMega, ArduinoNano, ArduinoUno, Joystick, Pico, RaspberryPi4, JetsonNano, CamaraCSI, PisoArriba, Bateria18650, Bateria9V, Chasis, FC51, SensorLuz, HCSR04, HornServo, L298N, LedUno, RotulosEsp32, ModeloGlb, MotorTT, Rueda, RuedaLoca, Servo, TCRT5000, anclaPin, salidaPin, SeparadoresPlaca, type SalidaPin,
   ChasisMinisumo, MotorN20, BateriaLipo, ChasisBattlebot, ArmaGiratoria, ChasisTambor, ChasisDisco, MotorCombate, RuedaCombate, ArmaTambor, ArmaDisco,
@@ -53,7 +54,7 @@ interface Refs {
 
 /** Lo mínimo para animar un robot en la arena: su física, sus pines y sus sensores. */
 export type FuenteRobot = Pick<Simulacion, 'fisica' | 'pinesActuales' | 'lecturasActuales'>
-  & Partial<Pick<Simulacion, 'circuitoActual' | 'controles' | 'presionar'>>
+  & Partial<Pick<Simulacion, 'circuitoActual' | 'controles' | 'presionar' | 'estadoFlujo' | 'pausado' | 'velocidad'>>
 
 interface Props {
   doc: RobotDoc
@@ -68,6 +69,8 @@ interface Props {
   posMarcadores?: MutableRefObject<Map<string, { x: number; y: number }>>
   explosion?: number
   cables?: boolean
+  /** Dibujar lo que circula por cada cable mientras la simulación corre. */
+  corriente?: boolean
   /** Modo cablear: muestra cada pin como un punto que se puede tocar y deja elegir cables. */
   cableado?: Cableado3D
   /** Al armar (sin modo cablear): cable elegido y aviso al tocar un cable, para poder quitarlo. */
@@ -351,16 +354,20 @@ function curvaRecorrido(pts: THREE.Vector3[]): THREE.Curve<THREE.Vector3> {
   return camino
 }
 
+/** Línea central de un cable, de conector a conector. */
+function curvaCable(a: Punta, b: Punta, ruta?: THREE.Vector3[] | null): THREE.Curve<THREE.Vector3> {
+  const salida = (p: Punta) => p.pos.clone().addScaledVector(p.dir, largoConector(p.tipo) || 0.004)
+  // Sale derecho del conector un tramo corto y enseguida se tiende hacia la otra
+  // punta, cayendo por su peso: cables bajos y pegados al robot, no arcos altos.
+  // Si en el medio hay una pieza, sigue el recorrido que la rodea.
+  return ruta && ruta.length > 2 ? curvaRecorrido(ruta) : new THREE.CubicBezierCurve3(...controlDirecto(salida(a), a.dir, salida(b), b.dir, 0.001))
+}
+
 function Cable({ a, b, color, ruta, sel = false, tenue = false, fantasma = false, onClick }: { a: Punta; b: Punta; color: string; /** Recorrido que rodea las piezas (metros); sin él va directo. */ ruta?: THREE.Vector3[] | null; sel?: boolean; tenue?: boolean; fantasma?: boolean; onClick?: () => void }) {
   const q = useCalidad()
   const tocable = !!onClick
   const datos = useMemo(() => {
-    const salida = (p: Punta) => p.pos.clone().addScaledVector(p.dir, largoConector(p.tipo) || 0.004)
-    const p0 = salida(a), p3 = salida(b)
-    // Sale derecho del conector un tramo corto y enseguida se tiende hacia la otra
-    // punta, cayendo por su peso: cables bajos y pegados al robot, no arcos altos.
-    // Si en el medio hay una pieza, sigue el recorrido que la rodea.
-    const curva = ruta && ruta.length > 2 ? curvaRecorrido(ruta) : new THREE.CubicBezierCurve3(...controlDirecto(p0, a.dir, p3, b.dir, 0.001))
+    const curva = curvaCable(a, b, ruta)
     const largo = ruta && ruta.length > 2 ? curva.getLength() : 0
     const tramos = largo ? Math.min(160, Math.max(36, Math.round(largo / 0.002))) : 36
     const conector = (t: Punta['tipo']) => t === 'dupont' || t === 'macho'
@@ -492,7 +499,7 @@ function Pasacables3D({ h }: { h: RutasCables['pasacables'][number] }) {
   )
 }
 
-function Cables({ doc, cableado, cableSel, onCable }: { doc: RobotDoc; cableado?: Cableado3D; cableSel?: number | null; onCable?: (i: number | null) => void }) {
+function Cables({ doc, cableado, cableSel, onCable, flujo }: { doc: RobotDoc; cableado?: Cableado3D; cableSel?: number | null; onCable?: (i: number | null) => void; flujo?: FuenteRobot | null }) {
   const lista = useMemo(() => {
     const { cable } = puntasDe(doc)
     return doc.cables.map((c, i) => ({ c, i, p: cable(c.de, c.a) })).filter(x => x.p) as { c: RobotDoc['cables'][number]; i: number; p: [Punta, Punta] }[]
@@ -501,13 +508,80 @@ function Cables({ doc, cableado, cableSel, onCable }: { doc: RobotDoc; cableado?
   const sel = cableado ? cableado.cableSel : cableSel ?? null
   const elegir = cableado?.onCable ?? onCable
   // Con PCB: pistas y mazos en lugar de cables sueltos. En «Cablear» se ve cada conexión como cable, para poder tocarla.
-  if (doc.conexion === 'pcb' && !cableado) return <CablesPcb doc={doc} lista={lista} suelto={({ c, i, p }) => <Cable key={i} a={p[0]} b={p[1]} color={c.color} ruta={rutas[i]} />} />
+  if (doc.conexion === 'pcb' && !cableado && !flujo) return <CablesPcb doc={doc} lista={lista} suelto={({ c, i, p }) => <Cable key={i} a={p[0]} b={p[1]} color={c.color} ruta={rutas[i]} />} />
   return <>
     {lista.map(({ c, i, p }) => (
       <Cable key={i} a={p[0]} b={p[1]} color={c.color} ruta={rutas[i]} sel={sel === i} tenue={sel !== null && sel !== i} onClick={elegir ? () => elegir(i) : undefined} />
     ))}
     {pasacables.map((h, i) => <Pasacables3D key={`h${i}`} h={h} />)}
+    {flujo && <Flujo3D doc={doc} lista={lista} rutas={rutas} sim={flujo} />}
   </>
+}
+
+const PASO_FLUJO = 0.011     // m entre un punto y el siguiente
+const MAX_PUNTOS = 900
+
+/** Puntos que recorren los cables: su sentido y su velocidad salen del estado real de la simulación. */
+function Flujo3D({ doc, lista, rutas, sim }: { doc: RobotDoc; lista: { i: number; p: [Punta, Punta] }[]; rutas: RutasCables['rutas']; sim: FuenteRobot }) {
+  const malla = useRef<THREE.InstancedMesh>(null)
+  const quieto = useMemo(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const cables = useMemo(() => {
+    const plan = planFlujo(doc)
+    let libres = MAX_PUNTOS
+    return lista.flatMap(({ i, p }) => {
+      const f = plan[i]
+      if (!f) return []
+      const curva = curvaCable(p[0], p[1], rutas[i])
+      const largo = curva.getLength()
+      const n = Math.min(libres, Math.max(2, Math.round(largo / PASO_FLUJO)))
+      libres -= n
+      // La curva se mide una vez; en cada cuadro solo se busca entre puntos ya calculados.
+      return n ? [{ f, n, largo, pts: curva.getSpacedPoints(Math.max(16, n * 4)), fase: 0, fuerza: 0 }] : []
+    })
+  }, [doc, lista, rutas])
+  const total = useMemo(() => cables.reduce((s, c) => s + c.n, 0), [cables])
+  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), v: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Vector3() }), [])
+
+  useLayoutEffect(() => {
+    const g = malla.current
+    if (!g) return
+    let k = 0
+    const color = new THREE.Color()
+    for (const c of cables) { color.set(COLORES_FLUJO[c.f.tipo]); for (let j = 0; j < c.n; j++) g.setColorAt(k++, color) }
+    if (g.instanceColor) g.instanceColor.needsUpdate = true
+  }, [cables])
+
+  useFrame((_, dt) => {
+    const g = malla.current
+    const estado = sim.estadoFlujo
+    if (!g || !estado) return
+    const avance = sim.pausado || quieto ? 0 : Math.min(dt, 0.05) * (sim.velocidad ?? 1)
+    let k = 0
+    for (const c of cables) {
+      const meta = leerFlujo(c.f, estado)
+      // Suaviza el PWM y los cambios bruscos para que el ojo los pueda seguir.
+      c.fuerza += (meta - c.fuerza) * (quieto ? 1 : Math.min(1, dt * 14))
+      const f = Math.abs(c.fuerza)
+      const paso = 1 / c.n
+      if (f > 0.02) c.fase = (((c.fase + Math.sign(c.fuerza) * (0.02 + 0.09 * f) * avance / c.largo) % paso) + paso) % paso
+      const tam = f > 0.02 ? 0.55 + 0.45 * f : 0
+      for (let j = 0; j < c.n; j++) {
+        const x = (j * paso + c.fase) * (c.pts.length - 1)
+        const a = Math.min(c.pts.length - 2, Math.floor(x))
+        tmp.v.lerpVectors(c.pts[a], c.pts[a + 1], x - a)
+        g.setMatrixAt(k++, tmp.m.compose(tmp.v, tmp.q, tmp.e.setScalar(tam)))
+      }
+    }
+    g.instanceMatrix.needsUpdate = true
+  })
+
+  if (!total) return null
+  return (
+    <instancedMesh key={total} ref={malla} args={[undefined, undefined, total]} frustumCulled={false}>
+      <sphereGeometry args={[0.0021, 10, 8]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  )
 }
 
 const COLOR_PIN: Record<string, string> = { gnd: '#64748b', alim: '#dc2626', potencia: '#dc2626', pwm: '#9333ea', analogico: '#65a30d' }
@@ -775,7 +849,7 @@ export default function Robot3D(props: Props) {
     <CircuitoVivoContexto.Provider value={vivo}>
       <group ref={grupo} onPointerMissed={() => { props.onSeleccionar?.(null); props.cableado?.onCable(null); props.onCable?.(null) }}>
         <Nodo {...props} inst={r} refs={refs} espaciadores={datos.espaciadores} porInstancia={porInstancia} />
-        {cables && !props.explosion && <Cables doc={doc} cableado={props.cableado} cableSel={props.cableSel} onCable={props.onCable} />}
+        {cables && !props.explosion && <Cables doc={doc} cableado={props.cableado} cableSel={props.cableSel} onCable={props.onCable} flujo={props.corriente ? sim : null} />}
         {props.cableado && !props.explosion && <PinesCableado doc={doc} cableado={props.cableado} />}
         {props.posMarcadores && <ProyectarMarcadores doc={doc} marcadores={marcadores} destino={props.posMarcadores} raizRef={grupo} />}
       </group>
