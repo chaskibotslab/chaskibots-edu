@@ -10,6 +10,8 @@
  * avanza `tiempo` (en `tick`), así el resultado no depende de la velocidad de la máquina.
  */
 
+import { PasosBloques } from '@/lib/pasosBloques'
+
 export type Inclinacion = 'ninguna' | 'arriba' | 'abajo' | 'izquierda' | 'derecha' | 'sacudir'
 export type ModeloId = 'milo' | 'ventilador' | 'compuerta' | 'alarma' | 'bolido' | 'condor' | 'grua' | 'mono'
 
@@ -127,6 +129,8 @@ export class WeDoMotor {
   /** Pruebas automáticas: se aplica el guion del mundo en lugar de las manos del usuario. */
   auto = false
   private ficha = 0
+  /** Bloque en marcha y ritmo del programa. Mientras un bloque espera su turno, el mundo se congela. */
+  pasos = new PasosBloques()
   private esperas: Espera[] = []
   private pasoGuion = 0
   private sentidoPrevio = 0
@@ -161,6 +165,7 @@ export class WeDoMotor {
   detener() {
     this.activo = false
     this.ficha++
+    this.pasos.reiniciar()
     this.encendido = false
     this.cancelarEsperas()
     this.alSalida()
@@ -195,7 +200,7 @@ export class WeDoMotor {
 
   // ---------------------------------------------------------------- física
   tick(dt: number = PASO) {
-    if (!this.activo) return
+    if (!this.activo || this.pasos.enPausa) return
     this.tiempo += dt
     const m = this.mundo
     if (this.auto && m.guion) {

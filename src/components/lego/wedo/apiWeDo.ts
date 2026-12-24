@@ -2,7 +2,7 @@
  * API que usan los bloques compilados de WeDo 2.0. Cada método cambia las salidas del
  * hub simulado (y, si hay un hub real conectado por Bluetooth, `motor.alSalida` las reenvía).
  */
-import { WeDoMotor, type Inclinacion } from './engineWeDo'
+import { Detenido, WeDoMotor, type Inclinacion } from './engineWeDo'
 
 /** Sonidos: cada uno es una serie de notas [frecuencia en Hz (0 = silencio), milisegundos]. */
 export const SONIDOS: Record<string, { nombre: string; notas: [number, number][] }> = {
@@ -60,6 +60,8 @@ export function crearApiWeDo(motor: WeDoMotor, token: number) {
     tick: () => pausa(0),
     hasta: (cond: () => unknown) => motor.hasta(token, () => !!cond()),
     vivo,
+    paso: async (id: string) => { await motor.pasos.entrar(id); if (!vivo()) throw new Detenido() },
+    fin: (id: string) => motor.pasos.salir(id),
 
     // ---- sensores ----
     distancia: () => motor.distancia(),

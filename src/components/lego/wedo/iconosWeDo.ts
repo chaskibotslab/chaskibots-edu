@@ -40,7 +40,7 @@ export const KIT_WEDO: KitIconos = {
 export const COLOR_GRUPO = VIOLETA
 
 /** Código que ejecuta el simulador. */
-export function codigoIconos(programa: Icono[]): string {
+export function codigoIconos(programa: Icono[], pasos = false): string {
   return generar(programa, i => {
     switch (i.tipo) {
       case 'motor_por': return `await api.motorPor(${numero(i.valor, 1)});`
@@ -56,7 +56,7 @@ export function codigoIconos(programa: Icono[]): string {
       case 'espera_inclina': return `await api.hasta(() => api.inclinado(${JSON.stringify(String(i.valor))}));`
       default: return null
     }
-  })
+  }, pasos)
 }
 
 /** De bloques con texto (soluciones de las clases) a íconos; null si usa «si», variables u operaciones. */

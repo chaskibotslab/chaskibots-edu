@@ -37,7 +37,7 @@ export const KIT_EV3: KitIconos = {
 }
 
 /** Código que ejecuta el simulador. */
-export function codigoIconosEV3(programa: Icono[]): string {
+export function codigoIconosEV3(programa: Icono[], pasos = false): string {
   if (!programa.length) return ''
   const cuerpo = generar(programa, i => {
     switch (i.tipo) {
@@ -55,7 +55,7 @@ export function codigoIconosEV3(programa: Icono[]): string {
       case 'espera_toque': return 'await api.hasta(() => api.tactil());'
       default: return null
     }
-  })
+  }, pasos)
   return `let _pot = ${POTENCIA_INICIAL};\n${cuerpo}`
 }
 

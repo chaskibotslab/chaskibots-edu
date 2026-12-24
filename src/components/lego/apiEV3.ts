@@ -4,7 +4,7 @@
  * El movimiento real lo integra el bucle de física (motor.tick); aquí solo
  * fijamos velocidades de rueda y esperamos a que se cumpla la condición.
  */
-import { LegoMotor, MAX_DIST } from './engine'
+import { Detenido, LegoMotor, MAX_DIST } from './engine'
 
 export function crearApiEV3(motor: LegoMotor, token: number) {
   const vivo = () => motor.vivo(token)
@@ -90,6 +90,8 @@ export function crearApiEV3(motor: LegoMotor, token: number) {
     // «esperar hasta»: la condición se revisa en cada paso de física, sin límite de tiempo
     hasta: (cond: () => unknown) => motor.hasta(token, () => !!cond()),
     vivo,
+    paso: async (id: string) => { await motor.pasos.entrar(id); if (!vivo()) throw new Detenido() },
+    fin: (id: string) => motor.pasos.salir(id),
     MAX_DIST,
   }
 }

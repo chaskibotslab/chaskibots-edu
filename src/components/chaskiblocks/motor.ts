@@ -5,6 +5,7 @@
  */
 import { ANCHO, ALTO, FONDOS, NOTAS, COLORES_LAPIZ, OBJETOS, PARTES } from './bloques'
 import type { MotorIA } from './ia'
+import { PasosBloques } from '@/lib/pasosBloques'
 
 export interface SpriteDef {
   id: string
@@ -93,6 +94,8 @@ export class Motor {
   V: Record<string, any> = {}
   ef = new Map<string, Efimero>()
   activo = false
+  /** Bloque en marcha y ritmo del programa. */
+  pasos = new PasosBloques()
   hilosVivos = 0
   teclas = new Set<string>()
   raton = { x: 0, y: 0, abajo: false }
@@ -152,6 +155,7 @@ export class Motor {
   detener() {
     this.ficha++
     this.activo = false
+    this.pasos.reiniciar()
     this.hilos = []
     this.hilosVivos = 0
     for (const c of this.clones) { c.borrado = true; this.ef.delete(c.id) }
@@ -233,6 +237,8 @@ export class Motor {
     const vistos = (o: string) => ia.objetos.filter(x => x.clase === objetoCoco(o))
 
     return {
+      paso: async (id: string) => { await m.pasos.entrar(id); if (m.ficha !== t || s.borrado) throw new Detenido() },
+      fin: (id: string) => m.pasos.salir(id),
       tick: cuadro,
       esperar: (seg: unknown) => pausa(Math.max(0, numero(seg)) * 1000),
       detenerTodo: () => { m.detener() },

@@ -35,6 +35,8 @@ interface Props {
   onCambio: (p: Icono[]) => void
   /** Mientras el programa corre no se edita. */
   bloqueado?: boolean
+  /** Bloques que el programa está ejecutando: se resaltan. */
+  enMarcha?: string[]
   /** Botón grande de la mesa: ejecutar y detener. */
   onEjecutar?: () => void
   onParar?: () => void
@@ -52,7 +54,7 @@ export function MiniPrograma({ kit, programa, max = 7 }: { kit: KitIconos; progr
   )
 }
 
-export default function EditorIconos({ kit, programa, onCambio, bloqueado, onEjecutar, onParar }: Props) {
+export default function EditorIconos({ kit, programa, onCambio, bloqueado, enMarcha, onEjecutar, onParar }: Props) {
   const [pestana, setPestana] = useState(kit.pestanaInicial)
   const [elegido, setElegido] = useState<string | null>(null)
   const [sobre, setSobre] = useState<string | null>(null) // id del bloque (o 'final') sobre el que se arrastra
@@ -113,7 +115,7 @@ export default function EditorIconos({ kit, programa, onCambio, bloqueado, onEje
         <button
           onClick={e => { e.stopPropagation(); setElegido(activo ? null : i.id) }}
           title={d.ayuda}
-          className={`rounded-[22px] outline-none transition ${activo ? 'ring-4 ring-sky-400 ring-offset-2' : 'hover:-translate-y-0.5'}`}
+          className={`rounded-[22px] outline-none transition ${enMarcha?.includes(i.id) ? 'ring-4 ring-amber-400 ring-offset-2' : activo ? 'ring-4 ring-sky-400 ring-offset-2' : 'hover:-translate-y-0.5'}`}
         >
           <Bloque dibujo={d.dibujo} color={colorDe(i.tipo)} nombre={d.nombre} />
         </button>

@@ -12,6 +12,8 @@
  * no con el reloj real. Así el resultado es el mismo en una máquina lenta, rápida o acelerada.
  */
 
+import { PasosBloques } from '@/lib/pasosBloques'
+
 export interface Obstaculo { x: number; z: number; r: number; alto?: number; color?: string }
 /** Muro rectangular (centro y tamaño), alineado con los ejes. */
 export interface Muro { x: number; z: number; w: number; h: number; alto?: number; color?: string }
@@ -81,6 +83,8 @@ export class LegoMotor {
   activo = false
   sucio = true
   private ficha = 0
+  /** Bloque en marcha y ritmo del programa. Mientras un bloque espera su turno, el mundo se congela. */
+  pasos = new PasosBloques()
   private esperas: Espera[] = []
   /** La interfaz entrega funciones para leer el tapete en (x,z): nombre de color y luz reflejada 0–100. */
   leerColorEn: (x: number, z: number) => string = () => 'blanco'
@@ -124,6 +128,7 @@ export class LegoMotor {
   detener() {
     this.activo = false
     this.ficha++
+    this.pasos.reiniciar()
     this.vL = this.vR = 0
     this.cancelarEsperas()
     this.sucio = true
@@ -167,7 +172,7 @@ export class LegoMotor {
   // --------------------------------------------------------- integración física
   /** Avanza un paso de simulación de `dt` segundos. */
   tick(dt: number = PASO) {
-    if (!this.activo) return
+    if (!this.activo || this.pasos.enPausa) return
     this.tiempo += dt
     const t = this.tapete
     if (!this.caido) {

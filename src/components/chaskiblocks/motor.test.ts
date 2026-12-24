@@ -3,6 +3,7 @@ import * as Blockly from 'blockly'
 import * as jsMod from 'blockly/javascript'
 import { ACTIVIDADES } from './actividades'
 import { definirBloques, crearGenerador, dinamicos, BLOQUES_SOMBRERO } from './bloques'
+import { conPasos, sinPaso } from '@/lib/pasosBloques'
 import { Motor, type Proyecto, type ScriptCompilado } from './motor'
 
 definirBloques(Blockly)
@@ -21,7 +22,7 @@ function compilar(p: Proyecto): ScriptCompilado[] {
       Blockly.serialization.workspaces.load({ blocks: s.bloques, variables: p.variables || [] } as any, ws)
       gen.init(ws)
       const partes = ws.getTopBlocks(true).filter(b => BLOQUES_SOMBRERO.includes(b.type)).map(b => {
-        const c = gen.blockToCode(b)
+        const c = gen.blockToCode(sinPaso(b))
         return { tipo: b.type, arg: String(b.getFieldValue('K') ?? b.getFieldValue('M') ?? b.getFieldValue('C') ?? ''), cuerpo: Array.isArray(c) ? c[0] : c }
       })
       const previo = gen.finish('')
@@ -43,6 +44,23 @@ function preparar(id: string) {
 }
 
 describe('ChaskiBlocks IA: motor', () => {
+  it('paso a paso: ningún bloque corre hasta pulsar «Siguiente» y detener suelta el programa', async () => {
+    for (const a of ACTIVIDADES) {
+      const { p, motor, errores } = preparar(a.id)
+      motor.pasos.ritmo = 'pasos'
+      const antes = JSON.stringify(motor.sprites.map(s => [s.x, s.y, s.dir]))
+      motor.iniciar(conPasos(gen, () => compilar(p)))
+      await dormir(5)
+      expect(JSON.stringify(motor.sprites.map(s => [s.x, s.y, s.dir])), a.id).toBe(antes)
+      const cuenta = motor.pasos.cuenta
+      if (cuenta) { expect(motor.pasos.esperando.length, a.id).toBeGreaterThan(0); motor.pasos.siguiente(); await dormir(5) }
+      motor.detener()
+      await dormir(1)
+      expect(motor.pasos.enPausa, a.id).toBe(false)
+      expect(errores, a.id).toEqual([])
+    }
+  })
+
   it('clones: los meteoritos nacen, caen, suman puntos y se eliminan solos', async () => {
     const { motor, errores, iniciar } = preparar('meteoritos')
     iniciar()

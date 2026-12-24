@@ -3,6 +3,7 @@
  * generadores: JavaScript (lo que corre en el simulador, con llamadas `api.*`) y MicroPython
  * (el mismo programa como se escribiría para una placa real).
  */
+import { sinPaso } from '@/lib/pasosBloques'
 import { ICONOS, FLECHAS, dibujoDeIcono } from './fuente'
 import { MELODIAS } from './motor'
 
@@ -163,7 +164,7 @@ export function crearGeneradorJS(jsMod: any) {
 export function compilarJS(g: any, ws: any): string {
   g.init(ws)
   let codigo = ''
-  for (const b of ws.getTopBlocks(true)) if (EVENTOS.includes(b.type) && b.isEnabled()) codigo += g.blockToCode(b)
+  for (const b of ws.getTopBlocks(true)) if (EVENTOS.includes(b.type) && b.isEnabled()) codigo += g.blockToCode(sinPaso(b))
   return codigo.trim() ? g.finish(codigo) : ''
 }
 
