@@ -62,7 +62,10 @@ export const PARTES: [string, string][] = [
 ]
 
 /** Gestos que reconoce el detector de manos. */
-export const GESTOS: [string, string][] = [['puño', 'puno'], ['mano abierta', 'abierta'], ['paz (dos dedos)', 'paz'], ['señalar (un dedo)', 'senalar'], ['pulgar arriba', 'pulgar']]
+export const GESTOS: [string, string][] = [['puño', 'puno'], ['mano abierta', 'abierta'], ['paz (dos dedos)', 'paz'], ['señalar (un dedo)', 'senalar'], ['pulgar arriba', 'pulgar'], ['pulgar abajo', 'pulgar_abajo'], ['te quiero (señas)', 'te_quiero']]
+
+/** Expresiones de la cara que mide la IA. */
+export const EXPRESIONES: [string, string][] = [['ojos cerrados', 'ojos_cerrados'], ['boca abierta', 'boca_abierta'], ['sonrisa', 'sonrisa'], ['cejas levantadas', 'cejas']]
 
 /** Listas que cambian mientras se usa el editor; las leen los menús desplegables. */
 export const dinamicos = { sprites: ['Chaski'] as string[], clases: ['Clase 1', 'Clase 2'] as string[] }
@@ -215,6 +218,8 @@ export function definirBloques(Blockly: any) {
     valor('ia_dedos', 'ia_cuerpo', 'dedos levantados', [], null, { tooltip: 'Cuántos dedos de tu mano ve levantados la IA (0 a 5)' }),
     valor('ia_gesto', 'ia_cuerpo', '¿mi mano hace %1 ?', [D('G', GESTOS)], 'Boolean'),
     valor('ia_parte_dist', 'ia_cuerpo', 'distancia entre mi %1 y mi %2', [D('A', PARTES), D('B', PARTES)]),
+    valor('ia_cara', 'ia_cuerpo', '%1 en mi cara (0 a 100)', [D('E', EXPRESIONES)], null, { tooltip: 'Cuánto se nota esa expresión: 0 es nada y 100 es del todo' }),
+    valor('ia_cara_visible', 'ia_cuerpo', '¿la IA ve mi cara?', [], 'Boolean'),
   ])
 
   // Bloques con menús que dependen del proyecto (personajes y clases entrenadas)
@@ -388,6 +393,8 @@ export function crearGenerador(jsMod: any) {
   R('ia_parte_visible', b => `api.parteVisible(${campo(b, 'P')})`)
   R('ia_parte_x', b => `api.parteX(${campo(b, 'P')})`)
   R('ia_parte_y', b => `api.parteY(${campo(b, 'P')})`)
+  R('ia_cara', b => `api.cara(${campo(b, 'E')})`)
+  R('ia_cara_visible', () => 'api.caraVisible()')
   R('ia_dedos', () => 'api.dedos()')
   R('ia_gesto', b => `api.gesto(${campo(b, 'G')})`)
   R('ia_parte_dist', b => `api.parteDist(${campo(b, 'A')}, ${campo(b, 'B')})`)
@@ -493,6 +500,8 @@ export const TOOLBOX = {
       bl('ia_ir_a_parte'), bl('ia_parte_visible'), bl('ia_parte_x'), bl('ia_parte_y'), bl('ia_parte_dist'),
       rotulo('Tu mano frente a la cámara'),
       bl('ia_dedos'), bl('ia_gesto'),
+      rotulo('Las expresiones de tu cara'),
+      bl('ia_cara'), bl('ia_cara_visible'),
     ]),
     cat('IA · Voz', 'ia_voz', [
       rotulo('La IA entiende lo que dices'),

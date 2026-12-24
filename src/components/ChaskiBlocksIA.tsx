@@ -17,11 +17,11 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/components/AuthProvider'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
-import { ANCHO, ALTO, FONDOS, CATEGORIAS, TOOLBOX, BLOQUES_SOMBRERO, OBJETOS, dinamicos, definirBloques, crearTema, crearGenerador } from './chaskiblocks/bloques'
+import { ANCHO, ALTO, FONDOS, CATEGORIAS, TOOLBOX, BLOQUES_SOMBRERO, OBJETOS, GESTOS, EXPRESIONES, dinamicos, definirBloques, crearTema, crearGenerador } from './chaskiblocks/bloques'
 import ControlPasos from '@/components/simuladores/ControlPasos'
 import { conPasos, sinPaso } from '@/lib/pasosBloques'
 import { Motor, miraIzquierda, type Proyecto, type SpriteDef, type ScriptCompilado } from './chaskiblocks/motor'
-import { MotorIA } from './chaskiblocks/ia'
+import { MotorIA, recorte43 } from './chaskiblocks/ia'
 import { proyectoNuevo, proyectoInicial, type Actividad } from './chaskiblocks/actividades'
 import { PanelActividades, PanelEntrenar, PanelBiblioteca, Etiqueta, Ventana } from './chaskiblocks/paneles'
 import { Dibujo, tieneDibujo } from './chaskiblocks/dibujos'
@@ -257,9 +257,16 @@ export default function ChaskiBlocksIA() {
     motor.video = false
     motor.videoOpacidad = 0.7
     motor.borrarLapiz()
-    ia.usar = { objetos: false, cuerpo: false, mano: false }
+    ia.olvidarVisto()
+    ia.usar = { objetos: false, cuerpo: false, mano: false, cara: false }
     ia.fijarClases(p.clases)
     ia.importarEntrenamiento(p.entrenamiento)
+    if (!p.entrenamiento && p.modelo?.startsWith('/modelos-ia/')) {
+      // Trae el modelo ya entrenado, salvo que mientras tanto se haya abierto otro proyecto
+      fetch(p.modelo).then(r => { if (!r.ok) throw new Error(); return r.json() })
+        .then(datos => { if (proyecto.current === p) ia.importarEntrenamiento(datos) })
+        .catch(() => { if (proyecto.current === p) setAviso({ tipo: 'error', texto: 'No pude cargar el entrenamiento de este proyecto. Revisa tu conexión y vuelve a abrirlo.' }) })
+    }
     setMiniaturas([])
     setAviso(null)
     mostrarSprite(p.sprites[0].id)
@@ -368,7 +375,7 @@ export default function ChaskiBlocksIA() {
         c.clearRect(0, 0, ANCHO, ALTO)
         videoPintado.current = conVideo
         if (conVideo) {
-          c.save(); c.globalAlpha = motor.videoOpacidad; c.translate(ANCHO, 0); c.scale(-1, 1); c.drawImage(v!, 0, 0, ANCHO, ALTO); c.restore()
+          c.save(); c.globalAlpha = motor.videoOpacidad; c.translate(ANCHO, 0); c.scale(-1, 1); c.drawImage(v!, ...recorte43(v!.videoWidth, v!.videoHeight), 0, 0, ANCHO, ALTO); c.restore()
           if (ia.usar.objetos) {
             c.lineWidth = 2; c.font = 'bold 12px sans-serif'; c.textBaseline = 'top'
             for (const o of ia.objetos) {
@@ -391,7 +398,7 @@ export default function ChaskiBlocksIA() {
       const mini = lienzoMini.current
       if (mini && v && ia.camara === 'lista' && v.readyState >= 2) {
         const m = mini.getContext('2d')
-        if (m) { m.save(); m.translate(mini.width, 0); m.scale(-1, 1); m.drawImage(v, 0, 0, mini.width, mini.height); m.restore() }
+        if (m) { m.save(); m.translate(mini.width, 0); m.scale(-1, 1); m.drawImage(v, ...recorte43(v.videoWidth, v.videoHeight), 0, 0, mini.width, mini.height); m.restore() }
       }
       // Las predicciones de la IA llegan muchas veces por segundo: los paneles se actualizan como mucho 5 veces por segundo
       const ahora = performance.now()
@@ -490,19 +497,21 @@ export default function ChaskiBlocksIA() {
 
     const usaClasificador = /api\.ia(Ve|Clase|Seguridad)\(/.test(c.codigo) || c.scripts.some(s => s.tipo === 'ia_cuando_ve')
     const usaObjetos = /api\.obj[A-Z]/.test(c.codigo)
-    // Qué parte del cuerpo pide el programa: las muñecas van por el detector de manos (preciso de cerca), el resto por MoveNet.
+    // Qué parte del cuerpo pide el programa: las muñecas van por el detector de manos (preciso de cerca), el resto por el del cuerpo.
     const partes = [...c.codigo.matchAll(/api\.(?:irAParte|parteX|parteY|parteVisible)\("([^"]+)"/g)].map(m => m[1])
     for (const m of c.codigo.matchAll(/api\.parteDist\("([^"]+)", "([^"]+)"/g)) partes.push(m[1], m[2])
     const usaMano = partes.some(p => p.includes('wrist')) || /api\.(dedos|gesto)\(/.test(c.codigo)
     const usaCuerpo = partes.some(p => !p.includes('wrist'))
-    ia.usar = { objetos: usaObjetos, cuerpo: usaCuerpo, mano: usaMano }
-    if (usaClasificador || usaObjetos || usaCuerpo || usaMano) {
+    const usaCara = /api\.cara(Visible)?\(/.test(c.codigo)
+    ia.usar = { objetos: usaObjetos, cuerpo: usaCuerpo, mano: usaMano, cara: usaCara }
+    if (usaClasificador || usaObjetos || usaCuerpo || usaMano || usaCara) {
       ia.encenderCamara()
       const fallo = () => setAviso({ tipo: 'error', texto: 'No pude descargar el modelo de IA. Revisa tu conexión a internet.' })
       if (usaClasificador) ia.prepararClasificador().catch(fallo)
       if (usaObjetos) ia.prepararObjetos().catch(fallo)
       if (usaCuerpo) ia.prepararCuerpo().catch(fallo)
       if (usaMano) ia.prepararMano().catch(fallo)
+      if (usaCara) ia.prepararCara().catch(fallo)
       if (usaClasificador && ia.totalEjemplos() === 0) setAviso({ tipo: 'info', texto: 'Tu IA todavía no tiene ejemplos. Abre «Entrenar modelo» y enséñale qué debe reconocer.' })
     }
     registrar('ok', `Programa iniciado · ${c.scripts.length} guion${c.scripts.length === 1 ? '' : 'es'} en ${c.porSprite.length} personaje${c.porSprite.length === 1 ? '' : 's'}`)
@@ -708,7 +717,7 @@ export default function ChaskiBlocksIA() {
     return `scaleX(${base})`
   }
 
-  const iaActiva = ia.camara === 'lista' && ia.totalEjemplos() > 0 && !!ia.clase
+  const iaActiva = ia.camara === 'lista' && ia.totalEjemplos() > 0
   const errores = consola.current.filter(l => l.tipo === 'error').length
   const variables = (proyecto.current.variables || []) as { id: string; name: string }[]
   const variablesVisibles = variables.filter(v => v.name in motor.V)
@@ -717,9 +726,11 @@ export default function ChaskiBlocksIA() {
   const ejemplos = clases.map((_, i) => ia.ejemplos[i] || 0)
   const totalEj = ia.totalEjemplos()
   const minEj = Math.min(...ejemplos), maxEj = Math.max(...ejemplos)
-  const modelo = totalEj === 0 ? { texto: 'Sin entrenar', color: 'text-slate-500' } : minEj === 0 ? { texto: 'Incompleto', color: 'text-red-600' } : minEj < 10 ? { texto: 'Pocos ejemplos', color: 'text-amber-600' } : { texto: 'Listo', color: 'text-green-700' }
+  const soloListos = totalEj === 0 && (ia.usar.objetos || ia.usar.cuerpo || ia.usar.mano || ia.usar.cara)
+  const modelo = soloListos ? { texto: 'Ya entrenado', color: 'text-green-700' } : totalEj === 0 ? { texto: 'Sin entrenar', color: 'text-slate-500' } : minEj === 0 ? { texto: 'Incompleto', color: 'text-red-600' } : minEj < 10 ? { texto: 'Pocos ejemplos', color: 'text-amber-600' } : { texto: 'Listo', color: 'text-green-700' }
   const consejos: string[] = []
-  if (totalEj === 0) consejos.push('Todavía no hay ejemplos. Abre «Entrenar modelo» y graba al menos 15 por clase.')
+  if (soloListos) consejos.push('Este proyecto usa modelos que ya vienen entrenados con miles de fotos: no hace falta grabar ejemplos.')
+  else if (totalEj === 0) consejos.push('Todavía no hay ejemplos. Abre «Entrenar modelo» y graba al menos 15 por clase.')
   else {
     clases.forEach((c, i) => { if (ejemplos[i] < 10) consejos.push(`«${c}» tiene ${ejemplos[i]} ejemplo(s). Graba al menos 10 para que el modelo la reconozca bien.`) })
     if (minEj > 0 && maxEj > minEj * 2) consejos.push('Las clases están desbalanceadas: una tiene más del doble de ejemplos que otra. Iguálalas para que el modelo no se incline por la más grande.')
@@ -994,7 +1005,7 @@ export default function ChaskiBlocksIA() {
               )}
               <div className="pointer-events-none absolute bottom-1.5 right-1.5 flex flex-col items-end gap-1">
                 {ia.escuchando && <span className="flex items-center gap-1 rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white"><Mic className="h-3 w-3" /> Escuchando…</span>}
-                {iaActiva && <span className="rounded bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] text-white">{ia.clase} · {ia.seguridad}%</span>}
+                {iaActiva && !ia.mensaje && <span className="rounded bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] text-white">{ia.clase || 'Nada conocido'} · {ia.seguridad}%</span>}
                 {ia.mensaje && ia.camara !== 'apagada' && <span className="flex items-center gap-1 rounded bg-slate-900/80 px-2 py-0.5 text-[11px] text-white"><Loader2 className="h-3 w-3 animate-spin" /> {ia.mensaje}</span>}
                 {ia.lenta && ia.camara === 'lista' && !ia.mensaje && <span className="rounded bg-amber-500/90 px-2 py-0.5 text-[11px] text-white" title="Activa la aceleración por hardware en la configuración del navegador">Sin aceleración gráfica: la IA irá lenta</span>}
               </div>
@@ -1012,7 +1023,7 @@ export default function ChaskiBlocksIA() {
             {sprite && <span className="ml-auto truncate">{sprite.nombre}: x {Math.round(sprite.x)} · y {Math.round(sprite.y)} · {Math.round(sprite.dir)}°</span>}
           </div>
 
-          {aviso && (
+          {aviso && !(aviso.tipo === 'info' && totalEj > 0) && (
             <div role={aviso.tipo === 'error' ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-md border px-2.5 py-1.5 text-xs ${aviso.tipo === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
               <span className="flex-1">{aviso.texto}</span>
               {aviso.tipo === 'info' && <button onClick={() => { setAviso(null); setPanel('entrenar') }} className="shrink-0 rounded bg-slate-900 px-2 py-0.5 font-bold text-white">Entrenar</button>}
@@ -1041,7 +1052,7 @@ export default function ChaskiBlocksIA() {
                     <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
                       <dt className="text-slate-500">Cámara</dt><dd className="font-semibold text-slate-800">{ia.camara === 'lista' ? 'Encendida' : ia.camara === 'cargando' ? 'Encendiendo…' : 'Apagada'}</dd>
                       <dt className="text-slate-500">Modelo</dt><dd className={`font-semibold ${modelo.color}`}>{modelo.texto}</dd>
-                      <dt className="text-slate-500">Datos</dt><dd className="cbia-num font-semibold text-slate-800">{clases.length} clases · {totalEj} ejemplos</dd>
+                      <dt className="text-slate-500">Datos</dt><dd className="cbia-num font-semibold text-slate-800">{soloListos ? 'No necesita ejemplos' : `${clases.length} clases · ${totalEj} ejemplos`}</dd>
                     </dl>
                     <div className="mt-1.5 flex gap-1.5">
                       <button onClick={() => { if (ia.camara === 'apagada') { ia.encenderCamara(); if (totalEj) ia.prepararClasificador().catch(() => {}) } else { ia.apagar(); motor.sucio = true } }} className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50">{ia.camara === 'apagada' ? <Camera className="h-3.5 w-3.5" /> : <CameraOff className="h-3.5 w-3.5" />}{ia.camara === 'apagada' ? 'Encender' : 'Apagar'}</button>
@@ -1051,8 +1062,8 @@ export default function ChaskiBlocksIA() {
                 </div>
                 {ia.mensaje && <p className="rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600">{ia.mensaje}</p>}
 
-                <div>
-                  <p className="mb-1 flex items-center text-[10px] font-bold uppercase tracking-wider text-slate-400">Seguridad por clase{iaActiva && <span className="ml-auto normal-case tracking-normal text-slate-600">Reconoce: <b className="text-slate-900">{ia.clase}</b></span>}</p>
+                {!soloListos && <div>
+                  <p className="mb-1 flex items-center text-[10px] font-bold uppercase tracking-wider text-slate-400">Seguridad por clase{iaActiva && <span className="ml-auto normal-case tracking-normal text-slate-600">Reconoce: <b className="text-slate-900">{ia.clase || 'nada conocido'}</b></span>}</p>
                   <div className="space-y-1">
                     {clases.map((c, i) => {
                       const seg = ia.camara === 'lista' && totalEj ? ia.confianzas[i] || 0 : 0
@@ -1067,14 +1078,16 @@ export default function ChaskiBlocksIA() {
                     })}
                   </div>
                   {!usaIA && <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">Cuando tu programa use bloques de IA, aquí verás en vivo qué reconoce el modelo y con cuánta seguridad.</p>}
-                </div>
+                </div>}
 
-                {(ia.usar.objetos || ia.usar.cuerpo || ia.usar.mano || ia.oido) && (
+                {(ia.usar.objetos || ia.usar.cuerpo || ia.usar.mano || ia.usar.cara || ia.oido) && (
                   <div>
                     <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Otros sensores de IA</p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[11px]">
                       {ia.usar.objetos && <><dt className="text-slate-500">Objetos</dt><dd className="font-medium text-slate-800">{ia.objetos.length ? ia.objetos.map(o => `${OBJETOS.find(k => k[1] === o.clase)?.[0] || o.clase} ${o.seguridad}%`).join(', ') : 'ninguno a la vista'}</dd></>}
                       {(ia.usar.cuerpo || ia.usar.mano) && <><dt className="text-slate-500">Cuerpo</dt><dd className="cbia-num font-medium text-slate-800">{Object.values(ia.cuerpo).filter(p => p.ok).length} puntos detectados</dd></>}
+                      {ia.usar.mano && <><dt className="text-slate-500">Mano</dt><dd className="cbia-num font-medium text-slate-800">{ia.dedos} dedos{ia.gesto ? ` · ${GESTOS.find(g => g[1] === ia.gesto)?.[0]}` : ''}</dd></>}
+                      {ia.usar.cara && <><dt className="text-slate-500">Cara</dt><dd className="cbia-num font-medium text-slate-800">{ia.cara.visible ? EXPRESIONES.map(e => `${e[0]} ${ia.cara[e[1] as 'sonrisa']}%`).join(' · ') : 'no se ve'}</dd></>}
                       {ia.oido && <><dt className="text-slate-500">Voz</dt><dd className="font-medium text-slate-800">«{ia.oido}»</dd></>}
                     </dl>
                   </div>

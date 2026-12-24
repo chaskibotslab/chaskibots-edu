@@ -41,6 +41,8 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // Los modelos de IA pesan varios megas y no cambian: se guardan en el navegador una semana.
+      { source: '/modelos-ia/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       {
         source: '/:path*',
         headers: [

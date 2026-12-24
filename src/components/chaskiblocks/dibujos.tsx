@@ -34,7 +34,7 @@ const FICHAS: Record<string, [LucideIcon, string]> = {
   '❤': [Heart, '#dc2626'], '✅': [Check, '#16a34a'], '❌': [X, '#dc2626'], '❓': [HelpCircle, '#2563eb'], '🗑': [Trash2, '#475569'], '♻': [Recycle, '#16a34a'],
   // Tachos de colores del «Robot reciclador»
   '🏓': [RectangleVertical, '#2563eb'], '🥅': [RectangleVertical, '#16a34a'],
-  '🟦': [Trash2, '#2563eb'], '⬜': [Trash2, '#64748b'], '🟩': [Trash2, '#16a34a'],
+  '🟦': [Trash2, '#2563eb'], '🩶': [Trash2, '#475569'], '⬜': [Trash2, '#94a3b8'], '🟩': [Trash2, '#16a34a'],
   '🎯': [Target, '#dc2626'], '🚩': [Flag, '#16a34a'], '📦': [Package, '#b45309'], '🔋': [Battery, '#16a34a'], '📷': [Camera, '#1e293b'], '📡': [Radar, '#0f766e'],
 }
 
