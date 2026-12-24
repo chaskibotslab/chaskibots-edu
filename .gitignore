@@ -3,6 +3,7 @@ node_modules
 *.pack
 *.pack.gz
 *.json
+!public/modelos-ia/*.json
 !package.json
 !package-lock.json
 !tsconfig.json
