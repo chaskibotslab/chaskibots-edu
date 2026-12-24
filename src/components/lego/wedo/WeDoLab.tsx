@@ -16,7 +16,7 @@ import { IconoEmoji } from '@/components/IconoEmoji'
 import { useExpand } from '@/hooks/useExpand'
 import { useRanuraSimulador } from '@/hooks/useRanuraSimulador'
 import ControlPasos from '@/components/simuladores/ControlPasos'
-import { conPasos } from '@/lib/pasosBloques'
+import { conPasos, sinPaso } from '@/lib/pasosBloques'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { WeDoMotor, LUCES, type Inclinacion } from './engineWeDo'
 import { crearApiWeDo, SONIDOS } from './apiWeDo'
@@ -208,6 +208,7 @@ export default function WeDoLab({ modeloInicial, misionInicial, proyecto, onArma
   const compilar = (pasos = false): string => {
     if (modoRef.current === 'iconos') return codigoIconos(iconosRef.current, pasos)
     const { gen } = libs.current, texto = (): string => gen.workspaceToCode(ws.current)
+    ws.current.getBlocksByType('wedo_inicio').forEach(sinPaso)
     return pasos ? conPasos(gen, texto) : texto()
   }
 

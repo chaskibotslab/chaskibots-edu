@@ -15,7 +15,7 @@ import { KIT_EV3, codigoIconosEV3, desdeBloquesEV3 } from './iconosEV3'
 import { useExpand } from '@/hooks/useExpand'
 import { useRanuraSimulador } from '@/hooks/useRanuraSimulador'
 import ControlPasos from '@/components/simuladores/ControlPasos'
-import { conPasos } from '@/lib/pasosBloques'
+import { conPasos, sinPaso } from '@/lib/pasosBloques'
 import EnviarTarea from '@/components/simuladores/EnviarTarea'
 import { LegoMotor } from './engine'
 import { crearApiEV3 } from './apiEV3'
@@ -203,6 +203,7 @@ export default function EV3Lab({ robotInicial, misionInicial, proyecto, onArmar 
   const compilar = (pasos = false): string => {
     if (modoRef.current === 'iconos') return codigoIconosEV3(iconosRef.current, pasos)
     const { gen } = libs.current, texto = (): string => gen.workspaceToCode(ws.current)
+    ws.current.getBlocksByType('ev3_inicio').forEach(sinPaso)
     return pasos ? conPasos(gen, texto) : texto()
   }
 
