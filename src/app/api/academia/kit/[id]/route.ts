@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { verifySessionCookie, SESSION_COOKIE_NAME } from '@/lib/session'
 import { cuentaVigente } from '@/lib/requireAdmin'
 import { buildKitFichas } from '@/lib/kitFicha'
+import { planDeKit } from '@/lib/planDeKit'
 import { academiaAccessFor, ACADEMIAS_CON_ADICIONALES } from '@/lib/academiaAccess'
 
 export const dynamic = 'force-dynamic'
@@ -39,8 +40,8 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     // practicas (maximo 3-4 "circuitos" por kit, a pedido del cliente).
     // Los "adicionales" se mantienen en la base de datos (no se borran,
     // el admin los sigue viendo en /admin/kits) pero no se exponen aqui.
-    // Excepción: los colegios cuyo plan del año usa los adicionales.
-    if (kit && !ACADEMIAS_CON_ADICIONALES.has(kitRow.school_id)) kit.proyectos = kit.proyectos.filter((p: any) => p.tipo !== 'adicional')
+    // Excepción: los colegios y kits cuyo plan del año usa los adicionales.
+    if (kit && !planDeKit(kitRow.id) && !ACADEMIAS_CON_ADICIONALES.has(kitRow.school_id)) kit.proyectos = kit.proyectos.filter((p: any) => p.tipo !== 'adicional')
     return NextResponse.json({ success: true, kit })
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error?.message || 'Error interno' }, { status: 500 })

@@ -40,14 +40,18 @@ function tabla(nombre: string) {
 }
 
 vi.mock('@/lib/supabase', () => ({ supabaseAdmin: { from: (t: string) => tabla(t) } }))
-vi.mock('@/lib/requireAdmin', () => ({ requireAdmin: async () => ({ ok: true, session: { id: 'x', role: rol } }) }))
+vi.mock('@/lib/requireAdmin', () => {
+  const requireAdmin = async () => ({ ok: true, session: { id: 'x', role: rol } })
+  return { requireAdmin, requireSoloAdmin: async () => rol === 'admin' ? requireAdmin() : { ok: false, response: Response.json({ success: false }, { status: 403 }) } }
+})
 
-import { GET, POST } from '@/app/api/admin/cursos-colegio/route'
+import { GET, POST, PATCH as renombrar } from '@/app/api/admin/cursos-colegio/route'
 import { PATCH as publicar } from '@/app/api/admin/kits/[id]/route'
 import { POST as agregarProyecto } from '@/app/api/admin/kits/[id]/proyectos/route'
 import { PATCH as editarProyecto } from '@/app/api/admin/kits/[id]/proyectos/[proyectoId]/route'
 import { DELETE as borrarColegio } from '@/app/api/schools/route'
 import { quitarConexionDePasos } from '@/lib/cursosColegio'
+import { planAnualDe } from '@/data/planAnual'
 
 const req = (body: any = {}) => ({ json: async () => body }) as any
 const ctx = (p: any) => ({ params: Promise.resolve(p) }) as any
@@ -112,6 +116,50 @@ describe('cursos por colegio', () => {
     fallaEn = 'kit_conexiones'
     expect((await POST(req({ schoolId: 'dewey', levelId: 'octavo', copiarDe: 'k1' }))).status).toBe(500)
     expect([db.kits.length, db.courses.length, db.courses_catalog.length, db.school_courses.length]).toEqual([1, 1, 1, 0])
+  })
+
+  it('una copia de COPOL conserva el plan del año, y la copia de la copia también', async () => {
+    db.kits[0].id = 'kit-copol-sexto-egb'
+    db.kit_proyectos.forEach(p => { p.kit_id = 'kit-copol-sexto-egb' })
+    const a = await (await POST(req({ schoolId: 'dewey', levelId: 'sexto', copiarDe: 'kit-copol-sexto-egb' }))).json()
+    const b = await (await POST(req({ schoolId: 'copol', levelId: 'sexto', copiarDe: a.kitId }))).json()
+    expect(planAnualDe('kit-copol-sexto-egb')).toBeTruthy()
+    expect(planAnualDe(a.kitId)).toBe(planAnualDe('kit-copol-sexto-egb'))
+    expect(planAnualDe(b.kitId)).toBe(planAnualDe('kit-copol-sexto-egb'))
+    expect(a.kitId).not.toBe(b.kitId)
+    const vacio = await (await POST(req({ schoolId: 'dewey', levelId: 'octavo' }))).json()
+    expect(planAnualDe(vacio.kitId)).toBeNull()
+  })
+
+  it('asigna al docente, publica si se pide y no deja nada del colegio original', async () => {
+    db.users = [{ id: 'd1', name: 'Ana', role: 'teacher' }, { id: 'e1', name: 'Leo', role: 'student' }]
+    db.kit_codigos[0].contenido = '// Institucion Educativa COPOL\nlcd.print("Carro COPOL");'
+    const antes = structuredClone([db.kits[0], db.kit_proyectos, db.kit_codigos, db.kit_conexiones, db.kit_materiales, db.courses_catalog])
+    const { kitId } = await (await POST(req({ schoolId: 'dewey', levelId: 'octavo', copiarDe: 'k1', docenteId: 'd1', publicar: true }))).json()
+    const grupo = db.courses_catalog.find(g => g.school_id === 'dewey')
+    expect(db.teacher_courses).toMatchObject([{ teacher_id: 'd1', course_id: grupo.id, school_id: 'dewey', level_id: 'octavo' }])
+    expect(db.kits.find(k => k.id === kitId).visible).toBe(true)
+    expect(db.kit_codigos.at(-1).contenido).toBe('// John Dewey\nlcd.print("Carro ROBOT");')
+    // COPOL queda idéntico: sus filas son las primeras y nadie las tocó.
+    const ahora = [db.kits[0], db.kit_proyectos, db.kit_codigos, db.kit_conexiones, db.kit_materiales, db.courses_catalog]
+    antes.forEach((a, i) => expect(Array.isArray(a) ? (ahora[i] as any[]).slice(0, a.length) : ahora[i]).toEqual(a))
+    expect((await POST(req({ schoolId: 'dewey', levelId: 'sexto', docenteId: 'e1' }))).status).toBe(400)
+  })
+
+  it('cambia el nombre del curso solo en ese colegio', async () => {
+    db.users = [{ id: 'e1', course_id: 'g1', course_name: '8vo COPOL' }]
+    await POST(req({ schoolId: 'dewey', levelId: 'octavo', copiarDe: 'k1' }))
+    expect((await renombrar(req({ schoolId: 'dewey', levelId: 'octavo', nombre: 'Robótica Octavo A' }))).status).toBe(200)
+    const { colegios } = await (await GET(req())).json()
+    expect(colegios.map((c: any) => c.cursos[0].nombre)).toEqual(['Robótica Octavo A', '8vo COPOL'])
+    expect(db.users[0].course_name).toBe('8vo COPOL')
+    expect((await renombrar(req({ schoolId: 'dewey', levelId: 'octavo', nombre: ' ' }))).status).toBe(400)
+  })
+
+  it('un docente no puede cambiar los proyectos de ningún kit', async () => {
+    rol = 'teacher'
+    expect((await editarProyecto(req({ titulo: 'Otro' }), ctx({ id: 'k1', proyectoId: 'p1' }))).status).toBe(403)
+    expect(db.kit_proyectos[0].titulo).toBe('Semáforo')
   })
 
   it('un docente no puede crear cursos', async () => {

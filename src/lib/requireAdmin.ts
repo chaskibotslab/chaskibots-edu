@@ -59,6 +59,16 @@ export async function requireAdmin(request: NextRequest): Promise<
   return { ok: true, session }
 }
 
+// Solo administradores. Los kits los comparten colegios y docentes distintos:
+// un docente no puede cambiar ni borrar los de nadie.
+export async function requireSoloAdmin(request: NextRequest): ReturnType<typeof requireAdmin> {
+  const auth = await requireAdmin(request)
+  if (auth.ok && auth.session.role !== 'admin') {
+    return { ok: false, response: NextResponse.json({ success: false, error: 'Solo un administrador puede hacer esto' }, { status: 403 }) }
+  }
+  return auth
+}
+
 // Cualquier usuario con sesión válida (admin, teacher o student). Para las
 // rutas /api/* que usan los estudiantes (entregas, progreso, archivos) y que
 // antes aceptaban llamadas sin haber iniciado sesión.

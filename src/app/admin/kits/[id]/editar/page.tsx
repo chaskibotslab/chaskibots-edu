@@ -285,6 +285,49 @@ function AgregarProyecto({ kitId, hayPrincipal, onCreado }: { kitId: string; hay
   )
 }
 
+// Nombre y precio del kit. Al copiarlo de otro colegio llegan los de allá.
+function DatosKit({ kit, onGuardado }: { kit: KitFichaDetalle; onGuardado: () => void }) {
+  const [nombre, setNombre] = useState(kit.name)
+  const [precio, setPrecio] = useState(kit.price == null ? '' : String(kit.price))
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const cambiado = nombre !== kit.name || precio !== (kit.price == null ? '' : String(kit.price))
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault()
+    setGuardando(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/admin/kits/${kit.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, precio }),
+      })
+      const data = await res.json()
+      if (!data.success) throw new Error(data.error || 'No se pudo guardar')
+      onGuardado()
+    } catch (err: any) {
+      setError(err.message || 'No se pudo guardar')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const campo = 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm'
+  return (
+    <form onSubmit={guardar} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-2">
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+        <label className="flex-1"><span className="block text-xs font-semibold text-slate-600 mb-1">Nombre del kit</span>
+          <input required value={nombre} onChange={e => setNombre(e.target.value)} className={campo} /></label>
+        <label className="sm:w-32"><span className="block text-xs font-semibold text-slate-600 mb-1">Precio (USD)</span>
+          <input type="number" min="0" step="0.01" value={precio} onChange={e => setPrecio(e.target.value)} className={campo} /></label>
+        <button type="submit" disabled={!cambiado || guardando || !nombre.trim()} className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-chaski-primary text-white rounded-lg text-sm font-semibold disabled:opacity-40">
+          {guardando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Guardar
+        </button>
+      </div>
+      {error && <p role="alert" className="text-xs font-medium text-red-600">{error}</p>}
+    </form>
+  )
+}
+
 export default function KitEditarPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
@@ -383,6 +426,7 @@ export default function KitEditarPage() {
                 Los estudiantes todavía no ven este kit. Agrega sus proyectos y toca «Publicar». Desde ese momento, los estudiantes de este colegio y grado verán este kit en lugar del kit general.
               </p>
             )}
+            <DatosKit kit={kit} onGuardado={cargar} />
             {kit.proyectos
               .slice()
               .sort((a, b) => a.orden - b.orden)

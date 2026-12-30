@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdmin } from '@/lib/requireAdmin'
+import { requireSoloAdmin } from '@/lib/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +19,7 @@ async function ensureBucket() {
 // anterior (sea SVG generado o una imagen previa) e inserta uno nuevo.
 export async function POST(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
   const params = await ctx.params
-  const auth = await requireAdmin(request)
+  const auth = await requireSoloAdmin(request)
   if (!auth.ok) return auth.response
 
   try {
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
 // usara el esquema del proyecto principal como respaldo).
 export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
   const params = await ctx.params
-  const auth = await requireAdmin(request)
+  const auth = await requireSoloAdmin(request)
   if (!auth.ok) return auth.response
 
   const { data: proyecto, error: proyErr } = await supabaseAdmin
