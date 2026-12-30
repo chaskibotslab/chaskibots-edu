@@ -87,6 +87,17 @@ export async function DELETE(request: NextRequest) {
     const id = searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'id requerido' }, { status: 400 })
 
+    // Al borrar un colegio sus kits quedarían sin dueño y se mostrarían como kits
+    // generales a todo el mundo; y sus grupos, sin colegio.
+    const [kits, grupos] = await Promise.all([
+      supabaseAdmin.from('kits').select('id').eq('school_id', id).limit(1),
+      supabaseAdmin.from('courses_catalog').select('id').eq('school_id', id).limit(1),
+    ])
+    if (kits.error || grupos.error) return NextResponse.json({ error: (kits.error || grupos.error)!.message }, { status: 500 })
+    if (kits.data?.length || grupos.data?.length) {
+      return NextResponse.json({ error: 'Este colegio tiene cursos o kits. Bórralos antes de eliminarlo.' }, { status: 409 })
+    }
+
     const { error } = await supabaseAdmin.from('schools').delete().eq('id', id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })

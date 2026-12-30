@@ -55,6 +55,8 @@ export interface KitFichaDetalle {
   advertenciaSeguridad: string | null
   notas: string | null
   activo: boolean
+  publicado?: boolean
+  placaId?: string | null
   placa: { nombre: string; voltajeLogico: string | null; conectorUsb: string | null; notasTecnicas: string | null } | null
   materiales: KitFichaMaterial[]
   proyectos: KitFichaProyecto[]
