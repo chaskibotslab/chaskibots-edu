@@ -33,10 +33,13 @@ const NAV_GROUPS: NavGroup[] = [
     ]
   },
   {
-    title: 'Personas',
+    title: 'Colegios',
     items: [
-      { href: '/admin/estructura', label: 'Estructura académica', icon: School, hint: 'Grupos de cada colegio, sus docentes y estudiantes' },
+      { href: '/admin/colegios', label: 'Colegios', icon: School, hint: 'Paso 1: crear el colegio y sus datos' },
+      { href: '/admin/academia', label: 'Cursos y kits', icon: GraduationCap, hint: 'Paso 2: los grados de cada colegio, sus programas y su kit' },
+      { href: '/admin/estructura', label: 'Docentes y grupos', icon: Users, hint: 'Paso 3: quién enseña y quién estudia en cada curso' },
       { href: '/admin/gestion', label: 'Usuarios y códigos', icon: Users, hint: 'Crear cuentas y entregar códigos de acceso' },
+      { href: '/admin/kits', label: 'Piezas y precios de kits', icon: Package, hint: 'Materiales, imágenes y precio de cada kit' },
     ]
   },
   {
@@ -48,15 +51,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/ia', label: 'Actividades de IA', icon: Brain, hint: 'Actividades de inteligencia artificial por grado' },
       { href: '/admin/academy', label: 'Cursos en línea', icon: FileText, hint: 'Python, Hacking e IA paso a paso, fuera de los grados' },
       { href: '/admin/proyectos', label: 'Proyectos avanzados', icon: FolderKanban, hint: 'Jetson, Raspberry Pi, Digispark' },
-    ]
-  },
-  {
-    title: 'Kits de los colegios',
-    items: [
-      { href: '/admin/academia', label: 'Proyectos del kit por colegio', icon: GraduationCap, hint: 'Circuito, código y guía. Solo los ve ese colegio y grado, en "Mi kit"' },
-      { href: '/admin/kits', label: 'Kits y materiales', icon: Package, hint: 'Piezas, placa, imágenes y precio de cada kit' },
-      { href: '/admin/colegios', label: 'Colegios', icon: School, hint: 'Datos del colegio y qué cursos con kit tiene' },
-      { href: '/admin/cursos', label: 'Catálogo de cursos con kit', icon: BookOpen, hint: 'Lista de cursos (ej. 8vo EGB Academia) que luego se asignan a un colegio' },
     ]
   },
   {
@@ -78,13 +72,12 @@ const NAV_GROUPS: NavGroup[] = [
 const ROUTE_LABELS: Record<string, string> = {
   admin: 'Admin',
   gestion: 'Usuarios y códigos',
-  estructura: 'Estructura académica',
-  academia: 'Proyectos del kit por colegio',
+  estructura: 'Docentes y grupos',
+  academia: 'Cursos y kits',
   academy: 'Cursos en línea',
   colegios: 'Colegios',
-  cursos: 'Catálogo de cursos con kit',
   lecciones: 'Lecciones generales por grado',
-  kits: 'Kits y materiales',
+  kits: 'Piezas y precios de kits',
   editar: 'Editar lecciones',
   ficha: 'Ficha',
   simuladores: 'Simuladores',

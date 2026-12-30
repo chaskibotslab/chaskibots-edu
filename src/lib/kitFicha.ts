@@ -119,6 +119,8 @@ export async function buildKitFichas(kitRows: any[]) {
       advertenciaSeguridad: kitRow.advertencia_seguridad,
       notas: kitRow.notas,
       activo: kitRow.activo !== false,
+      publicado: kitRow.visible !== false,
+      placaId: kitRow.placa_id || null,
       placa: placaRow
         ? {
             nombre: placaRow.nombre,

@@ -292,10 +292,13 @@ export default function AdminPage() {
                   <Zap className="w-5 h-5 text-chaski-primary" />
                   Herramientas de administración
                 </h3>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2 mt-6 first:mt-0">Personas</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2 mt-6 first:mt-0">Colegios</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <QuickAction href="/admin/estructura" icon={GraduationCap} color="coral" title="Estructura académica" description="Grupos de cada colegio, sus docentes y estudiantes" />
+                  <QuickAction href="/admin/colegios" icon={GraduationCap} color="slate" title="Colegios" description="Paso 1: crear el colegio y sus datos" />
+                  <QuickAction href="/admin/academia" icon={BookOpen} color="coral" title="Cursos y kits" description="Paso 2: los grados de cada colegio, sus programas y su kit" />
+                  <QuickAction href="/admin/estructura" icon={GraduationCap} color="coral" title="Docentes y grupos" description="Paso 3: quién enseña y quién estudia en cada curso" />
                   <QuickAction href="/admin/gestion" icon={Users} color="coral" title="Usuarios y códigos" description="Crear cuentas y entregar códigos de acceso" />
+                  <QuickAction href="/admin/kits" icon={Package} color="green" title="Piezas y precios de kits" description="Materiales, imágenes y precio de cada kit" />
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2 mt-6 first:mt-0">Contenido para todos</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -305,13 +308,6 @@ export default function AdminPage() {
                   <QuickAction href="/admin/ia" icon={Brain} color="green" title="Actividades de IA" description="Actividades de inteligencia artificial por grado" />
                   <QuickAction href="/admin/academy" icon={GraduationCap} color="gold" title="Cursos en línea" description="Python, Hacking e IA paso a paso, fuera de los grados" />
                   <QuickAction href="/admin/proyectos" icon={Activity} color="coral" title="Proyectos avanzados" description="Jetson, Raspberry Pi, Digispark" />
-                </div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2 mt-6 first:mt-0">Kits de los colegios</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <QuickAction href="/admin/academia" icon={BookOpen} color="coral" title="Proyectos del kit por colegio" description="Circuito, código y guía. Solo los ve ese colegio y grado, en Mi kit" />
-                  <QuickAction href="/admin/kits" icon={Package} color="green" title="Kits y materiales" description="Piezas, placa, imágenes y precio de cada kit" />
-                  <QuickAction href="/admin/colegios" icon={GraduationCap} color="slate" title="Colegios" description="Datos del colegio y qué cursos con kit tiene" />
-                  <QuickAction href="/admin/cursos" icon={BookOpen} color="slate" title="Catálogo de cursos con kit" description="Lista de cursos (ej. 8vo EGB Academia) que luego se asignan a un colegio" />
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2 mt-6 first:mt-0">Evaluación</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -176,8 +176,8 @@ export default function EstructuraPage() {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-lg font-semibold text-chaski-dark leading-tight">Estructura académica</h1>
-            <p className="text-xs text-slate-500">Colegios, grupos, programas y docentes</p>
+            <h1 className="text-lg font-semibold text-chaski-dark leading-tight">Docentes y grupos</h1>
+            <p className="text-xs text-slate-500">Quién enseña y quién estudia en cada curso. Los cursos y sus kits se crean en «Cursos y kits»</p>
           </div>
         </div>
       </header>
