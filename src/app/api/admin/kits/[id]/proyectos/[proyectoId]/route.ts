@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdmin } from '@/lib/requireAdmin'
+import { requireSoloAdmin } from '@/lib/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 // esquema (diagrama/imagen) se edita aparte en el sub-recurso /esquema.
 export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
   const params = await ctx.params
-  const auth = await requireAdmin(request)
+  const auth = await requireSoloAdmin(request)
   if (!auth.ok) return auth.response
 
   try {
@@ -82,9 +82,8 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
 // Borra un proyecto del kit con su circuito, código y guía (en cascada).
 export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: string; proyectoId: string }> }) {
   const params = await ctx.params
-  const auth = await requireAdmin(request)
+  const auth = await requireSoloAdmin(request)
   if (!auth.ok) return auth.response
-  if (auth.session.role !== 'admin') return NextResponse.json({ success: false, error: 'Solo un administrador puede borrar proyectos' }, { status: 403 })
 
   const { data, error } = await supabaseAdmin.from('kit_proyectos').delete().eq('id', params.proyectoId).eq('kit_id', params.id).select('id')
   if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 })

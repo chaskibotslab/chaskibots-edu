@@ -12,7 +12,7 @@ import {
 import KitFichaContent, { KitFichaDetalle, KitHeaderMateriales } from '@/components/KitFichaContent'
 import LeccionesProyectos from '@/components/LeccionesProyectos'
 import PlanAnualView from '@/components/PlanAnualView'
-import { PLANES_ANUALES } from '@/data/planAnual'
+import { planAnualDe } from '@/data/planAnual'
 
 const LoadingSpinner = () => (
   <div className="flex items-center justify-center p-8">
@@ -76,6 +76,7 @@ function AcademiaKitPageInner({ kitId }: { kitId: string }) {
   }
 
   const levelId = kit.levelId
+  const plan = planAnualDe(kitId)
 
   return (
     <div className="min-h-screen bg-slate-50 flex animate-fade-in">
@@ -203,9 +204,9 @@ function AcademiaKitPageInner({ kitId }: { kitId: string }) {
           )}
 
           {activeTab === 'calendar' && (
-            PLANES_ANUALES[kitId] ? (
+            plan ? (
               <div className="max-w-4xl mx-auto animate-slide-up" key="calendar">
-                <PlanAnualView plan={PLANES_ANUALES[kitId]} />
+                <PlanAnualView plan={plan} />
               </div>
             ) : (
               <div className="max-w-4xl mx-auto animate-slide-up text-center py-16" key="calendar">

@@ -369,7 +369,7 @@ function SchoolEditor({ form, setField, dirty, saving, isCreating, school, onClo
               <BookMarked className="w-5 h-5 text-chaski-primary shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="block font-bold text-slate-900 text-sm">Cursos y kits de este colegio</span>
-                <span className="block text-xs text-slate-500">Agregar grados, elegir sus programas y armar su kit</span>
+                <span className="block text-xs text-slate-500">Copiar los cursos armados de otro colegio o crear uno desde cero</span>
               </span>
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
             </Link>
